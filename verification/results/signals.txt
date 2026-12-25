@@ -1,0 +1,39 @@
+116 OK Non-OP joins hunter side
+124 OK Select support
+132 OK Hunter ready
+141 OK B opens lobby
+150 OK Click runner
+159 OK Click kit.assault
+168 OK Click ready
+178 OK Capture 01-lobby
+182 OK Prepared lobby
+190 OK Non-OP cannot start
+199 OK Click start
+200 OK Head start
+204 OK Starter kit and hunter lock
+219 OK HUD deployed
+221 OK Arm decoy at origin
+226 OK Runner paid 45 CP; sell three ingots
+231 OK Duplicate decoy cannot charge
+235 OK Leave the decoy 192 blocks behind
+250 OK Third player joins mid-round
+255 OK Late joiner is restricted to spectator
+260 OK Spectator cannot join active teams
+421 OK Head start ends
+424 OK First signal consumed decoy, no pursuit boost
+429 OK Cooldown and side restriction
+439 OK Clean runner HUD
+448 OK Open shop during live round
+457 OK Click gear
+467 OK Capture 08-live-gear
+476 OK Return to game
+521 OK Next signal exposes actual chunk and accelerates distant hunter
+522 OK Pursuit applies 18 percent and cancels immediately on damage
+682 OK Still in combat cooldown after eight seconds
+721 OK Speed returns after combat timeout
+722 OK Close the gap
+748 OK No speed boost near signal
+758 OK HUD with nearby opponent
+1021 OK Time expires and runner wins
+1026 OK Original game mode and stats restored
+1036 OK Capture 10-runner-win

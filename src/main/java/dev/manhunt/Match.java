@@ -16,7 +16,7 @@ public final class Match {
     public static final class Seat {
         final UUID id;
         String name, role, kit = "assault";
-        boolean ready, online = true, eliminated;
+        boolean ready, online = true, eliminated, replacementUsed;
         int cp, kills, deaths, mobs, returnAt, shieldUntil, rescueAt, lastHit, away;
         int sales, bounties, minute;
         private final Map<UUID, Integer> paid = new HashMap<>();
@@ -34,7 +34,7 @@ public final class Match {
             cp = start;
             kills = deaths = mobs = returnAt = shieldUntil = rescueAt = away = sales = bounties = minute = 0;
             lastHit = -1000;
-            eliminated = ready = false;
+            eliminated = ready = replacementUsed = false;
             paid.clear();
         }
     }
@@ -107,16 +107,20 @@ public final class Match {
     }
 
     private void checkVictory() {
-        boolean runner = false, hunter = false, connectedRunner = false;
+        boolean runner = false, hunter = false, connectedRunner = false, connectedHunter = false;
         for (Seat s : seats.values()) {
             if (s.eliminated) continue;
             if (s.runner()) {
                 runner = true;
                 connectedRunner |= s.online;
-            } else hunter = true;
+            } else {
+                hunter = true;
+                connectedHunter |= s.online;
+            }
         }
         if (!runner || !hunter) finish(runner ? "runner" : hunter ? "hunter" : "draw");
-        else if (now >= lead + rules.duration) finish(connectedRunner ? "runner" : "hunter");
+        else if (now >= lead + rules.duration)
+            finish(connectedRunner ? "runner" : connectedHunter ? "hunter" : "draw");
     }
 
     int credit(Seat s, int amount) {

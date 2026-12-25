@@ -54,7 +54,7 @@
   "taczmanhunt.ui.short": "Need %s more CP",
   "taczmanhunt.ui.empty": "No supplies available",
   "taczmanhunt.ui.rescue": "Emergency ammo",
-  "taczmanhunt.ui.rescue.help": "Hold an empty gun and request free rounds when out of ammo.",
+  "taczmanhunt.ui.rescue.help": "Hold an empty gun for ammo. One replacement starter gun per round if unarmed.",
   "taczmanhunt.ui.stop": "End round",
   "taczmanhunt.ui.confirm": "Confirm end",
   "taczmanhunt.ui.respawn": "Respawn in %ss",

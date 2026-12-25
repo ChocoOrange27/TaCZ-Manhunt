@@ -204,6 +204,11 @@ public final class MatchTest {
         absent.runner.online = false;
         absent.game.advance();
         check(absent.game.winner.equals("hunter"), "offline runner cannot win by timeout");
+        Duel deserted = new Duel();
+        advance(deserted.game, 1199);
+        deserted.runner.online = deserted.hunter.online = false;
+        deserted.game.advance();
+        check(deserted.game.winner.equals("draw"), "no winner with both teams absent at timeout");
         Match group = new Match();
         Seat a = join(group, "runner");
         Seat b = join(group, "runner");
@@ -223,6 +228,7 @@ public final class MatchTest {
         d.runner.kit = "scout";
         d.runner.sales = 70;
         d.runner.rescueAt = 120;
+        d.runner.replacementUsed = true;
         d.game.finish("draw");
         check(!d.game.canStart() && !d.runner.ready && !d.hunter.ready, "ready again after settlement");
         check(d.hunter.returnAt == 0 && d.runner.rescueAt == 0 && d.runner.kills == 1, "clear timers, keep results");
@@ -230,6 +236,7 @@ public final class MatchTest {
         check(d.game.now == 0 && d.game.winner.isEmpty() && d.runner.kit.equals("scout"), "rematch keeps kit");
         check(d.runner.cp == 80 && d.runner.sales == 0 && d.runner.bounties == 0, "rematch clears wallets and limits");
         check(d.runner.kills == 0 && d.runner.mobs == 0 && d.hunter.deaths == 0, "rematch resets stats");
+        check(!d.runner.replacementUsed, "rematch resets the one-off replacement");
         advance(d.game, d.game.lead);
         check(d.game.down(d.hunter, d.runner) == 35, "rematch clears repeat-kill cooldown");
     }

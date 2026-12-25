@@ -54,7 +54,7 @@
   "taczmanhunt.ui.short": "还差 %s CP",
   "taczmanhunt.ui.empty": "暂无可用物资",
   "taczmanhunt.ui.rescue": "应急弹药",
-  "taczmanhunt.ui.rescue.help": "弹药耗尽时，手持空枪申请免费弹药。",
+  "taczmanhunt.ui.rescue.help": "弹药耗尽时手持空枪补弹。丢失全部枪械后，每局可补领一次初始枪。",
   "taczmanhunt.ui.stop": "中止比赛",
   "taczmanhunt.ui.confirm": "确认中止",
   "taczmanhunt.ui.respawn": "%s 秒后复活",

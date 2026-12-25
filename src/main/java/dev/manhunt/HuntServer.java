@@ -302,6 +302,14 @@ public final class HuntServer {
 
     void tick() {
         if (deployed && !game.active()) { settle(); return; }
+        if (game.active()) {
+            for (UUID id : benched) {
+                Seat s = game.seats.get(id);
+                if (s == null || !s.online || s.eliminated || game.playing(s)) continue;
+                ServerPlayer p = player(s);
+                if (p != null) PlayerState.anchor(p, origin);
+            }
+        }
         if (server.getTickCount() % 20 != 0) return;
         if (!game.active()) return;
         boolean wasLive = game.live();
@@ -319,8 +327,8 @@ public final class HuntServer {
             if (p == null || !s.online) continue;
             if (s.eliminated) continue;
             PlayerState.boost(p, game.playing(s) && pursuit(s, p));
-            if (!game.playing(s)) PlayerState.anchor(p, origin);
-            else if (benched.remove(s.id)) {
+            if (!game.playing(s)) continue;
+            if (benched.remove(s.id)) {
                 PlayerState.deploy(p, wasLive ? reinforcement() : origin);
             } else if (game.now - s.lastHit >= game.rules.healAfter() && p.getHealth() < p.getMaxHealth()
                     && game.rules.healRate() > 0 && p.getFoodData().getFoodLevel() >= 6) {
@@ -375,7 +383,15 @@ public final class HuntServer {
         if (entity instanceof ServerPlayer p) {
             Seat victim = seat(p);
             if (victim == null) return false;
-            if (game.playing(victim)) game.down(victim, killer);
+            if (game.playing(victim)) {
+                int bonus = game.down(victim, killer);
+                for (ServerPlayer watcher : server.getPlayerList().getPlayers()) {
+                    String text = killer == null || killer == victim ? victim.name + say(watcher, " 倒下了", " fell")
+                            : killer.name + "  ›  " + victim.name;
+                    if (bonus > 0 && seat(watcher) == killer) text += "   +" + bonus + " CP";
+                    watcher.sendSystemMessage(Component.literal(text));
+                }
+            }
             bench(p);
             return true;
         }

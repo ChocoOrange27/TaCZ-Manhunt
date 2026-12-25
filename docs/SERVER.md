@@ -21,6 +21,7 @@ Windows 启动器优先使用 `JAVA_HOME`，其次尝试 Minecraft 的 java-runt
 - B 面板出售未改名的原木、煤炭、铁锭、金锭、钻石、绿宝石。一次卖出当前可结算的数量，超出钱包或本分钟额度的部分留在背包。每局 80 CP，钱包上限 450。打怪 5 CP、敌方玩家 35 CP，同一受害者 120 秒内重复击杀不再给钱。售卖每分钟 120 CP，敌怪每分钟 40 CP，正式追杀每 30 秒发 6 CP。空枪按「应急弹药」获得 15 发，冷却 90 秒。
 - `config/taczmanhunt-server.toml` 已附默认值。建议停服改动。时间单位为秒。若世界目录已有 `serverconfig/taczmanhunt-server.toml`，请检查世界级覆盖。设置 `pursuitDistance=0`、`decoyCost=0` 可分别停用提速和诱饵。设 `regenHPPerSecond=0` 关闭额外脱战恢复。物资价格受 `shopPriceScale` 调整，诱饵单独定价。信号周期至少比延迟多 1 秒。
 - 游戏内指令包括 `/mh`、`/mh join runner`、`/mh join hunter`、`/mh kit assault`、`/mh kit scout`、`/mh kit support`、`/mh ready`、`/mh leave`、`/mh buy bread`、`/mh sell iron`、`/mh rescue`。管理命令需要 OP 2 级。若开局进度消息影响视野，服主可自行设置 `gamerule announceAdvancements false`。
+- 丢失全部枪械后，「应急弹药」可免费补发初始枪一次。每局一次，与补弹共享冷却。若两队所有人都掉线，时间到达且双方仍在宽限期时按平局处理。
 
 ## 存档边界、备份与换图
 

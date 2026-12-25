@@ -149,6 +149,8 @@ final class Shop {
             }
         }
         boolean lost = gun.isEmpty();
+        if (lost && s.replacementUsed)
+            return say(p, "本局已补发过枪械", "Replacement already issued this round");
         if (!lost && (!catalog.containsKey(gun) || !catalog.get(gun).category.equals("gun")))
             return say(p, "仅支持补给站枪械", "Shop weapons only");
         String id = Arsenal.ammoFor(gun);
@@ -157,6 +159,7 @@ final class Shop {
         ItemStack supply = lost ? Arsenal.gun(p, Arsenal.starter(s.kit)) : Arsenal.ammo(id, 15);
         if (!insert(p, supply)) return say(p, "请检查背包空间和枪包", "Check space and gun pack");
         s.rescueAt = game.now + game.rules.rescue();
+        if (lost) s.replacementUsed = true;
         return say(p, "应急补给已送达", "Emergency supplies received");
     }
 

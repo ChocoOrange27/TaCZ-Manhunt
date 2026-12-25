@@ -1,0 +1,55 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+group = 'dev.manhunt'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'
+    runs {
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        taczmanhunt { sourceSet sourceSets.main }
+    }
+}
+
+def taczFile = file('libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar')
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = uri('https://api.modrinth.com/maven')
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    if (taczFile.isFile()) {
+        implementation files(taczFile)
+    } else {
+        implementation 'maven.modrinth:SzzJttH8:ynVt8gti'
+    }
+}
+
+sourceSets.test.java.srcDir 'verification/logic'
+tasks.register('rulesTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.manhunt.MatchTest'
+}
+check.dependsOn rulesTest
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs.add('-proc:none')
+}
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}

@@ -1,0 +1,25 @@
+TaCZ Manhunt 0.1.0  /  Java 21  /  Minecraft 1.21.1
+
+朋友安装
+把 TaCZ Manhunt-0.1.0.mrpack 拖入支持整合包安装的 PCL 窗口。
+确认创建新实例，启动游戏，加入房主的服务器。
+不用再把单独的 JAR 放进去。遇到问题请看 docs/CLIENT.md。
+
+房主开服
+1. 解压 TaCZ Manhunt-Server-0.1.0.zip 到空目录，准备 Java 21。
+2. Windows 双击 Start.bat，Linux 在解压目录运行 sh start.sh。
+3. 首次启动会在 EULA 提示处停止。请自己阅读并决定是否接受，操作见包内 README.md。
+4. 再次启动，等到 Done。控制台输入 whitelist add 游戏名，为每个人添加白名单。
+5. 控制台输入 op 房主名。用客户端整合包进入服务器，同机地址 localhost。
+6. 结束前用 mh stop 中止尚在进行的比赛，再用 stop 保存并停服。
+
+开始游戏
+按 B 选择阵营和配装，双方各至少一人，全部准备后房主点击开始。
+默认逃亡者先行 30 秒，再生存 20 分钟。猎人可复活。
+开局 100 HP，已装填枪械，另有 60 发备弹，按 R 换弹。
+按 B 购买物资，出售原木或金属，空枪可领应急弹药。
+请使用专用地图。结算恢复玩家赛前背包，地图里的破坏和箱子会保留。
+
+独立 JAR 给已有匹配环境的人使用。Source 源码包供维护者使用。
+服务端已在 Windows 实测至 EULA 检查。真人专服和 PCL 窗口拖入仍需实测。
+测试记录及剩余验证项目见 verification/README.md。

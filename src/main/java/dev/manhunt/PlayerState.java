@@ -169,6 +169,9 @@ final class PlayerState {
     static void restore(ServerPlayer p) {
         if (!p.getPersistentData().contains(BACKUP, Tag.TAG_COMPOUND)) return;
         CompoundTag t = p.getPersistentData().getCompound(BACKUP);
+        if (!t.contains("items", Tag.TAG_LIST) || !t.contains("ender", Tag.TAG_LIST) ||
+                !t.contains("hp", Tag.TAG_FLOAT) || ResourceLocation.tryParse(t.getString("dim")) == null)
+            throw new IllegalStateException("Invalid return snapshot for " + p.getUUID());
         clear(p);
         p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HP);
         boost(p, false);
