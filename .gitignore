@@ -1,0 +1,12 @@
+/.work/
+/build/
+/.gradle/
+/libs/
+/run/
+/dist/
+/out/
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store

@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+
+[[mods]]
+modId="taczmanhunt"
+version="0.1.0"
+displayName="TaCZ Manhunt"
+authors="TaCZ Manhunt Project"
+description='''Timed survival manhunt with TaCZ, delayed tracking and an in-game quartermaster. Press B to join. / 按 B 加入枪械追杀。'''
+
+[[dependencies.taczmanhunt]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.taczmanhunt]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.taczmanhunt]]
+modId="tacz"
+type="required"
+versionRange="[1.2.0-hotfix2]"
+ordering="AFTER"
+side="BOTH"
+

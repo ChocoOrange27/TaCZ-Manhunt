@@ -1,0 +1,31 @@
+# TaCZ Manhunt 0.1.0 | 先停服再修改。时间单位为秒。
+durationSeconds = 1200
+headStartSeconds = 30
+respawnSeconds = 15
+protectionSeconds = 4
+disconnectSeconds = 90
+signalIntervalSeconds = 20
+signalDelaySeconds = 6
+# 同维度信号距离超过该值，脱战猎人获得追击加速。0 关闭。
+pursuitDistance = 160
+# 逃亡者用购买点替换下次定位的价格。0 关闭。
+decoyCost = 45
+
+# 100 HP。倍率为 1.0 时沿用 TaCZ 原始伤害。
+maxHP = 100
+gunDamageScale = 1.0
+friendlyFire = false
+regenDelaySeconds = 10
+regenHPPerSecond = 2
+
+# 主动交易与补给
+startingCP = 80
+walletCap = 450
+shopPriceScale = 1.0
+rescueCooldownSeconds = 90
+saleCapPerMinute = 120
+playerReward = 35
+sameVictimCooldownSeconds = 120
+monsterReward = 5
+mobCapPerMinute = 40
+incomePer30Seconds = 6

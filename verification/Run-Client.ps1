@@ -1,0 +1,118 @@
+<#
+    Local, disposable Windows x64 Minecraft 1.21.1 client check.
+    Uses an existing complete NeoForge instance's libraries and assets (read only).
+    No launcher credentials, LAN publication, dedicated server or EULA changes.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Instance,
+    [string]$Version = '1.21.1-NeoForge_21.1.268',
+    [string]$JavaHome = $env:JAVA_HOME,
+    [string[]]$Mods = @(),
+    [ValidateSet('Smoke','Match','Signals','Interactive')][string]$Mode = 'Smoke',
+    [ValidateSet('zh_cn','en_us')][string]$Language = 'zh_cn',
+    [ValidateRange(960,2560)][int]$Width = 1280,
+    [ValidateRange(720,1440)][int]$Height = 720,
+    [ValidateRange(1,4)][int]$Scale = 3,
+    [switch]$DefaultTimers,
+    [ValidateRange(60,1200)][int]$TimeoutSeconds = 420
+)
+$ErrorActionPreference = 'Stop'
+if (!$JavaHome) { $JavaHome = Split-Path (Split-Path (Get-Command javac.exe).Source -Parent) -Parent }
+$java = Join-Path $JavaHome 'bin/java.exe'
+$javac = Join-Path $JavaHome 'bin/javac.exe'
+$jar = Join-Path $JavaHome 'bin/jar.exe'
+$instanceRoot = (Resolve-Path -LiteralPath $Instance).Path
+$libraries = Join-Path $instanceRoot 'libraries'
+$assets = Join-Path $instanceRoot 'assets'
+$versionBase = Join-Path $instanceRoot "versions/$Version/$Version"
+$json = Get-Content -LiteralPath "$versionBase.json" -Raw -Encoding utf8 | ConvertFrom-Json
+if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {
+    throw 'Expected a NeoForge 1.21.1 instance with merged version JSON.'
+}
+$scenario = $Mode -in @('Match', 'Signals')
+if ($scenario -and $Mods.Count -lt 2) { throw 'Match and Signals require both TaCZ and the built addon.' }
+if ($Mode -eq 'Signals' -and $DefaultTimers) { throw 'Signals is a 30-second timer scenario.' }
+$root = Join-Path (Split-Path $PSScriptRoot -Parent) '.work/multi'
+$session = Join-Path $root ('run-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+Write-Host "Test directory: $session"
+[void](New-Item -ItemType Directory -Path "$session/mods","$session/natives","$session/classes" -Force)
+foreach ($mod in $Mods) {
+    if ((Get-Item -LiteralPath $mod).Length -lt 1) { throw "Empty JAR: $mod" }
+    Copy-Item -LiteralPath $mod -Destination "$session/mods"
+}
+$paths = foreach ($lib in $json.libraries) {
+    $path = $lib.downloads.artifact.path
+    if (!$path -or $path -match 'linux|macos|objc-bridge|natives-windows-(x86|arm64)') { continue }
+    $file = Join-Path $libraries $path
+    if (!(Test-Path -LiteralPath $file)) { throw "Missing library: $file" }
+    $file
+}
+$cp = (@($paths | Select-Object -Unique) + "$versionBase.jar") -join ';'
+$manifestGame = @($json.arguments.game | Where-Object { $_ -is [string] })
+$fmlArgs = $manifestGame[([Array]::IndexOf($manifestGame, '--fml.neoForgeVersion'))..($manifestGame.Length - 1)]
+$neo = $fmlArgs[1]
+if ($neo -ne '21.1.268' -or $fmlArgs -notcontains '1.21.1') {
+    throw 'Expected Minecraft 1.21.1 with NeoForge 21.1.268.'
+}
+$neoform = $fmlArgs[([Array]::IndexOf($fmlArgs,'--fml.neoFormVersion') + 1)]
+$neoRoot = "$libraries/net/neoforged/neoforge/$neo/neoforge-$neo"
+$client = "$libraries/net/minecraft/client/1.21.1-$neoform/client-1.21.1-$neoform-srg.jar"
+$compileCp = "$neoRoot-client.jar;$neoRoot-universal.jar;$client;$cp;$session/mods/*"
+$sources = (Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Recurse -Filter '*.java').FullName
+if ($scenario) { $sources = @($sources) + "$PSScriptRoot/match/Match.java" }
+& $javac --release 21 -proc:none -encoding UTF-8 -cp $compileCp -d "$session/classes" $sources
+if ($LASTEXITCODE) { throw 'Test mod compilation failed' }
+& $jar --create --file "$session/mods/manhunt_check.jar" -C "$session/classes" . -C "$PSScriptRoot/resources" .
+if ($LASTEXITCODE) { throw 'Test mod packaging failed' }
+$settings = @(
+    'version:3955', "lang:$Language", 'onboardAccessibility:false', 'tutorialStep:none',
+    'pauseOnLostFocus:false', 'soundCategory_master:0.0', 'renderDistance:4', 'simulationDistance:5',
+    'enableVsync:false', 'maxFps:45', 'graphicsMode:0', 'particles:2', "guiScale:$Scale"
+)
+Set-Content -LiteralPath "$session/options.txt" -Value $settings -Encoding Ascii
+if ($scenario -and !$DefaultTimers) {
+    [void](New-Item -ItemType Directory -Path "$session/defaultconfigs" -Force)
+    $config = @(
+        'headStartSeconds=12', 'respawnSeconds=4', 'protectionSeconds=2',
+        'signalIntervalSeconds=5', 'signalDelaySeconds=2'
+    )
+    if ($Mode -eq 'Signals') { $config += 'durationSeconds=30' }
+    Set-Content -LiteralPath "$session/defaultconfigs/taczmanhunt-server.toml" -Encoding Ascii -Value $config
+}
+$variables = @{
+    'natives_directory' = "$session/natives"; 'launcher_name' = 'ManhuntCheck'; 'launcher_version' = '1'
+    'classpath' = $cp; 'classpath_separator' = ';'; 'library_directory' = $libraries; 'version_name' = $Version
+}
+$jvmArgs = foreach ($item in $json.arguments.jvm) {
+    if ($item -isnot [string]) { continue }
+    foreach ($key in $variables.Keys) { $item = $item.Replace('${' + $key + '}', $variables[$key]) }
+    $item
+}
+$argv = @(
+    '-Xms512m', '-Xmx3g', '-XX:ActiveProcessorCount=4', "-Dmanhunt.check=$Mode", '-Dfile.encoding=UTF-8'
+) + $jvmArgs + @(
+    'cpw.mods.bootstraplauncher.BootstrapLauncher', '--username', 'CheckRunner', '--version', $Version,
+    '--gameDir', $session, '--assetsDir', $assets, '--assetIndex', $json.assetIndex.id, '--uuid',
+    'b379cb5c3cb54c83aa65a91160a5c41b', '--accessToken', 'LOCAL_TEST_ONLY', '--userType', 'legacy',
+    '--versionType', 'release', '--width', $Width, '--height', $Height, '--disableMultiplayer'
+) + $fmlArgs
+$commandLine = ($argv | ForEach-Object { '"' + $_ + '"' }) -join ' '
+if ($commandLine.Length -gt 32500) { throw 'Java command line is too long. Use a shorter instance path.' }
+$process = Start-Process -FilePath $java -ArgumentList $commandLine -WorkingDirectory $session -PassThru -WindowStyle Hidden `
+    -RedirectStandardOutput "$session/console.log" -RedirectStandardError "$session/errors.log"
+Write-Host "Test client process: $($process.Id)"
+if ($Mode -eq 'Interactive') { return }
+if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
+    $process.Kill()
+    throw "Test client exceeded $TimeoutSeconds seconds. See $session/console.log"
+}
+$process.WaitForExit()
+if (Test-Path "$session/logs/latest.log") { Get-Content "$session/logs/latest.log" -Tail 24 -Encoding UTF8 }
+else { Get-Content "$session/console.log" -Tail 24 }
+Get-Content "$session/errors.log" -Tail 10
+if ($process.ExitCode -ne 0 -or !(Test-Path "$session/PASS.txt")) {
+    if (Test-Path "$session/steps.txt") { Get-Content "$session/steps.txt" -Tail 8 -Encoding UTF8 }
+    throw "Client check failed ($($process.ExitCode)). Inspect $session"
+}
+Get-Content "$session/PASS.txt"
