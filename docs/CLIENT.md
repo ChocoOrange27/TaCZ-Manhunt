@@ -13,7 +13,7 @@
 | Minecraft Java 版 | 1.21.1 | 自备游戏与账户 |
 | NeoForge | 21.1.268 | 由启动器安装 |
 | [官方 TaCZ](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) | 1.2.0-hotfix2，NeoForge 1.21.1 | 包内原版 JAR |
-| TaCZ Manhunt | 0.1.0 | 包内独立附属 JAR |
+| TaCZ Manhunt | 0.2.0 | 包内独立附属 JAR |
 
 PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/blob/master/Minecraft/%E6%95%B4%E5%90%88%E5%8C%85%E5%AE%89%E8%A3%85.xaml)。部分构建会在安装前提示「PCL 不再提供 MC 下载功能」，这是 [PCL 导入代码](https://github.com/Meloong-Git/PCL/blob/main/Plain%20Craft%20Launcher%202/Modules/Minecraft/ModModpack.vb) 中的功能开关。若遇到这个提示，使用下方手动方式。
 
@@ -23,11 +23,23 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 2. 用压缩软件打开本项目的 `.mrpack`，将 `overrides/mods/` 下的两个 JAR 复制到刚才实例的 `mods/`。Windows 自带工具若无法识别，可先将整合包的**副本**改名为 `.zip`。不要把整个 `overrides` 目录或 `.mrpack` 本身放进 `mods`。
 3. 确认只有一个版本的 TaCZ 和一个版本的附属模组。保留内置默认枪包即可。不要同时装旧版移植包、源码包或 Forge 1.20.1 版。
 
+## 按 B 调整对局
+
+按 **B → 对局设置**。大厅与结算页中，房主或 OP 可以选标准、快攻、长局、硬核，也能输入血量、追杀时长等参数。保存后请全员重新准备。战中与普通玩家可以查看规则。六个分页的全部选项见[设置手册](SETTINGS.md)。0.2.0 和 0.1.0 的网络协议不同，房主和玩家必须一起更新。
+
+**公平手枪开局**　在补给页翻到最后一页，点击开局配装轮换到 Glock 17 或 M1911 并保存。双方获得相同枪械、备弹、通用物资和 CP，开启传统追踪时猎人另有指南针。同图续局会保留地面物品，请避免在起点囤积上局装备。Glock 17 用 9 mm，M1911 用 .45 ACP。主武器默认等到猎人出发 60 秒后才开放购买，可调至 0 秒解除限制。选配装前请先选玩法预设，以免被预设覆盖。
+
+**复活页**可以让逃亡者重生，也能分别设置两队的死亡掉落。命数 1 表示单命，2 表示可重生一次，0 表示无限。开掉落后可以选择复活时自动领一把基础枪。倒计时结束时等待复活的逃亡者不算存活。
+
+**追踪页**可选择旧信号、传统指南针、两种同时开或全部关。传统指南针优先放在猎人副手。按 F 换到主手、对空右键切换同维度逃亡者，再按 F 换回。无可追踪目标时会转圈。连续切换不会提前获得新位置，诱饵只欺骗延迟信号。
+
+[手枪配装页](screens/31-glock-settings.png) · [三人同枪开局](screens/32-glock-lobby.png) · [主武器倒计时](screens/34-glock-lock.png) · [M1911 补弹](screens/38-m1911-ammo.png)
+
 ## 第一局
 
 | 默认按键 | 操作 |
 | --- | --- |
-| B | 大厅、补给、战报。也可输入 `/mh`。 |
+| B | 大厅、对局设置、补给、战报。也可输入 `/mh`。 |
 | 鼠标左键 / 右键 | 射击 / 瞄准 |
 | R / G | 换弹 / 切换射击模式 |
 | Z | 手持枪械打开 TaCZ 改装界面 |
@@ -41,7 +53,7 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 
 **用好定位间隔。** 逃亡者可在 B → 物资买一次信号诱饵。比如在河边留下信号，再乘船顺流离开。下一次扫描会把猎人引向上船的地点。等下一轮定位恢复正常，你还有机会在新位置设伏。诱饵默认花 45 CP，冷却 100 秒。猎人距同维度的最近信号超过 160 格并脱战 10 秒后有 18% 移速加成。受击或命中对手后加速结束。
 
-**配件适配**　T2 红点可装在 M4A1、MP5A5、AK-47、MK14 上，垂直握把适用于 M4A1、MP5A5、MK14。M870 不支持这两款配件。详见[枪械数据和对照测试](BALANCE.md)。
+**配件适配**　T2 红点可装在 M4A1、MP5A5、AK-47、MK14 上，垂直握把适用于 M4A1、MP5A5、MK14。Glock 17、M1911、M870 不支持这两款配件。详见[枪械数据和对照测试](BALANCE.md)。
 
 ## 遇到问题
 
@@ -56,9 +68,9 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 
 ```powershell
 $pack = @{
-    Mod = 'build/libs/taczmanhunt-0.1.0.jar'
+    Mod = 'build/libs/taczmanhunt-0.2.0.jar'
     Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-    Output = 'dist/TaCZ Manhunt-0.1.0.mrpack'
+    Output = 'dist/0.2.0/TaCZ Manhunt-0.2.0.mrpack'
 }
 ./tools/Pack-Client.ps1 @pack
 ./tools/Pack-Client.ps1 @pack -VerifyOnly

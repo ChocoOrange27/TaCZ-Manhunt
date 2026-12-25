@@ -117,7 +117,11 @@ else { Get-Content "$session/console.log" -Tail 24 }
 Get-Content "$session/errors.log" -Tail 10
 if ($process.ExitCode -ne 0 -or !(Test-Path "$session/PASS.txt")) {
     if (Test-Path "$session/steps.txt") { Get-Content "$session/steps.txt" -Tail 8 -Encoding UTF8 }
-    throw "Client check failed ($($process.ExitCode)). Inspect $session"
+    if (Test-Path "$session/FAIL.txt") {
+        $failure = Get-Content -LiteralPath "$session/FAIL.txt" -Raw -Encoding UTF8
+        throw "$Mode scenario failed. $failure. Inspect $session"
+    }
+    throw "Client exited with code $($process.ExitCode) without a successful test. Inspect $session"
 }
 if ($Mode -eq 'Settings') {
     $expected = Get-FileHash -LiteralPath "$session/verified-settings.toml" -Algorithm SHA256
