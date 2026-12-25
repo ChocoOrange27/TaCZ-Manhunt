@@ -2,7 +2,6 @@ package dev.manhunt;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
-
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -16,8 +15,12 @@ import static dev.manhunt.Match.Seat;
 final class Shop {
     record Product(String key, String category, String zh, String en, int count, int cost,
                    Function<ServerPlayer, ItemStack> make, Predicate<ItemStack> accepts) {
-        int price() {
-            return accepts != null ? cost : Math.max(1, (int)Math.round(cost * RulesConfig.COST.get()));
+        boolean available(Match game, Seat seat) {
+            if (category.equals("gun")) return !game.primaryLocked();
+            return !key.equals("45acp") || Arsenal.starter(seat.kit, game.rules).equals("m1911");
+        }
+        int price(Match game) {
+            return accepts != null ? cost : game.rules.prices(cost);
         }
         int stock(ServerPlayer p) {
             return accepts == null ? 0 : p.getInventory().items.stream().filter(accepts).mapToInt(ItemStack::getCount).sum();
@@ -32,11 +35,12 @@ final class Shop {
         gun("mk14", "Mk 14 · .308", 155);
         gun("m870", "M870 · 12 GA", 90);
         ammo("556x45", "5.56×45 · M4A1", 30, 15);
-        ammo("9mm", "9 mm · MP5A5", 30, 12);
+        ammo("9mm", "9 mm · MP5A5 / G17", 30, 12);
         ammo("762x39", "7.62×39 · AK-47", 30, 15);
         ammo("308", ".308 · Mk 14", 20, 20);
         ammo("12g", "12 GA · M870", 12, 14);
-        gear("sight_t2", "T2 红点 · 除 M870", "T2 · except M870", 1, 32, p -> Arsenal.attachment("sight_t2"));
+        ammo("45acp", ".45 ACP · M1911", 14, 8);
+        gear("sight_t2", "T2 红点 · 除手枪与 M870", "T2 · except pistols / M870", 1, 32, p -> Arsenal.attachment("sight_t2"));
         gear("grip_vertical_military", "握把 · M4 / MP5 / Mk14", "Grip · M4 / MP5 / Mk14", 1, 28, p -> Arsenal.attachment("grip_vertical_military"));
         gear("medical", "金苹果", "Golden apple", 1, 36, p -> new ItemStack(Items.GOLDEN_APPLE));
         gear("bread", "面包", "Bread", 4, 8, p -> new ItemStack(Items.BREAD, 4));
@@ -73,10 +77,14 @@ final class Shop {
 
     static List<View.Offer> offers(ServerPlayer p, Match game, Seat s) {
         List<View.Offer> result = new ArrayList<>();
-        if (s.runner() && RulesConfig.DECOY.get() > 0)
-            result.add(new View.Offer("decoy", "gear", "信号诱饵", "Signal decoy", 1, RulesConfig.DECOY.get(), 0));
-        catalog.values().forEach(t -> result.add(new View.Offer(t.key, t.category, t.zh, t.en,
-                t.count, t.price(), game.sellable(s, t.price(), t.stock(p)))));
+        if (s.runner() && game.rules.enabled(Setting.SIGNALS) && game.rules.get(Setting.DECOY) > 0)
+            result.add(new View.Offer("decoy", "gear", "信号诱饵", "Signal decoy", 1, game.rules.get(Setting.DECOY), 0));
+        for (Product t : catalog.values()) {
+            if (!t.available(game, s)) continue;
+            int price = t.price(game);
+            result.add(new View.Offer(t.key, t.category, t.zh, t.en, t.count, price,
+                    game.sellable(s, price, t.stock(p))));
+        }
         return result;
     }
 
@@ -110,7 +118,10 @@ final class Shop {
         Product t = catalog.get(key);
         if (!game.playing(seat) || t == null || sell != (t.accepts != null) || p.containerMenu != p.inventoryMenu)
             return say(p, "现在无法交易", "Trade unavailable");
-        int price = t.price();
+        if (!t.available(game, seat))
+            return t.category.equals("gun") ? say(p, "手枪阶段暂不能购买主武器", "Primary weapons unlock after the pistol phase")
+                    : say(p, "本局未供应该弹药", "Ammo unavailable this round");
+        int price = t.price(game);
         if (!sell) {
             if (seat.cp < price) return say(p, "CP 不足", "Insufficient CP");
             ItemStack item = t.make.apply(p);
@@ -149,16 +160,20 @@ final class Shop {
             }
         }
         boolean lost = gun.isEmpty();
+        if (lost && !game.rules.enabled(Setting.REPLACEMENT))
+            return say(p, "本局关闭了丢枪补发", "Gun replacement disabled");
         if (lost && s.replacementUsed)
             return say(p, "本局已补发过枪械", "Replacement already issued this round");
-        if (!lost && (!catalog.containsKey(gun) || !catalog.get(gun).category.equals("gun")))
-            return say(p, "仅支持补给站枪械", "Shop weapons only");
+        String starter = Arsenal.starter(s.kit, game.rules);
+        Product product = catalog.get(gun);
+        if (!lost && !gun.equals(starter) && (product == null || !product.category.equals("gun")))
+            return say(p, "仅支持开局或补给站枪械", "Starter or shop weapons only");
         String id = Arsenal.ammoFor(gun);
         if (!lost && (id.isEmpty() || Arsenal.hasAmmo(p, id)))
             return say(p, "手中枪械仍有可用弹药", "You still have ammunition");
-        ItemStack supply = lost ? Arsenal.gun(p, Arsenal.starter(s.kit)) : Arsenal.ammo(id, 15);
+        ItemStack supply = lost ? Arsenal.gun(p, starter) : Arsenal.ammo(id, game.rules.get(Setting.RESCUE_AMMO));
         if (!insert(p, supply)) return say(p, "请检查背包空间和枪包", "Check space and gun pack");
-        s.rescueAt = game.now + game.rules.rescue();
+        s.rescueAt = game.now + game.rules.get(Setting.RESCUE);
         if (lost) s.replacementUsed = true;
         return say(p, "应急补给已送达", "Emergency supplies received");
     }

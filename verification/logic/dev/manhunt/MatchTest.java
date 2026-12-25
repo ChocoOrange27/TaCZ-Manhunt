@@ -1,34 +1,134 @@
 package dev.manhunt;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import dev.manhunt.Match.Rules;
 import dev.manhunt.Match.Seat;
 
+import static dev.manhunt.Setting.*;
+
 /**
  * Standalone Java 21 regression tests. Run from the project root:
- * javac --release 21 -d build/logic src/main/java/dev/manhunt/Match.java verification/logic/dev/manhunt/MatchTest.java
+ * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java verification/logic/dev/manhunt/MatchTest.java
  * java -cp build/logic dev.manhunt.MatchTest
  */
 public final class MatchTest {
-    private static final Rules DEFAULT = new Rules(1200, 30, 15, 4, 90, 20, 6,
-            80, 450, 35, 5, 6, 90, 120, 120, 40, 10, 2);
+    private static final Rules DEFAULT = new Rules(Setting.preset(Preset.STANDARD));
     private static int checks;
 
     public static void main(String[] args) {
-        lobby();
-        teamBalance();
-        economy();
-        respawnAndRewards();
-        disconnects();
-        victory();
-        rematch();
-        System.out.println("PASS MatchTest: 7 scenarios, " + checks + " checks");
+        List<Runnable> scenarios = List.of(MatchTest::configuration, MatchTest::presets,
+                MatchTest::options, MatchTest::lobby, MatchTest::teamBalance, MatchTest::economy, MatchTest::fixedLoadout,
+                MatchTest::respawnAndRewards, MatchTest::limitedLives, MatchTest::unlimitedLives,
+                MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn, MatchTest::rematch);
+        scenarios.forEach(Runnable::run);
+        System.out.println("PASS MatchTest: " + scenarios.size() + " scenarios, " + checks + " checks");
     }
 
     private static void check(boolean valid, String message) {
         if (!valid) throw new AssertionError(message);
         checks++;
+    }
+
+    private static Rules rules(Map<Setting, Integer> overrides) {
+        var values = new ArrayList<>(DEFAULT.values());
+        overrides.forEach((setting, value) -> values.set(setting.ordinal(), value));
+        return new Rules(values);
+    }
+
+    private static void invalid(List<Integer> values, String problem) {
+        check(Setting.problem(values).equals(problem), "wrong validation error for " + problem);
+        try {
+            new Rules(values);
+            throw new AssertionError("invalid rules accepted: " + problem);
+        } catch (IllegalArgumentException expected) {
+            check(problem.equals(expected.getMessage()), "snapshot and schema disagree");
+        }
+    }
+
+    private static void configuration() {
+        var values = new ArrayList<>(DEFAULT.values());
+        invalid(null, "range");
+        invalid(values.subList(1, values.size()), "range");
+        values.add(0);
+        invalid(values, "range");
+        values.removeLast();
+        values.set(HEALTH.ordinal(), null);
+        invalid(values, "range");
+        values.set(HEALTH.ordinal(), HEALTH.def);
+        var keys = new HashSet<String>();
+        for (Setting setting : Setting.values()) {
+            check(keys.add(setting.key) && setting.step > 0, "bad key or step: " + setting);
+            check(DEFAULT.get(setting) == setting.def, "incorrect standard value: " + setting);
+            values.set(setting.ordinal(), setting.min - 1);
+            invalid(values, "range");
+            values.set(setting.ordinal(), setting.max + 1);
+            invalid(values, "range");
+            values.set(setting.ordinal(), setting.def);
+        }
+        values.set(START.ordinal(), CAP.def + 1);
+        invalid(values, "wallet");
+        values.set(START.ordinal(), CAP.def);
+        values.set(DELAY.ordinal(), PING.def);
+        invalid(values, "interval");
+        values.set(DELAY.ordinal(), PING.def - 1);
+        Rules snapshot = new Rules(values);
+        values.set(START.ordinal(), 0);
+        check(snapshot.get(START) == CAP.def, "snapshot must not alias an editable list");
+        try {
+            snapshot.values().set(START.ordinal(), 0);
+            throw new AssertionError("snapshot is mutable");
+        } catch (UnsupportedOperationException expected) {
+            check(snapshot.get(START) == CAP.def, "read-only accessor");
+        }
+        check(DEFAULT.get(HEALTH) == 100 && DEFAULT.factor(DAMAGE) == 1.0
+                && DEFAULT.headshot(1.75f) == 1.75f, "100 HP with unmodified TaCZ damage");
+        check(DEFAULT.gridCenter(-17) == -24 && DEFAULT.gridCenter(-1) == -8
+                && DEFAULT.gridCenter(0) == 8 && DEFAULT.gridCenter(16) == 24, "grid floors negative coordinates");
+        Rules custom = rules(Map.of(HEADSHOT, 50, DAMAGE, 75, COST, 125));
+        check(custom.headshot(1.5f) == 1.25f && custom.factor(DAMAGE) == 0.75, "scale only bonus head damage");
+        check(custom.prices(2) == 3 && rules(Map.of(COST, 10)).prices(2) == 1, "price rounding and floor");
+        check(rules(Map.of(HEADSHOT, 0)).headshot(2) == 1, "headshot bonus disabled");
+    }
+
+    private static void presets() {
+        var unique = new HashSet<Rules>();
+        for (Preset preset : Preset.values()) {
+            Rules rules = new Rules(Setting.preset(preset));
+            check(unique.add(rules), "duplicate preset " + preset);
+            Duel d = new Duel(rules);
+            check(d.game.live() && d.game.remaining() == rules.get(DURATION), "preset timer " + preset);
+        }
+        Rules blitz = new Rules(Setting.preset(Preset.BLITZ));
+        Rules endurance = new Rules(Setting.preset(Preset.ENDURANCE));
+        Rules hardcore = new Rules(Setting.preset(Preset.HARDCORE));
+        check(blitz.get(DURATION) == 480 && blitz.get(AMMO) == 120 && blitz.get(LEAD) == 15, "blitz preset");
+        check(endurance.get(DURATION) == 2700 && endurance.get(GRID) == 32, "endurance preset");
+        check(hardcore.get(HUNTER_LIVES) == 3 && hardcore.enabled(FRIENDLY)
+                && hardcore.get(REGEN) == 0 && !hardcore.enabled(REPLACEMENT), "hardcore preset");
+        check(DEFAULT.equals(new Rules(Setting.preset(Preset.STANDARD))), "preset selection leaked changes");
+    }
+
+    private static void options() {
+        check(DEFAULT.enabled(SIGNALS) && !DEFAULT.enabled(COMPASS), "default delayed tracking");
+        check(!DEFAULT.enabled(RUNNER_DROP) && !DEFAULT.enabled(HUNTER_DROP) && DEFAULT.enabled(REISSUE),
+                "default drops and kit option");
+        check(DEFAULT.get(RUNNER_LIVES) == 1 && DEFAULT.get(HUNTER_LIVES) == 0, "default asymmetric lives");
+        Rules custom = rules(Map.of(SIGNALS, 0, COMPASS, 1, COMPASS_INTERVAL, 60, RUNNER_DROP, 1,
+                HUNTER_DROP, 0, REISSUE, 0, AMMO, 180, STEAK, 0, BLOCKS, 64));
+        check(!custom.enabled(SIGNALS) && custom.enabled(COMPASS) && custom.get(COMPASS_INTERVAL) == 60,
+                "compass independent of delayed signals");
+        check(custom.enabled(RUNNER_DROP) && !custom.enabled(HUNTER_DROP) && !custom.enabled(REISSUE),
+                "drops and kit option vary independently");
+        check(custom.get(AMMO) == 180 && custom.get(STEAK) == 0 && custom.get(BLOCKS) == 64, "kit boundaries");
+        Rules max = rules(Map.of(START, 10000, CAP, 10000, COST, 1000, HEALTH, 500, DURATION, 14400));
+        Duel d = new Duel(max);
+        check(d.game.remaining() == 14400 && d.game.credit(d.runner, 1) == 0 && max.prices(155) == 1550,
+                "maximum duration, wallet and shop scale");
     }
 
     private static Seat join(Match game, String role) {
@@ -51,8 +151,10 @@ public final class MatchTest {
         final Seat runner = join(game, "runner");
         final Seat hunter = join(game, "hunter");
 
-        Duel() {
-            start(game, DEFAULT);
+        Duel() { this(DEFAULT); }
+
+        Duel(Rules rules) {
+            start(game, rules);
             advance(game, game.lead);
         }
     }
@@ -103,9 +205,13 @@ public final class MatchTest {
         start(game, DEFAULT);
         check(game.lead == 50 && r.cp == 140 && h.cp == 80, "compensation ceiling");
         game.finish("draw");
-        Rules smallWallet = new Rules(60, 5, 5, 0, 10, 10, 2, 80, 90, 35, 5, 0, 90, 120, 120, 40, 10, 2);
+        Rules smallWallet = rules(Map.of(LEAD, 5, CAP, 90));
         start(game, smallWallet);
         check(game.lead == 25 && r.cp == 90, "runner bonus respects configured wallet");
+        game.finish("draw");
+        start(game, rules(Map.of(LEAD, 0, EXTRA_LEAD, 0, EXTRA_CP, 0, DURATION, 30)));
+        check(game.now == 0 && game.live() && game.playing(h) && game.remaining() == 30 && r.cp == h.cp,
+                "zero lead and disabled team compensation");
         Match moreRunners = new Match();
         Seat first = join(moreRunners, "runner");
         join(moreRunners, "runner");
@@ -136,6 +242,12 @@ public final class MatchTest {
         check(game.mob(r) == 3 && r.bounties == 8, "only actual payout counts against cap");
         check(r.cp == 450 && game.credit(r, Integer.MAX_VALUE) == 0, "wallet ceiling");
         check(game.sellable(r, 2, 10) == 0 && game.mob(r) == 0, "full wallet");
+        Duel off = new Duel(rules(Map.of(START, 0, FARM, 0, SALES, 0, PASSIVE, 0, BOUNTY, 0)));
+        advance(off.game, 30);
+        check(off.game.sellable(off.runner, 1, 1) == 0 && off.game.mob(off.runner) == 0,
+                "disable sales and monster payouts");
+        check(off.game.down(off.hunter, off.runner) == 0 && off.runner.kills == 1 && off.runner.cp == 0,
+                "disabled income keeps score");
     }
 
     private static void respawnAndRewards() {
@@ -167,6 +279,58 @@ public final class MatchTest {
         check(group.down(b, r) == 35, "different victims have independent cooldowns");
         advance(group, 20);
         check(group.down(b, a) == 0 && a.kills == 0, "no team-kill reward");
+
+        Duel repeated = new Duel(rules(Map.of(REPEAT, 0, RESPAWN, 1, SHIELD, 0, FEE_CAP, 0)));
+        repeated.game.down(repeated.hunter, repeated.runner);
+        repeated.game.advance();
+        check(repeated.game.down(repeated.hunter, repeated.runner) == 35 && repeated.hunter.cp == 80,
+                "no reward cooldown or death fee when disabled");
+    }
+
+    private static void limitedLives() {
+        Duel d = new Duel(rules(Map.of(LEAD, 0, RUNNER_LIVES, 2, RUNNER_RESPAWN, 3, RUNNER_SHIELD, 7,
+                HUNTER_LIVES, 2, RESPAWN, 2, SHIELD, 0, FEE, 50, FEE_CAP, 7)));
+        Match game = d.game;
+        game.down(d.runner, d.hunter);
+        check(d.runner.returnAt == 3 && !d.runner.eliminated && !game.playing(d.runner), "runner awaits next life");
+        check(game.sellable(d.runner, 2, 3) == 0 && game.mob(d.runner) == 0, "dead runner earns no income");
+        check(game.down(d.runner, d.hunter) == 0 && d.runner.deaths == 1, "duplicate runner death");
+        game.down(d.hunter, null);
+        check(game.live() && d.hunter.cp == 108 && d.hunter.returnAt == 2, "temporary double knockout");
+        advance(game, 2);
+        check(d.hunter.alive() && d.hunter.shieldUntil <= game.now && !d.runner.alive(), "separate respawn delays");
+        game.advance();
+        check(d.runner.alive() && d.runner.shieldUntil == 10, "runner-specific protection deadline");
+        advance(game, 7);
+        game.down(d.runner, d.hunter);
+        check(d.runner.eliminated && d.runner.deaths == 2 && game.winner.equals("hunter"), "last runner life");
+
+        Duel hard = new Duel(new Rules(Setting.preset(Preset.HARDCORE)));
+        for (int death = 1; death <= 2; death++) {
+            hard.game.down(hard.hunter, hard.runner);
+            check(hard.game.live() && !hard.hunter.eliminated && hard.hunter.deaths == death, "hardcore life " + death);
+            advance(hard.game, 15);
+            check(hard.hunter.alive() && hard.hunter.shieldUntil == hard.game.now + 2, "hardcore protection");
+            advance(hard.game, 2);
+        }
+        hard.game.down(hard.hunter, hard.runner);
+        check(hard.hunter.eliminated && hard.game.winner.equals("runner"), "last hunter life");
+        start(hard.game, DEFAULT);
+        check(!hard.hunter.eliminated && hard.hunter.deaths == 0 && hard.game.rules.equals(DEFAULT),
+                "changing preset between rounds revives eliminated seats");
+    }
+
+    private static void unlimitedLives() {
+        Duel d = new Duel(rules(Map.of(RUNNER_LIVES, 0, HUNTER_LIVES, 0, RUNNER_RESPAWN, 1, RESPAWN, 1,
+                RUNNER_SHIELD, 0, SHIELD, 0, FEE, 0, PASSIVE, 0)));
+        for (int deaths = 0; deaths < 51; deaths++) {
+            d.game.down(d.runner, null);
+            d.game.down(d.hunter, null);
+            d.game.advance();
+        }
+        check(d.runner.alive() && d.runner.deaths == 51 && d.hunter.alive() && d.hunter.deaths == 51,
+                "zero lives means unlimited beyond the highest finite setting");
+        check(d.hunter.cp == 80 && d.game.live(), "no penalty when fee is zero");
     }
 
     private static void disconnects() {
@@ -191,6 +355,21 @@ public final class MatchTest {
         empty.hunter.online = empty.runner.online = false;
         advance(empty.game, 90);
         check(empty.game.winner.equals("draw"), "simultaneous forfeits");
+        Duel late = new Duel(rules(Map.of(RUNNER_LIVES, 2, RUNNER_RESPAWN, 3, RUNNER_SHIELD, 2, GRACE, 10)));
+        late.game.down(late.runner, late.hunter);
+        late.runner.online = false;
+        advance(late.game, 5);
+        check(!late.runner.alive() && late.runner.shieldUntil == 0 && late.runner.returnAt > 0,
+                "no offline respawn or protection");
+        late.runner.online = true;
+        late.runner.away = 0;
+        late.game.advance();
+        check(late.runner.alive() && late.runner.deaths == 1 && late.runner.shieldUntil == late.game.now + 2,
+                "overdue respawn on return grants full protection without refunding the lost life");
+        Duel forfeited = new Duel(rules(Map.of(RUNNER_LIVES, 0, GRACE, 5)));
+        forfeited.runner.online = false;
+        advance(forfeited.game, 5);
+        check(forfeited.game.winner.equals("hunter"), "disconnect forfeit overrides infinite lives");
     }
 
     private static void victory() {
@@ -219,6 +398,54 @@ public final class MatchTest {
         check(group.down(b, h) == 35 && group.winner.equals("hunter"), "last runner eliminated");
         group.finish("runner");
         check(group.winner.equals("hunter") && group.mob(h) == 0, "result cannot be overwritten");
+    }
+
+    private static void timeoutDuringRespawn() {
+        Rules shortRound = rules(Map.of(LEAD, 0, DURATION, 30, RUNNER_LIVES, 2, RUNNER_RESPAWN, 3));
+        Duel waiting = new Duel(shortRound);
+        advance(waiting.game, 28);
+        waiting.game.down(waiting.runner, waiting.hunter);
+        advance(waiting.game, 2);
+        check(waiting.game.winner.equals("hunter"), "no survival victory in the respawn queue");
+        Duel returned = new Duel(shortRound);
+        advance(returned.game, 27);
+        returned.game.down(returned.runner, returned.hunter);
+        advance(returned.game, 3);
+        check(returned.game.winner.equals("runner"), "respawn exactly at the deadline counts as survival");
+        Match team = new Match();
+        Seat downed = join(team, "runner");
+        join(team, "runner");
+        Seat hunter = join(team, "hunter");
+        start(team, shortRound);
+        advance(team, 29);
+        team.down(downed, hunter);
+        team.advance();
+        check(team.winner.equals("runner"), "a single surviving online runner wins for the team");
+    }
+
+    private static void fixedLoadout() {
+        for (int id = 0; id <= 5; id++) {
+            Match game = new Match();
+            Seat runner = join(game, "runner");
+            Seat hunter = join(game, "hunter");
+            join(game, "hunter");
+            start(game, rules(Map.of(LOADOUT, id, PISTOL_TIME, 4)));
+            boolean pistol = id == 1 || id == 2;
+            check(game.lead == 35 && hunter.cp == 80, "initial time and hunter wallet");
+            check(runner.cp == (id == 0 ? 95 : hunter.cp), "uniform equipment means uniform CP");
+            check(game.primaryLocked() == pistol, "primary weapon rule while hunters wait");
+            advance(game, game.lead + 3);
+            check(game.primaryLocked() == pistol, "cannot count head start toward pistol opening");
+            game.advance();
+            check(!game.primaryLocked(), "primary weapons released exactly on schedule");
+        }
+        Duel free = new Duel(rules(Map.of(LOADOUT, 1, PISTOL_TIME, 0)));
+        check(!free.game.primaryLocked(), "zero disables purchase restriction");
+        Duel entire = new Duel(rules(Map.of(LOADOUT, 2, PISTOL_TIME, 30, DURATION, 30)));
+        advance(entire.game, 29);
+        check(entire.game.primaryLocked(), "pistol opening can last the entire chase");
+        entire.game.advance();
+        check(!entire.game.primaryLocked(), "purchase restriction cleared at settlement");
     }
 
     private static void rematch() {

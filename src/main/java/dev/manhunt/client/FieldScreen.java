@@ -1,5 +1,6 @@
 package dev.manhunt.client;
 
+import dev.manhunt.Setting;
 import dev.manhunt.View;
 import dev.manhunt.Wire;
 import net.minecraft.client.gui.GuiGraphics;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static dev.manhunt.client.FieldKit.*;
@@ -38,6 +40,7 @@ final class FieldScreen extends Screen {
             rebuildWidgets();
         } else if (!last.phase().equals(next.phase()) || !last.role().equals(next.role()) ||
                 !last.kit().equals(next.kit()) || (last.respawn() == 0) != (next.respawn() == 0) ||
+                last.revision() != next.revision() ||
                 last.admin() != next.admin() || last.ready() != next.ready() || last.cp() != next.cp() ||
                 (last.rescue() == 0) != (next.rescue() == 0) || !last.offers().equals(next.offers()) ||
                 !last.members().equals(next.members())) {
@@ -64,29 +67,67 @@ final class FieldScreen extends Screen {
         return Tooltip.create(Component.literal(text));
     }
 
+    private void settings(int dx, int dy, int bw, int bh) {
+        control(dx, dy, bw, bh, tr("settings"), WHITE, false,
+                () -> minecraft.setScreen(new SettingsScreen(this, view)));
+    }
+
+    void resume(View latest) {
+        view = latest;
+        confirmTicks = 0;
+        minecraft.setScreen(this);
+    }
+
+    private int rule(Setting setting) {
+        return setting.get(view.settings());
+    }
+
+    private String hunterLives() {
+        int lives = rule(Setting.HUNTER_LIVES);
+        return lives == 0 ? tr("hunter.unlimited") : tr("hunter.limited", lives);
+    }
+
+    private String roleHelp(boolean runner) {
+        int lives = rule(runner ? Setting.RUNNER_LIVES : Setting.HUNTER_LIVES);
+        String goal = runner ? tr(rule(Setting.DRAGON) == 1 ? "runner.help" : "runner.survival") : tr("hunter.help");
+        String count = lives == 0 ? tr("settings.unlimited") : Integer.toString(lives);
+        String respawn = lives == 1 ? tr("lives.once") :
+                tr("lives.respawn", count, rule(runner ? Setting.RUNNER_RESPAWN : Setting.RESPAWN));
+        String drop = rule(runner ? Setting.RUNNER_DROP : Setting.HUNTER_DROP) == 1
+                ? tr(rule(Setting.REISSUE) == 1 && lives != 1 ? "drop.reissue" : "drop.on") : tr("drop.off");
+        String tracking = rule(Setting.SIGNALS) == 1 ? tr("tracking.signal") : "";
+        if (rule(Setting.COMPASS) == 1) tracking += "\n" + tr("tracking.compass", rule(Setting.COMPASS_INTERVAL));
+        if (tracking.isEmpty()) tracking = tr("tracking.off");
+        return goal + "\n" + respawn + "\n" + drop + "\n" + tracking.strip();
+    }
+
     private void lobby() {
         int side = (split - 15) / 2;
         control(8, 70, side, 19, tr("runner"), TEAL, view.role().equals("runner"),
-                () -> Wire.send("join runner")).setTooltip(tip(tr("runner.help")));
+                () -> Wire.send("join runner")).setTooltip(tip(roleHelp(true)));
         control(12 + side, 70, side, 19, tr("hunter"), RED, view.role().equals("hunter"),
-                () -> Wire.send("join hunter")).setTooltip(tip(tr("hunter.help")));
+                () -> Wire.send("join hunter")).setTooltip(tip(roleHelp(false)));
         boolean joined = !view.role().equals("none");
-        int step = (h - 164) / 3;
-        for (int i = 0; i < KITS.length; i++) {
-            String kit = KITS[i];
-            Control button = control(8, 106 + i * step, split - 11, step - 3, tr("kit." + kit), GOLD,
-                    joined && kit.equals(view.kit()), () -> Wire.send("kit " + kit));
-            button.active = joined;
-            button.setTooltip(tip(joined ? tr("kit." + kit + ".help") : tr("pick")));
+        if (rule(Setting.LOADOUT) == 0) {
+            int step = (h - 164) / 3;
+            for (int i = 0; i < KITS.length; i++) {
+                String kit = KITS[i];
+                Control button = control(8, 106 + i * step, split - 11, step - 3, tr("kit." + kit), GOLD,
+                        joined && kit.equals(view.kit()), () -> Wire.send("kit " + kit));
+                button.active = joined;
+                String bonus = rule(Setting.BONUS_KIT) == 1 ? " · " + tr("kit." + kit + ".bonus") : "";
+                button.setTooltip(tip(joined ? tr("kit." + kit + ".help", rule(Setting.AMMO), bonus) : tr("pick")));
+            }
         }
         pagination(view.members().size(), (h - 126) / 13, w - 69, 54);
-        int bw = view.admin() ? (w - 24) / 3 : (w - 20) / 2;
+        int bw = view.admin() ? (w - 28) / 4 : (w - 24) / 3;
         int bottom = h - 30;
         control(8, bottom, bw, 22, tr("leave"), MUTED, false, () -> Wire.send("leave")).active = joined;
-        control(12 + bw, bottom, bw, 22, tr(view.ready() ? "unready" : "ready"), TEAL, !view.ready(),
+        settings(12 + bw, bottom, bw, 22);
+        control(16 + bw * 2, bottom, bw, 22, tr(view.ready() ? "unready" : "ready"), TEAL, !view.ready(),
                 () -> Wire.send("ready")).active = joined;
         if (view.admin()) {
-            control(16 + bw * 2, bottom, bw, 22, tr("start"), GOLD, canStart(), () -> Wire.send("start"))
+            control(20 + bw * 3, bottom, bw, 22, tr("start"), GOLD, canStart(), () -> Wire.send("start"))
                     .setTooltip(tip(tr("start.help")));
         }
     }
@@ -100,8 +141,7 @@ final class FieldScreen extends Screen {
     private void shop() {
         boolean available = !view.role().equals("none") && view.respawn() == 0 &&
                 (view.phase().equals("live") || view.role().equals("runner")) &&
-                view.members().stream().noneMatch(m -> m.eliminated() && minecraft.player != null &&
-                        m.name().equals(minecraft.player.getGameProfile().getName()));
+                !view.eliminated();
         int unit = (w - 16) / TABS.length;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
@@ -113,8 +153,14 @@ final class FieldScreen extends Screen {
             });
         }
         boolean roster = TABS[tab].equals("team");
-        offers = view.offers().stream().filter(o -> o.category().equals(TABS[tab]))
-                .filter(o -> !o.key().equals("decoy") || view.role().equals("runner")).toList();
+        var visible = view.offers().stream().filter(o -> o.category().equals(TABS[tab]))
+                .filter(o -> !o.key().equals("decoy") || view.role().equals("runner"));
+        if (TABS[tab].equals("ammo") && rule(Setting.LOADOUT) != 0) {
+            // Keep the starter rounds on the first page even at 320 x 240.
+            String ammo = starterAmmo();
+            visible = visible.sorted(Comparator.comparing(o -> !o.key().equals(ammo)));
+        }
+        offers = visible.toList();
         pagination(roster ? view.members().size() : offers.size(), (h - 116) / (roster ? 14 : 22), 8, h - 44);
         if (!roster) {
             boolean zh = minecraft.getLanguageManager().getSelected().startsWith("zh");
@@ -143,14 +189,17 @@ final class FieldScreen extends Screen {
                 row.active = available && (sell ? item.owned() > 0 : view.cp() >= item.price());
                 String help = !available ? tr("locked") : sell ? tr("unit", item.price()) :
                         row.active ? tr("purchase") : tr("short", item.price() - view.cp());
-                if (item.key().equals("decoy")) help += "\n" + tr("decoy.help");
+                if (item.key().equals("decoy")) help += "\n" + tr("decoy.help", rule(Setting.DECOY_REST));
                 row.setTooltip(tip(name + "\n" + help));
                 addRenderableWidget(row);
             }
         }
+        settings(76, h - 46, Math.min(108, w - 236), 19);
         Control rescue = control(w - 116, h - 46, 108, 19, tr("rescue"), TEAL, false, () -> Wire.send("rescue"));
         rescue.active = available && view.rescue() == 0;
-        rescue.setTooltip(tip(tr(available ? "rescue.help" : "locked")));
+        String help = tr("rescue.help", rule(Setting.RESCUE_AMMO), rule(Setting.RESCUE));
+        if (rule(Setting.REPLACEMENT) == 1) help += "\n" + tr("rescue.replacement");
+        rescue.setTooltip(tip(available ? help : tr("locked")));
         if (view.admin()) {
             control(w - 90, h - 22, 82, 17, tr(confirmTicks > 0 ? "confirm" : "stop"), RED, confirmTicks > 0, () -> {
                 if (confirmTicks > 0) {
@@ -213,12 +262,49 @@ final class FieldScreen extends Screen {
         boolean result = view.phase().equals("end");
         g.fill(x + 8, y + 30, x + w - 8, y + 49, PANEL);
         String winner = view.winner().isEmpty() ? "draw" : view.winner();
-        String goal = result ? tr("win." + winner) + "   " + tr("stats", view.kills(), view.deaths(), view.mobs()) : tr("objective");
+        String goal = result ? tr("win." + winner) + "   " + tr("stats", view.kills(), view.deaths(), view.mobs())
+                : tr(rule(Setting.DRAGON) == 1 ? "objective" : "objective.survival") + " " + hunterLives();
         text(g, fit(font, goal, w - 26), 13, 36, result ? GOLD : WHITE);
         text(g, tr("team.select"), 8, 58, MUTED);
-        text(g, tr("kit.select"), 8, 95, MUTED);
+        if (rule(Setting.LOADOUT) == 0) text(g, tr("kit.select"), 8, 95, MUTED);
+        else fixedLoadout(g);
         text(g, fit(font, tr("team") + "  " + view.members().size(), w - split - 76), split + 5, 58, MUTED);
         roster(g, split + 4, 71, 13, result);
+    }
+
+    private String starterAmmo() {
+        return switch (rule(Setting.LOADOUT)) {
+            case 1, 4 -> "9mm";
+            case 2 -> "45acp";
+            case 3 -> "556x45";
+            case 5 -> "762x39";
+            default -> "";
+        };
+    }
+
+    private void fixedLoadout(GuiGraphics g) {
+        int loadout = rule(Setting.LOADOUT);
+        int delay = pistol(loadout) ? rule(Setting.PISTOL_TIME) : 0;
+        text(g, tr("kit.fixed"), 8, 95, MUTED);
+        g.fill(x + 8, y + 106, x + split - 3, y + h - 60, PANEL);
+        g.fill(x + 8, y + 106, x + 10, y + h - 60, GOLD);
+        int step = (h - 166) / 4;
+        int top = 106 + (step - 8) / 2;
+        int space = split - 24;
+        String caliber = tr("kit.caliber." + starterAmmo());
+        text(g, loadoutName(loadout) + "   /   " + caliber, 16, top, GOLD);
+        text(g, fit(font, tr("kit.reserve", rule(Setting.AMMO), rule(Setting.START)), space), 16, top + step, WHITE);
+        text(g, fit(font, tr("kit.food", rule(Setting.STEAK), rule(Setting.BLOCKS)), space), 16, top + 2 * step, WHITE);
+        String note = delay == 0 ? tr("kit.same") : delay >= view.duration() ? tr("kit.pistols")
+                : tr("kit.delay", delay);
+        text(g, fit(font, note, space), 16, top + 3 * step, delay > 0 ? TEAL : MUTED);
+    }
+
+    private int primaryWait() {
+        int delay = rule(Setting.PISTOL_TIME);
+        if (!pistol(rule(Setting.LOADOUT)) || delay == 0) return 0;
+        return view.phase().equals("headstart") ? delay + view.seconds()
+                : Math.max(0, delay - (view.duration() - view.seconds()));
     }
 
     private void tradeInfo(GuiGraphics g) {
@@ -227,6 +313,14 @@ final class FieldScreen extends Screen {
             String kd = tr("kd");
             text(g, kd, w - font.width(kd) - 11, 55, MUTED);
             roster(g, 8, 67, 14, true);
+        } else if (TABS[tab].equals("gun") && offers.isEmpty() && primaryWait() > 0) {
+            text(g, tr("shop.pistol", loadoutName(rule(Setting.LOADOUT))), 8, 55, MUTED);
+            String wait = rule(Setting.PISTOL_TIME) >= view.duration() ? tr("shop.pistols")
+                    : tr("shop.unlock", primaryWait());
+            g.fill(x + 8, y + 67, x + w - 8, y + 91, TILE);
+            g.fill(x + 8, y + 67, x + 10, y + 91, GOLD);
+            text(g, fit(font, wait, w - 26), 15, 75, GOLD);
+            text(g, tr("shop.spares", tr("kit.caliber." + starterAmmo())), 8, 99, WHITE);
         } else {
             text(g, tr(TABS[tab].equals("sell") ? "sell.info" : "shop.info"), 8, 55, MUTED);
             if (offers.isEmpty()) text(g, tr("empty"), 8, 76, MUTED);
@@ -251,7 +345,14 @@ final class FieldScreen extends Screen {
             int right = w - 11 - font.width(status);
             text(g, status, right, line + 2, m.online() && m.ready() ? TEAL : MUTED);
             String name = m.name();
-            if (playing(view)) name = tr(m.role()) + "   " + name + (m.eliminated() ? "   " + tr("out") : "");
+            if (playing(view)) {
+                name = tr(m.role()) + "   " + name;
+                if (m.eliminated()) name += "   " + tr("out");
+                else {
+                    int lives = rule(m.role().equals("hunter") ? Setting.HUNTER_LIVES : Setting.RUNNER_LIVES);
+                    if (lives > 0) name += "   " + tr("hunter.left", Math.max(0, lives - m.deaths()));
+                }
+            }
             text(g, fit(font, name, right - left - 9), left + 5, line + 2, m.online() ? hue : DIM);
         }
     }

@@ -6,6 +6,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+$metadata = [IO.File]::ReadAllText("$root/src/main/resources/META-INF/neoforge.mods.toml")
+if ($metadata -cnotmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"\s*$') { throw 'Missing addon version' }
+$version = $Matches[1]
+if (![IO.File]::ReadAllText("$root/build.gradle").Contains("version = '$version'")) { throw 'Gradle and NeoForge versions differ' }
 if (!$JavaHome) { $JavaHome = Split-Path (Split-Path (Get-Command javac.exe).Source -Parent) -Parent }
 $lib = (Resolve-Path -LiteralPath (Join-Path $Instance 'libraries')).Path
 $neo = "$lib/net/neoforged/neoforge/21.1.268/neoforge-21.1.268"
@@ -22,8 +26,8 @@ New-Item -ItemType Directory -Force -Path $classes,"$root/build/libs" | Out-Null
 $sources = @(Get-ChildItem -LiteralPath "$root/src/main/java" -Recurse -Filter '*.java' -File | ForEach-Object { $_.FullName })
 & "$JavaHome/bin/javac.exe" -encoding UTF-8 -proc:none --release 21 -classpath ($paths -join ';') -d $classes @sources
 if ($LASTEXITCODE) { throw "javac failed" }
-$output = "$root/build/libs/taczmanhunt-0.1.0.jar"
-& "$JavaHome/bin/jar.exe" --create --file $output -C $classes . -C "$root/src/main/resources" .
+$output = "$root/build/libs/taczmanhunt-$version.jar"
+& "$JavaHome/bin/jar.exe" --create --date=2000-01-01T00:00:00Z --file $output -C $classes . -C "$root/src/main/resources" .
 if ($LASTEXITCODE) { throw "jar failed" }
 Get-FileHash -Algorithm SHA256 -LiteralPath $output | Format-List
 

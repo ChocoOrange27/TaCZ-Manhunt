@@ -1,0 +1,474 @@
+package dev.manhunt.client;
+
+import dev.manhunt.Setting;
+import dev.manhunt.View;
+import dev.manhunt.Wire;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+
+import static dev.manhunt.client.FieldKit.*;
+import static dev.manhunt.client.ManhuntClient.playing;
+
+/** The editor holds a local draft. Only a server acknowledgement commits a new baseline. */
+final class SettingsScreen extends Screen {
+    private enum Mode { RULES, PRESETS, LEAVE }
+    private static final List<Setting> RULES = List.of(Setting.values());
+    private final FieldScreen parent;
+    private final List<Integer> draft = new ArrayList<>();
+    private final List<Line> rows = new ArrayList<>();
+    private final EnumSet<Setting.Group> modified = EnumSet.noneOf(Setting.Group.class);
+    private final EnumSet<Setting.Group> invalidGroups = EnumSet.noneOf(Setting.Group.class);
+    private record Line(Setting rule, int top, EditBox field) {}
+    private View latest;
+    private long revision;
+    private List<Integer> baseline;
+    private Mode mode = Mode.RULES;
+    private Setting.Group group = Setting.Group.MATCH;
+    private int x, y, w, h, page, pages;
+    private int changed, pending, feedbackColor;
+    private String problem = "", feedback = "";
+    private Control discard, save;
+
+    SettingsScreen(FieldScreen parent, View view) {
+        super(Component.literal(tr("settings")));
+        this.parent = parent;
+        latest = view;
+        load();
+    }
+
+    private boolean editor() {
+        return latest.admin() && !playing(latest);
+    }
+
+    private boolean conflict() {
+        return revision != latest.revision();
+    }
+
+    private boolean editable() {
+        return editor() && pending == 0 && !conflict();
+    }
+
+    private void load() {
+        revision = latest.revision();
+        baseline = List.copyOf(latest.settings());
+        pending = 0;
+        mode = Mode.RULES;
+        replace(baseline);
+    }
+
+    private void replace(List<Integer> values) {
+        draft.clear();
+        draft.addAll(values);
+        validate();
+    }
+
+    private void validate() {
+        feedback = "";
+        changed = 0;
+        modified.clear();
+        invalidGroups.clear();
+        for (Setting s : RULES) {
+            if (s.get(draft) != s.get(baseline)) {
+                changed++;
+                modified.add(s.group);
+            }
+            if (flagged(s)) invalidGroups.add(s.group);
+        }
+        String code = Setting.problem(draft);
+        problem = switch (code) {
+            case "" -> "";
+            case "range" -> tr("settings.problem.range", RULES.stream().filter(this::invalid)
+                    .findFirst().map(SettingsScreen::name).orElse(""));
+            default -> tr("settings.problem." + code);
+        };
+        if (save != null) save.active = editable() && changed > 0 && problem.isEmpty();
+        if (discard != null) discard.active = editable() && changed > 0;
+    }
+
+    private boolean invalid(Setting s) {
+        return s.get(draft) < s.min || s.get(draft) > s.max;
+    }
+
+    private boolean flagged(Setting s) {
+        if (invalid(s)) return true;
+        return switch (s) {
+            case START, CAP -> Setting.START.get(draft) > Setting.CAP.get(draft);
+            case PING, DELAY -> Setting.DELAY.get(draft) >= Setting.PING.get(draft);
+            default -> false;
+        };
+    }
+
+    private void notice(String text, int color) {
+        feedback = text;
+        feedbackColor = color;
+    }
+
+    void refresh(View next) {
+        View previous = latest;
+        latest = next;
+        if (!playing(previous) && playing(next)) {
+            if (changed > 0) minecraft.gui.setOverlayMessage(Component.literal(tr("settings.closed")), false);
+            minecraft.setScreen(null);
+        } else if (playing(previous) && !playing(next)) {
+            minecraft.setScreen(new FieldScreen(next));
+        } else if (previous.admin() != next.admin()) {
+            load();
+            if (!editor()) notice(tr("settings.revoked"), GOLD);
+            rebuildWidgets();
+        } else if (pending > 0 && !next.saveStatus().isEmpty()) {
+            pending = 0;
+            if (next.saveStatus().equals("saved") && next.settings().equals(draft)) {
+                load();
+                notice(tr("settings.saved"), TEAL);
+            } else {
+                notice(next.message().isEmpty() ? tr("settings.error") : next.message(), RED);
+            }
+            rebuildWidgets();
+        } else if (previous.revision() != next.revision() && pending == 0) {
+            // Another operator edited the server. Preserve unsaved inputs, but never rebase silently.
+            if (changed == 0) load();
+            else mode = Mode.RULES;
+            rebuildWidgets();
+        }
+    }
+
+    private void commit() {
+        if (!editable() || !problem.isEmpty() || changed == 0) return;
+        pending = 120;
+        feedback = "";
+        Wire.saveSettings(revision, List.copyOf(draft));
+        rebuildWidgets();
+    }
+
+    @Override
+    public void tick() {
+        if (pending > 0 && --pending == 0) {
+            notice(tr("settings.timeout"), RED);
+            Wire.send("open");
+            rebuildWidgets();
+        }
+    }
+
+    private static String name(Setting s) {
+        return tr("rule." + s.key);
+    }
+
+    private static String unit(Setting s) {
+        if (s == Setting.AMMO || s == Setting.RESCUE_AMMO) return tr("settings.unit.rounds");
+        if (lives(s)) return tr("settings.unit.lives");
+        if (s.unit == Setting.Unit.COUNT || s.unit == Setting.Unit.TOGGLE || s.unit == Setting.Unit.LOADOUT) return "";
+        return tr("settings.unit." + s.unit.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static String value(Setting s, int v) {
+        if (s.unit == Setting.Unit.LOADOUT) return loadoutName(v);
+        if (s.unit == Setting.Unit.TOGGLE) return tr(v == 1 ? "settings.on" : "settings.off");
+        if (lives(s) && v == 0) return tr("settings.unlimited");
+        return v + " " + unit(s);
+    }
+
+    private static boolean lives(Setting s) {
+        return s == Setting.HUNTER_LIVES || s == Setting.RUNNER_LIVES;
+    }
+
+    private static String limits(Setting s) {
+        if (lives(s)) return tr("settings.lives", s.max, s.def);
+        return s.unit == Setting.Unit.TOGGLE || s.unit == Setting.Unit.LOADOUT ? tr("settings.default", value(s, s.def))
+                : tr("settings.range", s.min, s.max, value(s, s.def));
+    }
+
+    private boolean inactive(Setting s) {
+        int loadout = Setting.LOADOUT.get(draft);
+        return switch (s) {
+            case EXTRA_CP, BONUS_KIT -> loadout != 0;
+            case PISTOL_TIME -> !pistol(loadout);
+            default -> false;
+        };
+    }
+
+    private Control button(int dx, int dy, int bw, int bh, String label, int accent, boolean solid, Runnable action) {
+        return addRenderableWidget(new Control(font, x + dx, y + dy, bw, bh, label, accent, solid, action));
+    }
+
+    private void switchTo(Mode next) {
+        mode = next;
+        rebuildWidgets();
+    }
+
+    @Override
+    protected void init() {
+        w = Math.min(478, width - 12);
+        h = Math.min(330, height - 12);
+        x = (width - w) / 2;
+        y = (height - h) / 2;
+        rows.clear();
+        save = discard = null;
+        button(w - 59, 4, 53, 17, tr("settings.back"), WHITE, false, this::onClose).active = pending == 0;
+        if (mode == Mode.PRESETS) presets();
+        else if (mode == Mode.LEAVE) {
+            int side = (w - 28) / 2;
+            button(12, h / 2, side, 21, tr("settings.continue"), TEAL, true, () -> switchTo(Mode.RULES));
+            button(16 + side, h / 2, side, 21, tr("settings.discard"), RED, false, () -> parent.resume(latest));
+        } else {
+            categories();
+            actions();
+        }
+    }
+
+    private void categories() {
+        int n = Setting.Group.values().length;
+        for (Setting.Group category : Setting.Group.values()) {
+            int left = 8 + (w - 14) * category.ordinal() / n;
+            int right = 6 + (w - 14) * (category.ordinal() + 1) / n;
+            String label = tr("settings.group." + category.name().toLowerCase(Locale.ROOT));
+            button(left, 30, right - left, 19, label, TEAL, category == group, () -> {
+                if (category == group) return;
+                group = category;
+                page = 0;
+                rebuildWidgets();
+            });
+        }
+        var rules = RULES.stream().filter(s -> s.group == group).toList();
+        int count = Math.max(1, (h - 126) / 20);
+        pages = (rules.size() + count - 1) / count;
+        page = Math.min(page, pages - 1);
+        int start = page * count;
+        for (int i = start; i < Math.min(start + count, rules.size()); i++) {
+            Setting s = rules.get(i);
+            int top = 54 + (i - start) * 20;
+            EditBox field = null;
+            if (editable()) {
+                int v = s.get(draft);
+                if (s.unit == Setting.Unit.LOADOUT) {
+                    var cycle = button(w - 136, top + 1, 85, 17, name(s), GOLD, false,
+                            () -> change(s, v == s.max ? s.min : v + 1));
+                    cycle.displayText = value(s, v) + "   >";
+                    cycle.setTooltip(Tooltip.create(Component.literal(tr("settings.next",
+                            value(s, v == s.max ? s.min : v + 1)))));
+                } else if (s.unit == Setting.Unit.TOGGLE) {
+                    var toggle = button(w - 136, top + 1, 85, 17, value(s, v), v == 1 ? TEAL : MUTED,
+                            v == 1, () -> change(s, 1 - v));
+                    toggle.setMessage(Component.literal(name(s)));
+                    toggle.displayText = value(s, v);
+                } else {
+                    button(w - 136, top + 1, 17, 17, "-", WHITE, false, () -> step(s, -1));
+                    field = number(s, top);
+                    button(w - 68, top + 1, 17, 17, "+", WHITE, false, () -> step(s, 1));
+                }
+                button(w - 48, top + 1, 40, 17, tr("settings.reset"), MUTED, false, () -> change(s, s.def))
+                        .setTooltip(Tooltip.create(Component.literal(tr("settings.reset.help", value(s, s.def)))));
+            }
+            rows.add(new Line(s, top, field));
+        }
+        button(8, h - 71, 16, 16, "<", WHITE, false, () -> flip(-1)).active = page > 0;
+        button(56, h - 71, 16, 16, ">", WHITE, false, () -> flip(1)).active = page + 1 < pages;
+    }
+
+    private EditBox number(Setting s, int top) {
+        EditBox input = new EditBox(font, x + w - 117, y + top + 1, 47, 17, Component.literal(name(s))) {
+            @Override
+            public void onClick(double mx, double my) {
+                if (isFocused()) super.onClick(mx, my);
+                else {
+                    moveCursorToEnd(false);
+                    setHighlightPos(0);
+                }
+            }
+        };
+        input.setTextShadow(false);
+        input.setMaxLength(6);
+        input.setFilter(text -> text.matches("[0-9]{0,6}"));
+        input.setValue(s.get(draft) < 0 ? "" : Integer.toString(s.get(draft)));
+        input.setResponder(text -> {
+            // -1 is outside every allowed interval. A blank field remains invalid across pages.
+            draft.set(s.ordinal(), text.isEmpty() ? -1 : Integer.parseInt(text));
+            validate();
+        });
+        return addRenderableWidget(input);
+    }
+
+    private void step(Setting s, int direction) {
+        change(s, invalid(s) ? s.def : s.get(draft) + s.step * direction);
+    }
+
+    private void change(Setting s, int value) {
+        if (!editable()) return;
+        draft.set(s.ordinal(), Math.clamp(value, s.min, s.max));
+        validate();
+        rebuildWidgets();
+    }
+
+    private void actions() {
+        if (!editor()) return;
+        int bottom = h - 29;
+        if (conflict() && pending == 0) {
+            button(8, bottom, w - 16, 21, tr("settings.reload"), GOLD, true, () -> {
+                load();
+                rebuildWidgets();
+            });
+            return;
+        }
+        int bw = (w - 24) / 3;
+        button(8, bottom, bw, 21, tr("settings.presets"), WHITE, false, () -> switchTo(Mode.PRESETS))
+                .active = editable();
+        discard = button(12 + bw, bottom, bw, 21, tr("settings.discard"), MUTED, false, () -> {
+            load();
+            rebuildWidgets();
+        });
+        discard.active = changed > 0 && editable();
+        save = button(16 + 2 * bw, bottom, bw, 21, tr(pending > 0 ? "settings.saving" : "settings.save"),
+                TEAL, true, this::commit);
+        save.active = changed > 0 && problem.isEmpty() && editable();
+    }
+
+    private void presets() {
+        int size = (h - 66) / Setting.Preset.values().length;
+        for (Setting.Preset preset : Setting.Preset.values()) {
+            var values = Setting.preset(preset);
+            String key = "settings.preset." + preset.name().toLowerCase(Locale.ROOT);
+            String label = tr(key);
+            String stats = tr("settings.preset.meta", Setting.LEAD.get(values), Setting.START.get(values),
+                    Setting.AMMO.get(values));
+            String summary = clock(Setting.DURATION.get(values)) + "   " + tr(key + ".help");
+            addRenderableWidget(new Control(font, x + 8, y + 56 + size * preset.ordinal(), w - 16, size - 3,
+                    label + "   " + summary, TEAL, false, () -> {
+                if (!editable()) return;
+                replace(values);
+                if (changed > 0) notice(tr("settings.preset.applied", label), GOLD);
+                group = Setting.Group.MATCH;
+                page = 0;
+                switchTo(Mode.RULES);
+            }) {
+                @Override
+                protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
+                    g.fill(getX(), getY(), getRight(), getBottom(), isHoveredOrFocused() ? LINE : TILE);
+                    g.fill(getX(), getY(), getX() + 2, getBottom(), draft.equals(values) ? GOLD : TEAL);
+                    g.drawString(font, label, getX() + 8, getY() + height / 2 - 11, WHITE, false);
+                    g.drawString(font, stats, getRight() - font.width(stats) - 8, getY() + height / 2 - 11, GOLD, false);
+                    g.drawString(font, fit(font, summary, width - 16), getX() + 8, getY() + height / 2 + 3, MUTED, false);
+                }
+            });
+        }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float delta) {
+        g.fillGradient(0, 0, width, height, 0x51040a10, 0x99040a10);
+        g.fill(x + 2, y + 3, x + w + 2, y + h + 3, 0x66000000);
+        g.fill(x, y, x + w, y + h, 0xf90b141a);
+        g.fill(x, y, x + w, y + 25, PANEL);
+        g.fill(x, y, x + 3, y + 25, TEAL);
+        reticle(g, x + 16, y + 12, TEAL);
+        text(g, tr(mode == Mode.PRESETS ? "settings.presets" : "settings"), 30, 9, WHITE);
+        String status = !editor() ? tr("settings.read") : pending > 0 ? tr("settings.saving") :
+                conflict() ? tr("settings.changed") : changed > 0 ? tr("settings.draft", changed) : tr("settings.edit");
+        text(g, status, w - 68 - font.width(status), 9, changed > 0 ? GOLD : MUTED);
+        if (mode == Mode.LEAVE) {
+            text(g, tr("settings.discard.prompt"), 13, h / 2 - 23, WHITE);
+        } else if (mode == Mode.PRESETS) {
+            text(g, tr("settings.presets.tip"), 10, 37, GOLD);
+        } else {
+            details(g, mx, my);
+        }
+    }
+
+    private void details(GuiGraphics g, int mx, int my) {
+        int n = Setting.Group.values().length;
+        for (Setting.Group category : modified) {
+            int left = x + 8 + (w - 14) * category.ordinal() / n;
+            int right = x + 6 + (w - 14) * (category.ordinal() + 1) / n;
+            g.fill(left, y + 50, right, y + 52, invalidGroups.contains(category) ? RED : GOLD);
+        }
+        Setting selected = rows.getFirst().rule;
+        for (Line row : rows) {
+            Setting s = row.rule;
+            int top = row.top;
+            boolean hover = mx >= x + 8 && mx < x + w - 8 && my >= y + top && my < y + top + 19;
+            boolean focus = row.field != null && row.field.isFocused();
+            if (hover || focus) selected = s;
+            int tint = flagged(s) ? RED : s.get(draft) != s.get(baseline) ? GOLD : WHITE;
+            if (row.field != null) row.field.setTextColor(tint);
+            g.fill(x + 8, y + top, x + w - 8, y + top + 19, hover || focus ? TILE : PANEL);
+            if (tint != WHITE) g.fill(x + 8, y + top, x + 10, y + top + 19, tint);
+            String label = name(s);
+            if (s == Setting.DURATION && !invalid(s)) label += "   " + clock(s.get(draft));
+            if (lives(s) && editable()) label += "   " + tr("settings.lives.hint");
+            if (inactive(s)) label += "  " + tr("settings.inactive");
+            String suffix = editable() ? unit(s) : value(s, s.get(draft));
+            int tx = w - (editable() ? 142 : 15) - font.width(suffix);
+            text(g, suffix, tx, top + 6, editable() ? MUTED : TEAL);
+            text(g, fit(font, label, tx - 18), 14, top + 6, tint);
+            // Do not pop a tooltip over the controls when a panel opens with the pointer centered.
+            if (hover && mx < x + Math.min(tx, 18 + font.width(label)) && !focus) {
+                setTooltipForNextRenderPass(font.split(Component.literal(name(s) + "\n" +
+                        tr("rule." + s.key + ".help") + "\n" + limits(s)), Math.min(210, width - 35)));
+            }
+        }
+        String pageNumber = (page + 1) + "/" + pages;
+        text(g, pageNumber, 40 - font.width(pageNumber) / 2, h - 67, MUTED);
+        String range = selected == Setting.LOADOUT && editable() ? tr("settings.cycle") : limits(selected);
+        text(g, fit(font, range, w - 92), 82, h - 67, MUTED);
+        String hint;
+        int color;
+        if (conflict() && pending == 0) { hint = tr("settings.conflict"); color = RED; }
+        else if (!problem.isEmpty()) { hint = problem; color = RED; }
+        else if (!feedback.isEmpty()) { hint = feedback; color = feedbackColor; }
+        else {
+            hint = tr(!editor() ? playing(latest) ? "settings.locked" : "settings.host" :
+                    changed > 0 ? "settings.recheck" : "settings.ready");
+            color = changed > 0 ? GOLD : MUTED;
+        }
+        text(g, fit(font, hint, w - 16), 8, h - 46, color);
+        if (!editor()) text(g, fit(font, tr("rule." + selected.key + ".help"), w - 16), 8, h - 23, WHITE);
+    }
+
+    private void text(GuiGraphics g, String text, int dx, int dy, int color) {
+        g.drawString(font, text, x + dx, y + dy, color, false);
+    }
+
+    private boolean flip(int direction) {
+        if (mode != Mode.RULES || page + direction < 0 || page + direction >= pages) return false;
+        page += direction;
+        rebuildWidgets();
+        return true;
+    }
+
+    @Override
+    public void onClose() {
+        if (pending > 0) return;
+        if (mode != Mode.RULES) switchTo(Mode.RULES);
+        else if (changed > 0) switchTo(Mode.LEAVE);
+        else parent.resume(latest);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (key == GLFW.GLFW_KEY_PAGE_UP) return flip(-1);
+        if (key == GLFW.GLFW_KEY_PAGE_DOWN) return flip(1);
+        if (key == GLFW.GLFW_KEY_ESCAPE || ManhuntClient.matches(key, scan) ||
+                minecraft.options.keyInventory.matches(key, scan)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        return vertical != 0 && flip(vertical > 0 ? -1 : 1);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

@@ -1,13 +1,17 @@
 package dev.verification;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
@@ -24,6 +28,7 @@ final class SimulatedHunter {
     private final GameProfile profile;
     private EmbeddedChannel channel;
     private Connection connection;
+    Consumer<ClientboundCustomPayloadPacket> onPayload = packet -> {};
 
     SimulatedHunter() { this("CheckHunter"); }
     SimulatedHunter(String name) { profile = new GameProfile(UUID.randomUUID(), name); }
@@ -45,12 +50,18 @@ final class SimulatedHunter {
         channel = null;
     }
 
+    void send(CustomPacketPayload payload) {
+        channel.writeInbound(new ServerboundCustomPayloadPacket(payload));
+        channel.checkException();
+    }
+
     void tick() {
         if (channel == null) return;
         connection.tick();
         Object next;
         while ((next = channel.readOutbound()) != null) {
             switch (next) {
+                case ClientboundCustomPayloadPacket p -> onPayload.accept(p);
                 case ClientboundKeepAlivePacket p -> channel.writeInbound(new ServerboundKeepAlivePacket(p.getId()));
                 case ClientboundPlayerPositionPacket p ->
                         channel.writeInbound(new ServerboundAcceptTeleportationPacket(p.getId()));

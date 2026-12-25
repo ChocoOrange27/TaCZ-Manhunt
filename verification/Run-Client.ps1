@@ -9,7 +9,7 @@ param(
     [string]$Version = '1.21.1-NeoForge_21.1.268',
     [string]$JavaHome = $env:JAVA_HOME,
     [string[]]$Mods = @(),
-    [ValidateSet('Smoke','Match','Signals','Interactive')][string]$Mode = 'Smoke',
+    [ValidateSet('Smoke','Match','Signals','Settings','Interactive')][string]$Mode = 'Smoke',
     [ValidateSet('zh_cn','en_us')][string]$Language = 'zh_cn',
     [ValidateRange(960,2560)][int]$Width = 1280,
     [ValidateRange(720,1440)][int]$Height = 720,
@@ -30,8 +30,8 @@ $json = Get-Content -LiteralPath "$versionBase.json" -Raw -Encoding utf8 | Conve
 if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {
     throw 'Expected a NeoForge 1.21.1 instance with merged version JSON.'
 }
-$scenario = $Mode -in @('Match', 'Signals')
-if ($scenario -and $Mods.Count -lt 2) { throw 'Match and Signals require both TaCZ and the built addon.' }
+$scenario = $Mode -in @('Match', 'Signals', 'Settings')
+if ($scenario -and $Mods.Count -lt 2) { throw "$Mode requires both TaCZ and the built addon." }
 if ($Mode -eq 'Signals' -and $DefaultTimers) { throw 'Signals is a 30-second timer scenario.' }
 $root = Join-Path (Split-Path $PSScriptRoot -Parent) '.work/multi'
 $session = Join-Path $root ('run-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
@@ -60,7 +60,11 @@ $neoRoot = "$libraries/net/neoforged/neoforge/$neo/neoforge-$neo"
 $client = "$libraries/net/minecraft/client/1.21.1-$neoform/client-1.21.1-$neoform-srg.jar"
 $compileCp = "$neoRoot-client.jar;$neoRoot-universal.jar;$client;$cp;$session/mods/*"
 $sources = (Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Recurse -Filter '*.java').FullName
-if ($scenario) { $sources = @($sources) + "$PSScriptRoot/match/Match.java" }
+if ($scenario) {
+    $type = if ($Mode -eq 'Settings') { 'Settings' } else { 'Match' }
+    $sources = @($sources) + "$PSScriptRoot/match/PanelScenario.java" + "$PSScriptRoot/match/$type.java"
+    if ($Mode -eq 'Settings') { $sources += "$PSScriptRoot/match/Pistols.java" }
+}
 & $javac --release 21 -proc:none -encoding UTF-8 -cp $compileCp -d "$session/classes" $sources
 if ($LASTEXITCODE) { throw 'Test mod compilation failed' }
 & $jar --create --file "$session/mods/manhunt_check.jar" -C "$session/classes" . -C "$PSScriptRoot/resources" .
@@ -71,7 +75,7 @@ $settings = @(
     'enableVsync:false', 'maxFps:45', 'graphicsMode:0', 'particles:2', "guiScale:$Scale"
 )
 Set-Content -LiteralPath "$session/options.txt" -Value $settings -Encoding Ascii
-if ($scenario -and !$DefaultTimers) {
+if ($scenario -and !$DefaultTimers -and $Mode -ne 'Settings') {
     [void](New-Item -ItemType Directory -Path "$session/defaultconfigs" -Force)
     $config = @(
         'headStartSeconds=12', 'respawnSeconds=4', 'protectionSeconds=2',
@@ -114,5 +118,11 @@ Get-Content "$session/errors.log" -Tail 10
 if ($process.ExitCode -ne 0 -or !(Test-Path "$session/PASS.txt")) {
     if (Test-Path "$session/steps.txt") { Get-Content "$session/steps.txt" -Tail 8 -Encoding UTF8 }
     throw "Client check failed ($($process.ExitCode)). Inspect $session"
+}
+if ($Mode -eq 'Settings') {
+    $expected = Get-FileHash -LiteralPath "$session/verified-settings.toml" -Algorithm SHA256
+    $persisted = Get-FileHash -LiteralPath "$session/config/taczmanhunt-server.toml" -Algorithm SHA256
+    if ($expected.Hash -ne $persisted.Hash) { throw 'Saved settings changed during shutdown.' }
+    Write-Host "Verified settings after shutdown: $($persisted.Hash)"
 }
 Get-Content "$session/PASS.txt"

@@ -1,5 +1,6 @@
 package dev.manhunt.client;
 
+import dev.manhunt.Setting;
 import dev.manhunt.View;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -38,6 +39,9 @@ final class HuntHud {
         Font f = mc.font;
         int color = view.role().equals("runner") ? TEAL : RED;
         String role = tr(view.role());
+        boolean runner = view.role().equals("runner");
+        int lives = (runner ? Setting.RUNNER_LIVES : Setting.HUNTER_LIVES).get(view.settings());
+        if (lives > 0) role += " x" + Math.max(0, lives - view.deaths());
         String timer = clock(view.seconds());
         String cp = view.cp() + " CP";
         int w = Math.max(95, f.width(role) + f.width(timer) + 17);
@@ -50,22 +54,29 @@ final class HuntHud {
         g.drawString(f, action, w - f.width(action), 20, MUTED, false);
 
         String hint;
-        if (view.respawn() > 0) hint = tr("respawn", view.respawn());
-        else if (mc.player.isSpectator() && (view.phase().equals("live") || view.role().equals("runner"))) hint = tr("out");
+        boolean signals = Setting.SIGNALS.get(view.settings()) == 1;
+        boolean compass = Setting.COMPASS.get(view.settings()) == 1;
+        if (view.eliminated()) hint = tr("out");
+        else if (view.respawn() > 0) hint = tr("respawn", view.respawn());
         else if (view.phase().equals("headstart")) hint = tr("lead." + view.role());
         else if (view.protection() > 0) hint = tr("protection", view.protection());
-        else if (view.role().equals("runner")) hint = tr("expose", view.nextPing());
+        else if (!signals) hint = compass ? tr("compass." + view.role()) : tr("tracking.off");
+        else if (runner) hint = tr("expose", view.nextPing());
         else if (view.target().isEmpty()) hint = tr("ping", view.nextPing());
         else hint = signal(mc.player, view);
         hint = fit(f, hint, g.guiWidth() / 2 - 12);
         g.fill(5, 33, 14 + f.width(hint), 46, 0xc90b141a);
         g.drawString(f, hint, 10, 36, WHITE, false);
-        if (view.sprint() || view.decoy()) {
-            String effect = tr(view.decoy() ? "decoy.armed" : "sprint");
-            g.fill(5, 48, 15 + f.width(effect), 61, 0xe80b141a);
-            g.fill(5, 48, 7, 61, color);
-            g.drawString(f, effect, 11, 51, color, false);
-        }
+        boolean showCompass = signals && compass && !view.eliminated() && view.phase().equals("live") && view.respawn() == 0;
+        if (showCompass) tag(g, f, tr("compass." + view.role()), 48, GOLD);
+        if (view.sprint() || view.decoy()) tag(g, f, tr(view.decoy() ? "decoy.armed" : "sprint"),
+                showCompass ? 63 : 48, color);
+    }
+
+    private static void tag(GuiGraphics g, Font f, String text, int y, int color) {
+        g.fill(5, y, 15 + f.width(text), y + 13, 0xe80b141a);
+        g.fill(5, y, 7, y + 13, color);
+        g.drawString(f, text, 11, y + 3, color, false);
     }
 
     /** Only use the coarse last-known location. No client entity lookup or live target tracking. */

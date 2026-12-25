@@ -1,29 +1,13 @@
 package dev.verification;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.ArrayDeque;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.BooleanSupplier;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.entity.ShootResult;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IGun;
 import dev.manhunt.Arsenal;
-import dev.manhunt.HuntServer;
-import dev.manhunt.View;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -33,18 +17,9 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
 
-/** Runs on the integrated server thread. All real client interactions are queued on its render thread. */
-final class Match implements LocalCheck.Scenario {
-    private final MinecraftServer server;
-    private final SimulatedHunter bot;
-    private final ServerPlayer runner;
-    private ServerPlayer hunter;
-    private final Minecraft mc = Minecraft.getInstance();
-    private final ArrayDeque<Step> steps = new ArrayDeque<>();
-    private CompletableFuture<Void> render;
-    private int wait, cp, bread, bullets;
+final class Match extends PanelScenario {
+    private int cp, bread, bullets;
     private float hp;
     private boolean headshot;
     private float hit;
@@ -53,13 +28,9 @@ final class Match implements LocalCheck.Scenario {
     private int decoyX;
     private double walkingSpeed;
     private List<ItemStack> beforeFull;
-    private record Step(int delay, String description, BooleanSupplier done) {}
 
     Match(MinecraftServer server, SimulatedHunter bot) {
-        this.server = server;
-        this.bot = bot;
-        runner = server.getPlayerList().getPlayerByName("CheckRunner");
-        hunter = server.getPlayerList().getPlayerByName("CheckHunter");
+        super(server, bot);
         NeoForge.EVENT_BUS.addListener(this::recordImpact);
         lobby();
         if ("Signals".equals(System.getProperty("manhunt.check"))) {
@@ -395,11 +366,6 @@ final class Match implements LocalCheck.Scenario {
         check(result == ShootResult.SUCCESS, "TaCZ returned " + result);
     }
 
-    private boolean phase(String phase) { return view(runner).phase().equals(phase); }
-    private View view(ServerPlayer player) { return HuntServer.get(server).view(player, false); }
-    private void command(ServerPlayer player, String action) {
-        server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "mh " + action);
-    }
     private static int rounds(ServerPlayer player) {
         var held = player.getMainHandItem();
         var gun = (IGun) held.getItem();
@@ -413,70 +379,13 @@ final class Match implements LocalCheck.Scenario {
         check(Arsenal.heldGun(player.getMainHandItem()).equals(id), "Missing " + id);
         check(rounds(player) == 30 && loose(player) >= 30, "Starting ammunition");
     }
-    private void open() {
-        if (mc.screen == null) KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_B));
-    }
-    private void click(String key) { ui("Click " + key, () -> press(I18n.get("taczmanhunt.ui." + key))); }
     private void clickOffer(String zh, String en) {
         press((mc.getLanguageManager().getSelected().startsWith("zh") ? zh : en) + "  x");
-    }
-    private void press(String prefix) {
-        check(mc.screen != null, "Missing screen for " + prefix);
-        var button = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(b -> b.active && b.getMessage().getString().startsWith(prefix))
-                .findFirst().orElseThrow(() -> new AssertionError("No active button for " + prefix));
-        button.onPress();
-    }
-    private void screenshot(String name) {
-        ui("Capture " + name, () -> {
-            check(mc.screen != null && mc.screen.getClass().getSimpleName().equals("FieldScreen"), "Expected panel");
-            capture(name);
-        });
-    }
-    private void capture(String name) {
-        try (var shot = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
-            shot.writeToFile(Path.of(name + ".png"));
-        } catch (IOException e) { throw new UncheckedIOException(e); }
-    }
-    private void ui(String name, Runnable action) {
-        steps.add(new Step(8, name, () -> {
-            if (render == null) render = CompletableFuture.runAsync(action, mc);
-            if (!render.isDone()) return false;
-            render.join();
-            render = null;
-            return true;
-        }));
-    }
-    private void after(int delay, String name, Runnable action) {
-        steps.add(new Step(delay, name, () -> { action.run(); return true; }));
-    }
-    private void until(String name, BooleanSupplier condition) { steps.add(new Step(1, name, condition)); }
-    private static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
-    }
-    private static void log(String line) {
-        try {
-            Files.writeString(Path.of("steps.txt"), line + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        } catch (IOException e) { throw new UncheckedIOException(e); }
     }
 
     @Override
     public String tick() {
         visitor.tick();
-        Step step = steps.getFirst();
-        if (++wait < step.delay()) return null;
-        try {
-            check(wait <= 1000, "Timeout");
-            if (!step.done().getAsBoolean()) return null;
-            log(server.getTickCount() + " OK " + step.description());
-            wait = 0;
-            steps.removeFirst();
-            return steps.isEmpty() ? "PASS - integrated two-player scenario. See steps.txt and *.png." : null;
-        } catch (Throwable failure) {
-            log("FAIL " + step.description() + " " + failure);
-            if (runner != null) log("Runner: " + view(runner));
-            if (hunter != null) log("Hunter: " + view(hunter));
-            throw failure;
-        }
+        return super.tick();
     }
 }

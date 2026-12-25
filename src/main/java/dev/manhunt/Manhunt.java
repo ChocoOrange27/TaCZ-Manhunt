@@ -16,6 +16,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -28,10 +30,14 @@ public final class Manhunt {
         events.addListener(Manhunt::commands);
         events.addListener(Manhunt::login);
         events.addListener(Manhunt::logout);
+        events.addListener(Manhunt::dimension);
         events.addListener(Manhunt::copyPlayer);
         events.addListener(Manhunt::tick);
         events.addListener(Manhunt::stop);
         events.addListener(Manhunt::gun);
+        events.addListener(Manhunt::compass);
+        events.addListener(Manhunt::lodestone);
+        events.addListener(Manhunt::toss);
         events.addListener(Manhunt::damage);
         events.addListener(EventPriority.LOWEST, Manhunt::death);
     }
@@ -71,6 +77,9 @@ public final class Manhunt {
     private static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) HuntServer.get(p.server).logout(p);
     }
+    private static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) HuntServer.get(p.server).loseFix(p);
+    }
     private static void copyPlayer(PlayerEvent.Clone e) {
         if (e.getEntity() instanceof ServerPlayer p && e.getOriginal() instanceof ServerPlayer old)
             HuntServer.get(p.server).copyPlayer(old, p);
@@ -82,8 +91,30 @@ public final class Manhunt {
         if (e.getLogicalSide().isClient() || !(e.getHurtEntity() instanceof ServerPlayer p)) return;
         var game = HuntServer.get(p.server);
         if (game.blocked(p, e.getAttacker())) e.setCanceled(true);
-        else if (game.inRound(p) && RulesConfig.DAMAGE.get() != 1.0)
-            e.setBaseAmount(e.getBaseAmount() * RulesConfig.DAMAGE.get().floatValue());
+        else if (game.inRound(p)) {
+            var rules = game.rules();
+            if (rules.get(Setting.DAMAGE) != 100)
+                e.setBaseAmount(e.getBaseAmount() * (float)rules.factor(Setting.DAMAGE));
+            if (e.isHeadShot() && rules.get(Setting.HEADSHOT) != 100)
+                e.setHeadshotMultiplier(rules.headshot(e.getHeadshotMultiplier()));
+        }
+    }
+
+    private static void compass(PlayerInteractEvent.RightClickItem e) {
+        if (!Tracker.isTracker(e.getItemStack())) return;
+        if (e.getEntity() instanceof ServerPlayer p) HuntServer.get(p.server).cycle(p, e.getItemStack());
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+    }
+
+    private static void lodestone(PlayerInteractEvent.RightClickBlock e) {
+        if (Tracker.isTracker(e.getItemStack()))
+            e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
+    private static void toss(ItemTossEvent e) {
+        if (e.getPlayer() instanceof ServerPlayer p && Tracker.ownedBy(p, e.getEntity().getItem())
+                && HuntServer.get(p.server).returnTracker(p)) e.setCanceled(true);
     }
 
     private static void damage(LivingIncomingDamageEvent e) {

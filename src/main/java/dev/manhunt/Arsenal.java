@@ -25,6 +25,17 @@ public final class Arsenal {
         };
     }
 
+    public static String starter(String kit, Match.Rules rules) {
+        return switch (rules.get(Setting.LOADOUT)) {
+            case 1 -> "glock_17";
+            case 2 -> "m1911";
+            case 3 -> "m4a1";
+            case 4 -> "hk_mp5a5";
+            case 5 -> "ak47";
+            default -> starter(kit);
+        };
+    }
+
     private static ResourceLocation key(String id) {
         return id == null || id.isBlank() ? null : ResourceLocation.tryBuild("tacz", id);
     }

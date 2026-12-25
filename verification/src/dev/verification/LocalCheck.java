@@ -78,9 +78,10 @@ public final class LocalCheck {
         try {
             if (++elapsed == 40) bot.join(server);
             bot.tick();
-            if (elapsed == 90 && (mode.equals("Match") || mode.equals("Signals"))) {
+            if (elapsed == 90 && (mode.equals("Match") || mode.equals("Signals") || mode.equals("Settings"))) {
                 // The optional scenario is compiled only when both production mods are supplied.
-                scenario = Class.forName("dev.verification.Match").asSubclass(Scenario.class)
+                String name = mode.equals("Settings") ? "Settings" : "Match";
+                scenario = Class.forName("dev.verification." + name).asSubclass(Scenario.class)
                         .getDeclaredConstructor(MinecraftServer.class, SimulatedHunter.class)
                         .newInstance(server, bot);
             }

@@ -5,10 +5,11 @@ import java.util.List;
 /** Personalized server snapshot. Field units are seconds, blocks and CP. */
 public record View(
         boolean open, boolean admin, String phase, int seconds, String winner,
-        String role, String kit, boolean ready, int cp, int kills, int deaths, int mobs,
+        String role, String kit, boolean ready, boolean eliminated, int cp, int kills, int deaths, int mobs,
         int respawn, int protection, int rescue, int nextPing, int duration, int lead,
         String target, String dimension, int x, int z, int age,
-        List<Member> members, List<Offer> offers, String message, boolean sprint, boolean decoy
+        List<Member> members, List<Offer> offers, String message, boolean sprint, boolean decoy,
+        long revision, List<Integer> settings, String saveStatus
 ) {
     public record Member(String name, String role, String kit, boolean online, boolean ready,
                          boolean eliminated, int kills, int deaths) {}

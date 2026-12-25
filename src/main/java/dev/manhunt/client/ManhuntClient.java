@@ -58,7 +58,9 @@ public final class ManhuntClient {
     private static void accept(View view) {
         Minecraft mc = Minecraft.getInstance();
         state = view;
-        if (mc.screen instanceof FieldScreen screen) {
+        if (mc.screen instanceof SettingsScreen settings) {
+            settings.refresh(view);
+        } else if (mc.screen instanceof FieldScreen screen) {
             screen.refresh(view);
         } else if (view.open() && mc.screen == null && mc.player != null) {
             mc.setScreen(new FieldScreen(view));
@@ -119,7 +121,8 @@ public final class ManhuntClient {
                 (g, delta) -> {
                     Minecraft mc = Minecraft.getInstance();
                     if (participant() && mc.player != null && !mc.options.hideGui &&
-                            !mc.gui.getDebugOverlay().showDebugScreen() && !(mc.screen instanceof FieldScreen)) {
+                            !mc.gui.getDebugOverlay().showDebugScreen() && !(mc.screen instanceof FieldScreen) &&
+                            !(mc.screen instanceof SettingsScreen)) {
                         HuntHud.draw(mc, g, state, open.getTranslatedKeyMessage().getString());
                     }
                 });

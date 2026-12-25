@@ -2,6 +2,7 @@ package dev.manhunt;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +16,7 @@ import java.util.*;
 
 import static dev.manhunt.Match.Seat;
 import static dev.manhunt.Shop.say;
+import static dev.manhunt.Setting.*;
 
 /** Server-thread coordinator. This class is never loaded from a client tick. */
 public final class HuntServer {
@@ -39,6 +41,13 @@ public final class HuntServer {
     private List<Signal> signals = List.of();
     private int sampleAt, publishAt, hp;
     private boolean deployed;
+    private Match.Rules lobby = RulesConfig.read();
+    private long revision = 1;
+    private final Map<UUID, Integer> nextUpdate = new HashMap<>();
+    private final Map<UUID, UUID> tracked = new HashMap<>();
+    private final Map<UUID, GlobalPos> compassFixes = new HashMap<>();
+    private final Map<UUID, Integer> nextCycle = new HashMap<>();
+    private final Set<UUID> pendingTrackers = new HashSet<>();
     private BlockPos origin;
 
     private HuntServer(MinecraftServer server) { this.server = server; }
@@ -49,16 +58,79 @@ public final class HuntServer {
         return server.isSingleplayerOwner(p.getGameProfile()) || p.createCommandSourceStack().hasPermission(2);
     }
 
-    public View view(ServerPlayer p, boolean open) {
+    Match.Rules rules() { return deployed ? game.rules : lobby; }
+
+    private void acceptRules(Match.Rules next, ServerPlayer author) {
+        lobby = next;
+        revision++;
+        game.seats.values().forEach(s -> s.ready = false);
+        for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            String message = say(viewer, "追杀规则已更新，请重新准备", "Match rules changed. Ready up again.");
+            notes.put(viewer.getUUID(), new Note(message, server.getTickCount() + 80));
+            viewer.displayClientMessage(Component.literal(message), true);
+            Wire.sync(viewer, view(viewer, false, viewer == author ? "saved" : ""));
+        }
+    }
+
+    private void refreshRules() {
+        if (deployed || !RulesConfig.SPEC.isLoaded()) return;
+        Match.Rules current = RulesConfig.read();
+        if (!current.equals(lobby)) acceptRules(current, null);
+    }
+
+    void updateSettings(ServerPlayer p, long expected, List<Integer> values) {
+        int tick = server.getTickCount();
+        if (nextUpdate.getOrDefault(p.getUUID(), -1) > tick) {
+            if (nextUpdate.get(p.getUUID()) != tick + 10)
+                reject(p, say(p, "保存过快，请稍后再试", "Wait a moment before saving again."));
+            return;
+        }
+        nextUpdate.put(p.getUUID(), tick + 10);
+        String message;
+        if (!admin(p)) message = say(p, "仅房主或管理员可修改规则", "Host or operator only");
+        else if (deployed) message = say(p, "对局中规则已锁定", "Rules locked for this round");
+        else {
+            refreshRules();
+            if (revision != expected) message = say(p, "规则已变更，请重新载入", "Reload the latest rules");
+            else if (!Setting.problem(values).isEmpty())
+                message = say(p, "参数范围或组合无效", "Invalid setting or combination");
+            else {
+                Match.Rules next = new Match.Rules(values);
+                if (next.equals(lobby)) {
+                    Wire.sync(p, view(p, false, "saved"));
+                    return;
+                }
+                try {
+                    RulesConfig.save(next);
+                } catch (RuntimeException ex) {
+                    LogUtils.getLogger().error("Could not save match rules", ex);
+                    reject(p, say(p, "保存失败，请检查服务器日志", "Save failed. Check server log."));
+                    return;
+                }
+                acceptRules(next, p);
+                return;
+            }
+        }
+        reject(p, message);
+    }
+
+    private void reject(ServerPlayer p, String message) {
+        notes.put(p.getUUID(), new Note(message, server.getTickCount() + 80));
+        Wire.sync(p, view(p, false, "error"));
+    }
+
+    public View view(ServerPlayer p, boolean open) { return view(p, open, ""); }
+
+    private View view(ServerPlayer p, boolean open, String status) {
         Seat s = seat(p);
         int now = game.now;
         Note note = notes.get(p.getUUID());
         Signal sig = null;
-        if (game.live() && s != null && !s.runner() && !s.eliminated) {
+        if (game.live() && game.playing(s) && !s.runner()) {
             double best = Double.MAX_VALUE;
             for (Signal q : signals) {
                 Seat target = game.seats.get(q.id);
-                if (target == null || target.eliminated) continue;
+                if (target == null || !target.alive()) continue;
                 double score = Math.hypot(p.getX() - q.x, p.getZ() - q.z)
                         + (q.dimension.equals(p.level().dimension().location().toString()) ? 0 : 1e9);
                 if (score < best) { best = score; sig = q; }
@@ -67,17 +139,17 @@ public final class HuntServer {
         var roster = game.seats.values().stream().map(t -> new View.Member(t.name, t.role, t.kit, t.online,
                 t.ready, t.eliminated, t.kills, t.deaths)).toList();
         return new View(open, admin(p), game.phase, game.remaining(), game.winner,
-                s == null ? "none" : s.role, s == null ? "assault" : s.kit, s != null && s.ready,
+                s == null ? "none" : s.role, s == null ? "assault" : s.kit, s != null && s.ready, s != null && s.eliminated,
                 s == null ? 0 : s.cp, s == null ? 0 : s.kills, s == null ? 0 : s.deaths, s == null ? 0 : s.mobs,
                 s == null ? 0 : Math.max(0, s.returnAt - now), s == null ? 0 : Math.max(0, s.shieldUntil - now),
                 s == null ? 0 : Math.max(0, s.rescueAt - now), Math.max(0, publishAt - now),
-                game.active() ? game.rules.duration() : RulesConfig.DURATION.get(),
-                game.active() ? game.lead : RulesConfig.LEAD.get(),
+                rules().get(DURATION),
+                game.active() ? game.lead : rules().get(LEAD),
                 sig == null ? "" : sig.name, sig == null ? "" : sig.dimension,
                 sig == null ? 0 : sig.x, sig == null ? 0 : sig.z, sig == null ? 0 : now - sig.time,
                 roster, game.active() && s != null ? Shop.offers(p, game, s) : List.of(),
                 note != null && note.expires > server.getTickCount() ? note.text : "",
-                PlayerState.boosted(p), decoys.containsKey(p.getUUID()));
+                PlayerState.boosted(p), decoys.containsKey(p.getUUID()), revision, rules().values(), status);
     }
 
     private void sync(ServerPlayer p, boolean open) { Wire.sync(p, view(p, open)); }
@@ -110,6 +182,9 @@ public final class HuntServer {
         Seat s = seat(p);
         notes.remove(p.getUUID());
         cooldown.remove(p.getUUID());
+        nextUpdate.remove(p.getUUID());
+        nextCycle.remove(p.getUUID());
+        loseFix(p);
         if (s == null) return;
         if (game.active()) {
             s.online = false;
@@ -142,7 +217,7 @@ public final class HuntServer {
         int tick = server.getTickCount();
         if (cooldown.getOrDefault(p.getUUID(), -1) > tick) return;
         cooldown.put(p.getUUID(), tick + 2);
-        if (action.equals("open")) { sync(p, true); return; }
+        if (action.equals("open")) { refreshRules(); sync(p, true); return; }
         String result = act(p, action);
         if (!result.isEmpty()) {
             notes.put(p.getUUID(), new Note(result, tick + 56));
@@ -195,6 +270,7 @@ public final class HuntServer {
             settle();
             return "";
         }
+        refreshRules();
         if (!action.equals("start") || deployed || !game.canStart())
             return local(op, "请在大厅两方各至少一人，全部准备后开始", "Both teams must join and ready up");
         ServerPlayer first = player(game.seats.values().iterator().next());
@@ -210,28 +286,39 @@ public final class HuntServer {
             ServerPlayer p = player(s);
             if (p == null || !p.isAlive() || p.isSleeping() || p.getPersistentData().contains(PlayerState.BACKUP))
                 return local(op, "有玩家未就绪", "A player is unavailable");
-            var kit = PlayerState.equipment(p, s.kit);
+            var kit = PlayerState.equipment(p, s.kit, lobby);
             if (kit.stream().anyMatch(ItemStack::isEmpty)) return local(op, "请核对 TaCZ 默认枪包", "Check the TaCZ default gun pack");
             kits.put(s.id, kit);
         }
-        game.start(RulesConfig.read());
+        game.start(lobby);
+        revision++;
         deployed = true;
-        hp = RulesConfig.HEALTH.get();
+        hp = game.rules.get(HEALTH);
         notes.clear();
         signals = List.of();
         pending.clear();
-        sampleAt = Math.max(0, game.lead - game.rules.delay());
-        publishAt = sampleAt + game.rules.delay();
+        sampleAt = Math.max(0, game.lead - game.rules.get(DELAY));
+        publishAt = game.rules.enabled(SIGNALS) ? sampleAt + game.rules.get(DELAY) : 0;
         try {
+            var positions = game.live() ? simultaneousSpawns() : Map.<UUID, BlockPos>of();
+            if (game.live() && positions.size() != game.seats.size()) {
+                game.finish("draw");
+                settle();
+                return local(op, "同时出发需要更开阔的出生点，请设置主世界出生点或增加先行时间",
+                        "Simultaneous starts need open terrain. Move world spawn or add a head start.");
+            }
             broadcast(false);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 Seat s = seat(p);
                 if (s == null) { watch(p); continue; }
                 PlayerState.save(p);
-                PlayerState.begin(p, kits.get(s.id), origin, s.runner(), hp);
-                if (!s.runner()) benched.add(s.id);
+                if (game.live()) p.setYRot(s.runner() ? 0 : 180);
+                PlayerState.begin(p, kits.get(s.id), positions.getOrDefault(s.id, origin), game.playing(s), hp);
+                if (!game.playing(s)) benched.add(s.id);
+                if (!s.runner() && game.rules.enabled(COMPASS)) Tracker.issue(p);
             }
             sample();
+            if (game.live()) updateTrackers();
             broadcast(false);
         } catch (RuntimeException ex) {
             LogUtils.getLogger().error("Aborting deployment", ex);
@@ -242,29 +329,48 @@ public final class HuntServer {
         return "";
     }
 
+    /** With no lead, both teams are armed immediately. Keep them on opposite sides of spawn. */
+    private Map<UUID, BlockPos> simultaneousSpawns() {
+        Map<UUID, BlockPos> positions = new HashMap<>();
+        for (Seat s : game.seats.values()) {
+            int side = s.runner() ? -1 : 1;
+            for (int i = 0; i < 32; i++) {
+                int lane = i % 11;
+                int dx = (lane % 2 == 0 ? -1 : 1) * ((lane + 1) / 2) * 4;
+                BlockPos center = origin.offset(dx, 0, side * (12 + i / 11 * 6));
+                BlockPos spot = PlayerState.safeSpot(server.overworld(), center, 6);
+                if (spot == null || positions.values().stream().anyMatch(q -> q.closerThan(spot, 3))) continue;
+                positions.put(s.id, spot);
+                break;
+            }
+            if (!positions.containsKey(s.id)) break;
+        }
+        return positions;
+    }
+
     private String local(ServerPlayer op, String zh, String en) { return op == null ? zh + " / " + en : say(op, zh, en); }
 
     private String decoy(ServerPlayer p, Seat s) {
-        int cost = RulesConfig.DECOY.get();
-        if (!s.runner() || cost == 0 || p.containerMenu != p.inventoryMenu)
+        int cost = game.rules.get(DECOY);
+        if (!game.rules.enabled(SIGNALS) || !s.runner() || cost == 0 || p.containerMenu != p.inventoryMenu)
             return say(p, "诱饵不可用", "Decoy unavailable");
         if (decoys.containsKey(s.id)) return say(p, "诱饵已部署", "Already armed");
         int wait = decoyCooldown.getOrDefault(s.id, 0) - game.now;
         if (wait > 0) return say(p, "诱饵冷却 ", "Cooldown ") + wait + "s";
         if (s.cp < cost) return say(p, "CP 不足", "Insufficient CP");
-        decoys.put(s.id, position(s, p, publishAt - game.rules.delay()));
-        decoyCooldown.put(s.id, game.now + 100);
+        decoys.put(s.id, position(s, p, publishAt - game.rules.get(DELAY)));
+        decoyCooldown.put(s.id, game.now + game.rules.get(DECOY_REST));
         s.cp -= cost;
         return say(p, "已留下假信号，立即转移", "Decoy placed. Move now!");
     }
 
     private Signal position(Seat s, ServerPlayer p, int time) {
         return new Signal(s.id, s.name, p.level().dimension().location().toString(),
-                Math.floorDiv(p.getBlockX(), 16) * 16 + 8, Math.floorDiv(p.getBlockZ(), 16) * 16 + 8, time);
+                game.rules.gridCenter(p.getBlockX()), game.rules.gridCenter(p.getBlockZ()), time);
     }
 
     private void sample() {
-        if (game.now != sampleAt) return;
+        if (!game.rules.enabled(SIGNALS) || game.now != sampleAt) return;
         pending.clear();
         for (Seat s : game.seats.values()) {
             ServerPlayer p = player(s);
@@ -273,12 +379,103 @@ public final class HuntServer {
     }
 
     private boolean pursuit(Seat s, ServerPlayer p) {
-        int distance = RulesConfig.PURSUIT.get();
-        if (distance == 0 || s.runner() || !game.live() || game.now - s.lastHit < 10) return false;
+        int distance = game.rules.get(PURSUIT);
+        if (distance == 0 || s.runner() || !game.live() || game.now - s.lastHit < game.rules.get(SPRINT_REST)) return false;
         double nearest = signals.stream().filter(q -> q.dimension.equals(p.level().dimension().location().toString())
-                        && !game.seats.get(q.id).eliminated)
+                        && game.seats.get(q.id).alive())
                 .mapToDouble(q -> Math.hypot(p.getX() - q.x, p.getZ() - q.z)).min().orElse(0);
         return nearest > distance;
+    }
+
+    private boolean drops(Seat s) {
+        return game.rules.enabled(s.runner() ? RUNNER_DROP : HUNTER_DROP);
+    }
+
+    // Cycle only through sampled coordinates. No height or between-sample movement leaks via clicks.
+    private void updateTrackers() {
+        if (!game.rules.enabled(COMPASS)) return;
+        if ((game.now - game.lead) % game.rules.get(COMPASS_INTERVAL) == 0) {
+            compassFixes.clear();
+            for (Seat s : game.seats.values()) {
+                if (!s.runner() || !game.playing(s)) continue;
+                ServerPlayer p = player(s);
+                if (p != null) compassFixes.put(s.id, GlobalPos.of(p.level().dimension(),
+                        new BlockPos(p.getBlockX(), 64, p.getBlockZ())));
+            }
+        }
+        for (Seat s : game.seats.values()) {
+            if (s.runner() || !game.playing(s)) continue;
+            ServerPlayer hunter = player(s);
+            if (hunter != null) aim(hunter, false);
+        }
+    }
+
+    // AbstractContainerMenu clears its carried stack *after* ItemTossEvent. Return it at tick end.
+    boolean returnTracker(ServerPlayer p) {
+        Seat s = seat(p);
+        if (!game.playing(s) || s.runner() || !game.rules.enabled(COMPASS)) return false;
+        pendingTrackers.add(s.id);
+        return true;
+    }
+
+    private void deliverTrackers() {
+        for (var it = pendingTrackers.iterator(); it.hasNext();) {
+            Seat s = game.seats.get(it.next());
+            if (s == null || s.eliminated) { it.remove(); continue; }
+            if (!game.playing(s)) continue;
+            ServerPlayer p = player(s);
+            if (p != null && Tracker.issue(p)) {
+                it.remove();
+                aim(p, false);
+            }
+        }
+    }
+
+    void cycle(ServerPlayer p, ItemStack item) {
+        Seat s = seat(p);
+        int tick = server.getTickCount();
+        if (!game.live() || !game.playing(s) || s.runner() || !game.rules.enabled(COMPASS)
+                || !Tracker.ownedBy(p, item) || nextCycle.getOrDefault(s.id, -1) > tick) return;
+        nextCycle.put(s.id, tick + 6);
+        aim(p, true);
+    }
+
+    void loseFix(ServerPlayer p) {
+        if (!game.live() || !game.rules.enabled(COMPASS)) return;
+        UUID id = p.getUUID();
+        compassFixes.remove(id);
+        if (tracked.remove(id) != null) Tracker.aim(p, null, null);
+        for (Seat hunter : game.seats.values()) {
+            if (hunter.runner() || !id.equals(tracked.get(hunter.id))) continue;
+            tracked.remove(hunter.id);
+            ServerPlayer owner = player(hunter);
+            if (owner != null) Tracker.aim(owner, null, null);
+        }
+    }
+
+    private void aim(ServerPlayer hunter, boolean cycle) {
+        var targets = game.seats.values().stream().filter(s -> s.runner() && game.playing(s))
+                .filter(s -> compassFixes.containsKey(s.id)
+                        && compassFixes.get(s.id).dimension().equals(hunter.level().dimension()))
+                .map(this::player).filter(p -> p != null && p.level() == hunter.level())
+                .toList();
+        UUID owner = hunter.getUUID();
+        UUID previous = tracked.get(owner);
+        ServerPlayer target = targets.stream().filter(p -> p.getUUID().equals(previous)).findFirst().orElse(null);
+        if (target == null) {
+            target = targets.stream().min(Comparator.comparingDouble(p -> {
+                BlockPos pos = compassFixes.get(p.getUUID()).pos();
+                return Math.hypot(hunter.getX() - pos.getX(), hunter.getZ() - pos.getZ());
+            })).orElse(null);
+        } else if (cycle && targets.size() > 1) {
+            target = targets.get((targets.indexOf(target) + 1) % targets.size());
+        }
+        if (target == null) tracked.remove(owner);
+        else tracked.put(owner, target.getUUID());
+        Tracker.aim(hunter, target, target == null ? null : compassFixes.get(target.getUUID()));
+        if (cycle) hunter.displayClientMessage(Component.literal(target == null
+                ? say(hunter, "当前维度无目标", "No target in this dimension")
+                : say(hunter, "正在追踪  ·  ", "Tracking  ·  ") + target.getGameProfile().getName()), true);
     }
 
     private BlockPos reinforcement() {
@@ -303,6 +500,7 @@ public final class HuntServer {
     void tick() {
         if (deployed && !game.active()) { settle(); return; }
         if (game.active()) {
+            if (!pendingTrackers.isEmpty()) deliverTrackers();
             for (UUID id : benched) {
                 Seat s = game.seats.get(id);
                 if (s == null || !s.online || s.eliminated || game.playing(s)) continue;
@@ -311,30 +509,35 @@ public final class HuntServer {
             }
         }
         if (server.getTickCount() % 20 != 0) return;
-        if (!game.active()) return;
-        boolean wasLive = game.live();
+        if (!game.active()) { refreshRules(); return; }
         game.advance();
         if (!game.active()) { settle(); return; }
         sample();
         if (game.now == publishAt) {
             signals = pending.stream().map(q -> decoys.getOrDefault(q.id, q)).toList();
             decoys.clear();
-            publishAt += Math.max(game.rules.ping(), game.rules.delay() + 1);
-            sampleAt = publishAt - game.rules.delay();
+            publishAt += game.rules.get(PING);
+            sampleAt = publishAt - game.rules.get(DELAY);
         }
         for (Seat s : game.seats.values()) {
             ServerPlayer p = player(s);
             if (p == null || !s.online) continue;
             if (s.eliminated) continue;
-            PlayerState.boost(p, game.playing(s) && pursuit(s, p));
+            PlayerState.boost(p, game.playing(s) && pursuit(s, p) ? game.rules.factor(SPEED) : 0);
             if (!game.playing(s)) continue;
             if (benched.remove(s.id)) {
-                PlayerState.deploy(p, wasLive ? reinforcement() : origin);
-            } else if (game.now - s.lastHit >= game.rules.healAfter() && p.getHealth() < p.getMaxHealth()
-                    && game.rules.healRate() > 0 && p.getFoodData().getFoodLevel() >= 6) {
-                p.heal(game.rules.healRate());
+                boolean forward = s.deaths > 0 && !s.runner() && game.rules.enabled(REINFORCE);
+                PlayerState.deploy(p, forward ? reinforcement()
+                        : Objects.requireNonNullElse(PlayerState.safeSpot(server.overworld(), origin, 12), origin));
+                if (s.deaths > 0 && drops(s) && game.rules.enabled(REISSUE))
+                    PlayerState.rearm(p, s.kit, game.rules);
+                if (!s.runner() && game.rules.enabled(COMPASS)) Tracker.issue(p);
+            } else if (game.now - s.lastHit >= game.rules.get(REST) && p.getHealth() < p.getMaxHealth()
+                    && game.rules.get(REGEN) > 0 && p.getFoodData().getFoodLevel() >= game.rules.get(HUNGER)) {
+                p.heal(game.rules.get(REGEN));
             }
         }
+        if (game.live()) updateTrackers();
         broadcast(false);
     }
 
@@ -342,7 +545,12 @@ public final class HuntServer {
         if (!deployed) return;
         deployed = false;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) PlayerState.restore(p);
+        revision++;
+        tracked.clear();
+        compassFixes.clear();
+        nextCycle.clear();
         benched.clear();
+        pendingTrackers.clear();
         decoys.clear();
         decoyCooldown.clear();
         offlineHealth.clear();
@@ -351,6 +559,7 @@ public final class HuntServer {
         pending.clear();
         LogUtils.getLogger().info("TaCZ Manhunt result: {}", status());
         game.seats.values().removeIf(s -> !s.online);
+        refreshRules();
         broadcast(true);
     }
 
@@ -361,10 +570,10 @@ public final class HuntServer {
         if (source instanceof ServerPlayer p && p != victim) {
             Seat attacker = seat(p);
             if (!game.playing(attacker)) return true;
-            if (!RulesConfig.FRIENDLY.get() && attacker.runner() == target.runner()) return true;
+            if (!game.rules.enabled(FRIENDLY) && attacker.runner() == target.runner()) return true;
             attacker.shieldUntil = 0;
             attacker.lastHit = game.now;
-            PlayerState.boost(p, false);
+            PlayerState.boost(p, 0);
         }
         return false;
     }
@@ -373,7 +582,7 @@ public final class HuntServer {
         Seat target = seat(victim);
         if (game.playing(target)) {
             target.lastHit = game.now;
-            PlayerState.boost(victim, false);
+            PlayerState.boost(victim, 0);
         }
     }
 
@@ -383,7 +592,15 @@ public final class HuntServer {
         if (entity instanceof ServerPlayer p) {
             Seat victim = seat(p);
             if (victim == null) return false;
+            // Vanilla menu cleanup drops carried/crafting stacks for dead players. This is
+            // a round knockout, so close menus as a living player before applying our drop rule.
+            p.setHealth(p.getMaxHealth());
             if (game.playing(victim)) {
+                if (drops(victim)) PlayerState.dropGear(p);
+                loseFix(p);
+                decoys.remove(victim.id);
+                pending.removeIf(q -> q.id.equals(victim.id));
+                signals = signals.stream().filter(q -> !q.id.equals(victim.id)).toList();
                 int bonus = game.down(victim, killer);
                 for (ServerPlayer watcher : server.getPlayerList().getPlayers()) {
                     String text = killer == null || killer == victim ? victim.name + say(watcher, " 倒下了", " fell")
@@ -393,10 +610,11 @@ public final class HuntServer {
                 }
             }
             bench(p);
+            if (game.active()) sync(p, false);
             return true;
         }
         if (game.playing(killer)) {
-            if (entity instanceof EnderDragon && killer.runner()) game.finish("runner");
+            if (entity instanceof EnderDragon && killer.runner() && game.rules.enabled(DRAGON)) game.finish("runner");
             else if (entity instanceof Enemy) game.mob(killer);
         }
         return false;

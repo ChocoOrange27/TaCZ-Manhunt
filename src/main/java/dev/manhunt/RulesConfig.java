@@ -2,41 +2,67 @@ package dev.manhunt;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-final class RulesConfig {
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    static final ModConfigSpec.IntValue DURATION = value("durationSeconds", 1200, 30, 14400);
-    static final ModConfigSpec.IntValue LEAD = value("headStartSeconds", 30, 1, 600);
-    static final ModConfigSpec.IntValue RESPAWN = value("respawnSeconds", 15, 1, 300);
-    static final ModConfigSpec.IntValue SHIELD = value("protectionSeconds", 4, 0, 30);
-    static final ModConfigSpec.IntValue GRACE = value("disconnectSeconds", 90, 5, 600);
-    static final ModConfigSpec.IntValue PING = value("signalIntervalSeconds", 20, 5, 180);
-    static final ModConfigSpec.IntValue DELAY = value("signalDelaySeconds", 6, 1, 60);
-    static final ModConfigSpec.IntValue PURSUIT = value("pursuitDistance", 160, 0, 5000);
-    static final ModConfigSpec.IntValue DECOY = value("decoyCost", 45, 0, 1000);
-    static final ModConfigSpec.IntValue START = value("startingCP", 80, 0, 10000);
-    static final ModConfigSpec.IntValue CAP = value("walletCap", 450, 50, 10000);
-    static final ModConfigSpec.IntValue BOUNTY = value("playerReward", 35, 0, 500);
-    static final ModConfigSpec.IntValue MOB = value("monsterReward", 5, 0, 100);
-    static final ModConfigSpec.IntValue PASSIVE = value("incomePer30Seconds", 6, 0, 100);
-    static final ModConfigSpec.IntValue RESCUE = value("rescueCooldownSeconds", 90, 10, 600);
-    static final ModConfigSpec.IntValue SALES = value("saleCapPerMinute", 120, 0, 2000);
-    static final ModConfigSpec.IntValue REPEAT = value("sameVictimCooldownSeconds", 120, 0, 1800);
-    static final ModConfigSpec.IntValue FARM = value("mobCapPerMinute", 40, 0, 500);
-    static final ModConfigSpec.IntValue REST = value("regenDelaySeconds", 10, 1, 180);
-    static final ModConfigSpec.IntValue REGEN = value("regenHPPerSecond", 2, 0, 20);
-    static final ModConfigSpec.IntValue HEALTH = value("maxHP", 100, 20, 500);
-    static final ModConfigSpec.BooleanValue FRIENDLY = B.define("friendlyFire", false);
-    static final ModConfigSpec.DoubleValue DAMAGE = B.defineInRange("gunDamageScale", 1.0, 0.1, 5.0);
-    static final ModConfigSpec.DoubleValue COST = B.defineInRange("shopPriceScale", 1.0, 0.1, 10.0);
-    static final ModConfigSpec SPEC = B.build();
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 
-    private static ModConfigSpec.IntValue value(String name, int def, int min, int max) {
-        return B.defineInRange(name, def, min, max);
+/** Adapts UI integers to the existing flat SERVER config without changing old key types. */
+final class RulesConfig {
+    private static final EnumMap<Setting, ModConfigSpec.ConfigValue<?>> FIELDS = new EnumMap<>(Setting.class);
+    static final ModConfigSpec SPEC;
+
+    static {
+        var builder = new ModConfigSpec.Builder();
+        for (Setting s : Setting.values()) {
+            if (s.unit == Setting.Unit.TOGGLE) {
+                FIELDS.put(s, builder.define(s.key, s.def != 0));
+            } else if (s == Setting.COST || s == Setting.DAMAGE) {
+                FIELDS.put(s, builder.defineInRange(s.key, s.def / 100.0, s.min / 100.0, s.max / 100.0));
+            } else {
+                FIELDS.put(s, builder.defineInRange(s.key, s.def, s.min, s.max));
+            }
+        }
+        SPEC = builder.build();
     }
 
     static Match.Rules read() {
-        return new Match.Rules(DURATION.get(), LEAD.get(), RESPAWN.get(), SHIELD.get(), GRACE.get(),
-                PING.get(), DELAY.get(), Math.min(START.get(), CAP.get()), CAP.get(), BOUNTY.get(),
-                MOB.get(), PASSIVE.get(), RESCUE.get(), SALES.get(), REPEAT.get(), FARM.get(), REST.get(), REGEN.get());
+        List<Integer> values = new ArrayList<>(FIELDS.size());
+        FIELDS.forEach((s, entry) -> {
+            int value = switch (entry) {
+                case ModConfigSpec.BooleanValue b -> b.get() ? 1 : 0;
+                case ModConfigSpec.DoubleValue d -> Double.isFinite(d.get()) ? (int)Math.round(100 * d.get()) : s.def;
+                default -> ((Number)entry.get()).intValue();
+            };
+            values.add(Math.clamp(value, s.min, s.max));
+        });
+        // Preserve the effective limits of pre-0.2 files with inconsistent settings.
+        values.set(Setting.START.ordinal(), Math.min(Setting.START.get(values), Setting.CAP.get(values)));
+        values.set(Setting.PING.ordinal(), Math.max(Setting.PING.get(values), Setting.DELAY.get(values) + 1));
+        return new Match.Rules(values);
+    }
+
+    private static void set(Match.Rules rules) {
+        FIELDS.forEach((s, entry) -> {
+            int v = rules.get(s);
+            switch (entry) {
+                case ModConfigSpec.BooleanValue b -> b.set(v != 0);
+                case ModConfigSpec.DoubleValue d -> d.set(v / 100.0);
+                case ModConfigSpec.IntValue i -> i.set(v);
+                default -> throw new IllegalStateException("Unsupported config value: " + s.key);
+            }
+        });
+    }
+
+    /** Server thread, after permission, revision, phase and full-schema validation. */
+    static void save(Match.Rules next) {
+        if (!SPEC.isLoaded()) throw new IllegalStateException("No server config loaded");
+        Match.Rules old = read();
+        try {
+            set(next);
+            SPEC.save();
+        } catch (RuntimeException failure) {
+            try { set(old); } catch (RuntimeException rollback) { failure.addSuppressed(rollback); }
+            throw failure;
+        }
     }
 }

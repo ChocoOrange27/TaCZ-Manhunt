@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string] $Mod,
-    [Parameter(Mandatory)][string] $Tacz,
-    [Parameter(Mandatory)][string] $Output,
+    [string] $Mod = 'build/libs/taczmanhunt-0.2.0.jar',
+    [string] $Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar',
+    [string] $Output = 'dist/0.2.0/TaCZ Manhunt-0.2.0.mrpack',
     [switch] $VerifyOnly
 )
 
@@ -22,6 +22,10 @@ $taczPath = (Resolve-Path -LiteralPath $Tacz).ProviderPath
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 if ([IO.Path]::GetExtension($target) -ne '.mrpack' -or $target -in @($modPath, $taczPath) -or
     [IO.Directory]::Exists($target)) { throw 'Choose a separate .mrpack output file.' }
+$legacyDir = [IO.Path]::Combine((Split-Path $PSScriptRoot -Parent), 'dist')
+if (!$VerifyOnly -and [IO.Path]::GetDirectoryName($target) -eq $legacyDir) {
+    throw 'The dist root contains the 0.1.0 release. Choose dist/0.2.0/ for new builds.'
+}
 
 function Read-PackText($Archive, [string] $Name) {
     $entry = $Archive.GetEntry($Name)
@@ -50,6 +54,10 @@ try {
         throw 'Expected a built TaCZ Manhunt JAR with a declared version.'
     }
     $version = $Matches[1]
+    if (!$VerifyOnly -and $version -cne '0.2.0') { throw 'Expected TaCZ Manhunt 0.2.0.' }
+    if ($version -eq '0.2.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
+        throw 'Missing the 0.2.0 settings screen.'
+    }
     $ranges = @{ minecraft = "[$mc]"; neoforge = "[$neo,21.2)"; tacz = "[$taczVersion]" }
     foreach ($id in $ranges.Keys) {
         $range = [regex]::Escape($ranges[$id])

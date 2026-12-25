@@ -16,9 +16,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Store the return inventory in the same player save as the temporary inventory.
@@ -32,24 +35,37 @@ final class PlayerState {
         return p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(SPEED);
     }
 
-    static void boost(ServerPlayer p, boolean enabled) {
+    static void boost(ServerPlayer p, double multiplier) {
+        boolean enabled = multiplier > 0;
         if (boosted(p) == enabled) return;
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (enabled) speed.addTransientModifier(new AttributeModifier(SPEED, .18, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (enabled) speed.addTransientModifier(new AttributeModifier(SPEED, multiplier, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         else speed.removeModifier(SPEED);
     }
 
-    static List<ItemStack> equipment(ServerPlayer p, String kit) {
-        String id = Arsenal.starter(kit);
-        return List.of(Arsenal.gun(p, id), Arsenal.ammo(Arsenal.ammoFor(id), 60),
-                new ItemStack(Items.STONE_PICKAXE), new ItemStack(Items.STONE_AXE),
-                new ItemStack(Items.COOKED_BEEF, 8), new ItemStack(Items.COBBLESTONE, 24),
-                new ItemStack(Items.TORCH, 12), new ItemStack(Items.CRAFTING_TABLE),
-                new ItemStack(switch (kit) {
-                    case "scout" -> Items.ENDER_PEARL;
-                    case "support" -> Items.GOLDEN_APPLE;
-                    default -> Items.WATER_BUCKET;
-                }));
+    static List<ItemStack> equipment(ServerPlayer p, String kit, Match.Rules rules) {
+        String id = Arsenal.starter(kit, rules);
+        List<ItemStack> gear = new ArrayList<>();
+        gear.add(Arsenal.gun(p, id));
+        // Keep the first magazine on the hotbar. Further stacks go behind the tools.
+        int ammo = rules.get(Setting.AMMO);
+        if (ammo > 0) gear.add(Arsenal.ammo(Arsenal.ammoFor(id), Math.min(60, ammo)));
+        gear.add(new ItemStack(Items.STONE_PICKAXE));
+        gear.add(new ItemStack(Items.STONE_AXE));
+        int steaks = rules.get(Setting.STEAK);
+        if (steaks > 0) gear.add(new ItemStack(Items.COOKED_BEEF, steaks));
+        int blocks = rules.get(Setting.BLOCKS);
+        if (blocks > 0) gear.add(new ItemStack(Items.COBBLESTONE, blocks));
+        gear.add(new ItemStack(Items.TORCH, 12));
+        gear.add(new ItemStack(Items.CRAFTING_TABLE));
+        if (rules.get(Setting.LOADOUT) == 0 && rules.enabled(Setting.BONUS_KIT)) gear.add(new ItemStack(switch (kit) {
+            case "scout" -> Items.ENDER_PEARL;
+            case "support" -> Items.GOLDEN_APPLE;
+            default -> Items.WATER_BUCKET;
+        }));
+        for (int remaining = ammo - 60; remaining > 0; remaining -= 60)
+            gear.add(Arsenal.ammo(Arsenal.ammoFor(id), Math.min(60, remaining)));
+        return gear;
     }
 
     static void save(ServerPlayer p) {
@@ -96,7 +112,33 @@ final class PlayerState {
         p.resetFallDistance();
     }
 
-    static void begin(ServerPlayer p, List<ItemStack> kit, BlockPos origin, boolean runner, int hp) {
+    static void dropGear(ServerPlayer p) {
+        p.stopUsingItem();
+        Tracker.remove(p);
+        p.closeContainer();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack item = inv.getItem(i);
+            if (Tracker.isTracker(item) || EnchantmentHelper.has(item, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP))
+                inv.setItem(i, ItemStack.EMPTY);
+        }
+        inv.dropAll();
+        p.inventoryMenu.broadcastChanges();
+    }
+
+    static void rearm(ServerPlayer p, String kit, Match.Rules rules) {
+        String id = Arsenal.starter(kit, rules);
+        Shop.insert(p, Arsenal.gun(p, id));
+        int ammo = Math.min(30, rules.get(Setting.AMMO));
+        int food = Math.min(2, rules.get(Setting.STEAK));
+        if (ammo > 0) Shop.insert(p, Arsenal.ammo(Arsenal.ammoFor(id), ammo));
+        if (food > 0) Shop.insert(p, new ItemStack(Items.COOKED_BEEF, food));
+        p.getInventory().selected = 0;
+        p.connection.send(new ClientboundSetCarriedItemPacket(0));
+        p.inventoryMenu.broadcastChanges();
+    }
+
+    static void begin(ServerPlayer p, List<ItemStack> kit, BlockPos origin, boolean deployNow, int hp) {
         clear(p);
         p.setGameMode(GameType.SURVIVAL);
         p.getInventory().selected = 0;
@@ -108,7 +150,7 @@ final class PlayerState {
         p.connection.send(new ClientboundSetExperiencePacket(0, 0, 0));
         applyHealth(p, hp);
         deploy(p, origin);
-        if (!runner) bench(p, origin);
+        if (!deployNow) bench(p, origin);
     }
 
     static void applyHealth(ServerPlayer p, int hp) {
@@ -118,7 +160,7 @@ final class PlayerState {
     }
 
     static void bench(ServerPlayer p, BlockPos origin) {
-        boost(p, false);
+        boost(p, 0);
         p.stopUsingItem();
         p.stopRiding();
         p.closeContainer();
@@ -174,7 +216,7 @@ final class PlayerState {
             throw new IllegalStateException("Invalid return snapshot for " + p.getUUID());
         clear(p);
         p.getAttribute(Attributes.MAX_HEALTH).removeModifier(HP);
-        boost(p, false);
+        boost(p, 0);
         p.setGameMode(GameType.byId(t.getInt("mode")));
         p.getInventory().load(t.getList("items", Tag.TAG_COMPOUND));
         p.getInventory().selected = t.getInt("slot");

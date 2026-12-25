@@ -20,6 +20,21 @@ final class FieldKit {
         return I18n.get("taczmanhunt.ui." + key, args);
     }
 
+    static String loadoutName(int loadout) {
+        return switch (loadout) {
+            case 1 -> "Glock 17";
+            case 2 -> "M1911";
+            case 3 -> "M4A1";
+            case 4 -> "MP5A5";
+            case 5 -> "AK-47";
+            default -> tr("kit.choice");
+        };
+    }
+
+    static boolean pistol(int loadout) {
+        return loadout == 1 || loadout == 2;
+    }
+
     static String clock(int seconds) {
         int t = Math.max(0, seconds);
         return (t < 600 ? "0" : "") + t / 60 + (t % 60 < 10 ? ":0" : ":") + t % 60;
@@ -43,6 +58,7 @@ final class FieldKit {
         final Font font;
         final int accent;
         final boolean selected;
+        String displayText;
 
         Control(Font font, int x, int y, int w, int h, String text, int accent, boolean selected, Runnable click) {
             super(x, y, w, h, Component.literal(text), b -> click.run(), DEFAULT_NARRATION);
@@ -58,7 +74,8 @@ final class FieldKit {
             boolean solid = active && selected;
             g.fill(getX(), getY(), getRight(), getBottom(), !active ? PANEL : solid ? accent : hover ? LINE : TILE);
             if (hover) g.renderOutline(getX(), getY(), width, height, solid ? WHITE : accent);
-            String label = fit(font, getMessage().getString(), width - 6);
+            String label = fit(font, displayText == null ? getMessage().getString() : displayText,
+                    width - (width < 50 ? 4 : 6));
             g.drawString(font, label, getX() + (width - font.width(label)) / 2, getY() + (height - 8) / 2,
                     !active ? DIM : solid ? INK : accent, false);
         }
