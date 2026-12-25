@@ -358,8 +358,13 @@ final class Settings extends PanelScenario {
         });
         ui("Runner reissue HUD", () -> capture("27-respawn"));
         until("Runner shield wears off", () -> view(runner).protection() == 0);
-        after(15, "Compass reacquires respawned runner, final life consumed", () -> {
+        after(15, "Compass reacquires respawned runner, leave future spawn clear", () -> {
             checkCompass();
+            // The same map persists between rounds. Keep real drops away from the next hunter's respawn.
+            runner.teleportTo(runner.getX() + 48, runner.getY(), runner.getZ() - 30);
+        });
+        after(6, "Final life consumed away from spawn", () -> {
+            log("Second-round final drop site=" + runner.blockPosition());
             runner.hurt(runner.damageSources().playerAttack(hunter), 500);
         });
         until("Hunter wins on second down", () -> phase("end") && view(runner).winner().equals("hunter"));
@@ -478,7 +483,9 @@ final class Settings extends PanelScenario {
         until("Hunter respawns with tracker", () -> view(hunter).respawn() == 0 && !hunter.isSpectator());
         after(3, "Reissue disabled: tracker only", () -> {
             check(hunter.getInventory().items.stream().allMatch(ItemStack::isEmpty)
-                    && hunter.getOffhandItem().is(Items.COMPASS), "Unexpected reissue");
+                    && hunter.getOffhandItem().is(Items.COMPASS), "Unexpected reissue: "
+                    + hunter.getInventory().items.stream().filter(stack -> !stack.isEmpty())
+                    .map(stack -> stack + " " + stack.getComponents()).toList() + ", offhand=" + hunter.getOffhandItem());
             checkCompass(location(second));
         });
         until("Hunter active", () -> view(hunter).protection() == 0);
