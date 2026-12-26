@@ -13,7 +13,7 @@ import static dev.manhunt.Setting.*;
 
 /**
  * Standalone Java 21 regression tests. Run from the project root:
- * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java verification/logic/dev/manhunt/MatchTest.java
+ * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java verification/logic/dev/manhunt/MatchTest.java
  * java -cp build/logic dev.manhunt.MatchTest
  */
 public final class MatchTest {
@@ -24,7 +24,8 @@ public final class MatchTest {
         List<Runnable> scenarios = List.of(MatchTest::configuration, MatchTest::presets,
                 MatchTest::options, MatchTest::lobby, MatchTest::teamBalance, MatchTest::economy, MatchTest::fixedLoadout,
                 MatchTest::respawnAndRewards, MatchTest::limitedLives, MatchTest::unlimitedLives,
-                MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn, MatchTest::rematch);
+                MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn,
+                MatchTest::unlimitedChase, MatchTest::dragonCredit, MatchTest::rematch);
         scenarios.forEach(Runnable::run);
         System.out.println("PASS MatchTest: " + scenarios.size() + " scenarios, " + checks + " checks");
     }
@@ -101,7 +102,7 @@ public final class MatchTest {
             Rules rules = new Rules(Setting.preset(preset));
             check(unique.add(rules), "duplicate preset " + preset);
             Duel d = new Duel(rules);
-            check(d.game.live() && d.game.remaining() == rules.get(DURATION), "preset timer " + preset);
+            check(d.game.live() && d.game.clockSeconds() == rules.get(DURATION), "preset timer " + preset);
         }
         Rules blitz = new Rules(Setting.preset(Preset.BLITZ));
         Rules endurance = new Rules(Setting.preset(Preset.ENDURANCE));
@@ -127,7 +128,7 @@ public final class MatchTest {
         check(custom.get(AMMO) == 180 && custom.get(STEAK) == 0 && custom.get(BLOCKS) == 64, "kit boundaries");
         Rules max = rules(Map.of(START, 10000, CAP, 10000, COST, 1000, HEALTH, 500, DURATION, 14400));
         Duel d = new Duel(max);
-        check(d.game.remaining() == 14400 && d.game.credit(d.runner, 1) == 0 && max.prices(155) == 1550,
+        check(d.game.clockSeconds() == 14400 && d.game.credit(d.runner, 1) == 0 && max.prices(155) == 1550,
                 "maximum duration, wallet and shop scale");
     }
 
@@ -161,7 +162,7 @@ public final class MatchTest {
 
     private static void lobby() {
         Match game = new Match();
-        check(!game.canStart() && game.remaining() == 0, "empty lobby");
+        check(!game.canStart() && game.clockSeconds() == 0, "empty lobby");
         check(!game.join(new UUID(0, 42), "Unknown", "op") && game.seats.isEmpty(), "invalid role");
         Seat r = join(game, "runner");
         r.ready = true;
@@ -186,9 +187,9 @@ public final class MatchTest {
         check(game.playing(r) && !game.playing(h) && !game.playing(null), "head start eligibility");
         check(game.mob(h) == 0 && game.sellable(h, 2, 5) == 0, "waiting hunters cannot earn CP");
         advance(game, 29);
-        check(game.remaining() == 1 && !game.live(), "last second of head start");
+        check(game.clockSeconds() == 1 && !game.live(), "last second of head start");
         game.advance();
-        check(game.remaining() == 1200 && game.playing(h) && game.live(), "release starts full timer");
+        check(game.clockSeconds() == 1200 && game.playing(h) && game.live(), "release starts full timer");
     }
 
     private static void teamBalance() {
@@ -210,7 +211,7 @@ public final class MatchTest {
         check(game.lead == 25 && r.cp == 90, "runner bonus respects configured wallet");
         game.finish("draw");
         start(game, rules(Map.of(LEAD, 0, EXTRA_LEAD, 0, EXTRA_CP, 0, DURATION, 30)));
-        check(game.now == 0 && game.live() && game.playing(h) && game.remaining() == 30 && r.cp == h.cp,
+        check(game.now == 0 && game.live() && game.playing(h) && game.clockSeconds() == 30 && r.cp == h.cp,
                 "zero lead and disabled team compensation");
         Match moreRunners = new Match();
         Seat first = join(moreRunners, "runner");
@@ -375,9 +376,9 @@ public final class MatchTest {
     private static void victory() {
         Duel timeout = new Duel();
         advance(timeout.game, 1199);
-        check(timeout.game.live() && timeout.game.remaining() == 1, "last second is playable");
+        check(timeout.game.live() && timeout.game.clockSeconds() == 1, "last second is playable");
         timeout.game.advance();
-        check(timeout.game.winner.equals("runner") && timeout.game.remaining() == 0, "survival victory");
+        check(timeout.game.winner.equals("runner") && timeout.game.clockSeconds() == 0, "survival victory");
         Duel absent = new Duel();
         advance(absent.game, 1199);
         absent.runner.online = false;
@@ -398,6 +399,82 @@ public final class MatchTest {
         check(group.down(b, h) == 35 && group.winner.equals("hunter"), "last runner eliminated");
         group.finish("runner");
         check(group.winner.equals("hunter") && group.mob(h) == 0, "result cannot be overwritten");
+    }
+
+    private static View snapshot(Match m) {
+        return new View(false, false, m.phase, m.clockSeconds(), m.winner, "runner", "assault",
+                false, false, 0, 0, 0, 0, 0, 0, 0, 0, m.rules.get(DURATION), m.lead,
+                "", "", 0, 0, 0, List.of(), List.of(), "", false, false, 0, m.rules.values(), "");
+    }
+
+    private static void unlimitedChase() {
+        var draft = new ArrayList<>(DEFAULT.values());
+        for (int i = 1; i < 30; i++) {
+            draft.set(DURATION.ordinal(), i);
+            invalid(draft, "range");
+        }
+        draft.set(DURATION.ordinal(), 0);
+        draft.set(DRAGON.ordinal(), 0);
+        invalid(draft, "dragon");
+
+        Match m = new Match();
+        Seat runner = join(m, "runner");
+        Seat hunter = join(m, "hunter");
+        start(m, rules(Map.of(DURATION, 0, LEAD, 5, LOADOUT, 1, PISTOL_TIME, 60)));
+        check(m.rules.unlimited() && m.clockSeconds() == 5 && !m.playing(hunter), "unlimited retains lead");
+        advance(m, 4);
+        View head = snapshot(m);
+        check(head.unlimited() && head.seconds() == 1 && head.elapsed() == 4 && head.chaseElapsed() == 0,
+                "unlimited head start counts down");
+        m.advance();
+        check(m.live() && m.clockSeconds() == 0 && m.playing(hunter), "release at zero is playable");
+        advance(m, 59);
+        check(m.primaryLocked() && !snapshot(m).pistolsOnly() && hunter.cp == 86, "timed pistol opening and CP");
+        m.advance();
+        check(!m.primaryLocked() && hunter.cp == 92, "primary weapons unlock on schedule");
+        advance(m, 86400);
+        View afterDay = snapshot(m);
+        check(m.live() && m.winner.isEmpty() && m.clockSeconds() == 86460, "no timeout after a day");
+        check(afterDay.elapsed() == 86465 && afterDay.chaseElapsed() == 86460, "correct elapsed time");
+        check(hunter.cp == CAP.def && runner.cp == CAP.def, "income still capped");
+        m.down(runner, hunter);
+        check(m.winner.equals("hunter") && !m.active(), "last runner eliminated in unlimited chase");
+        start(m, rules(Map.of(DURATION, 30, LEAD, 0, LOADOUT, 1, PISTOL_TIME, 30)));
+        advance(m, 9);
+        View timed = snapshot(m);
+        check(!timed.unlimited() && timed.pistolsOnly() && timed.seconds() == 21 && timed.chaseElapsed() == 9,
+                "timed rematch resets duration, display and gun rules");
+        advance(m, 21);
+        check(m.winner.equals("runner"), "timed rematch still expires");
+
+        Duel dropped = new Duel(rules(Map.of(DURATION, 0, GRACE, 5)));
+        dropped.runner.online = false;
+        advance(dropped.game, 5);
+        check(dropped.game.winner.equals("hunter"), "disconnect grace still applies");
+        Duel finite = new Duel(rules(Map.of(DURATION, 0, HUNTER_LIVES, 1)));
+        finite.game.down(finite.hunter, finite.runner);
+        check(finite.game.winner.equals("runner"), "finite hunter lives still apply");
+        Duel stopped = new Duel(rules(Map.of(DURATION, 0)));
+        stopped.game.finish("draw");
+        check(stopped.game.winner.equals("draw") && !stopped.game.active(), "operator can end unlimited round");
+    }
+
+    private static void dragonCredit() {
+        Duel d = new Duel(rules(Map.of(DURATION, 0, LEAD, 0, RUNNER_LIVES, 2)));
+        check(!d.game.dragonKilled(null) && !d.game.dragonKilled(d.hunter) && d.game.live(),
+                "no victory for uncredited or hunter kills");
+        d.game.down(d.runner, d.hunter);
+        check(!d.game.dragonKilled(d.runner) && d.game.live(), "no credit while waiting for respawn");
+        advance(d.game, RUNNER_RESPAWN.def);
+        d.runner.online = false;
+        check(!d.game.dragonKilled(d.runner) && d.game.live(), "no credit while disconnected");
+        d.runner.online = true;
+        check(d.game.dragonKilled(d.runner) && d.game.winner.equals("runner"), "active runner wins on dragon kill");
+        check(!d.game.dragonKilled(d.runner) && d.game.winner.equals("runner"), "cannot award twice");
+        Duel standard = new Duel();
+        check(standard.game.dragonKilled(standard.runner) && !standard.game.active(), "early victory still works");
+        Duel disabled = new Duel(rules(Map.of(DRAGON, 0)));
+        check(!disabled.game.dragonKilled(disabled.runner) && disabled.game.live(), "timed opt-out honored");
     }
 
     private static void timeoutDuringRespawn() {

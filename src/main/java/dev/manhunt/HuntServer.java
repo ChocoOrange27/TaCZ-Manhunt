@@ -138,7 +138,7 @@ public final class HuntServer {
         }
         var roster = game.seats.values().stream().map(t -> new View.Member(t.name, t.role, t.kit, t.online,
                 t.ready, t.eliminated, t.kills, t.deaths)).toList();
-        return new View(open, admin(p), game.phase, game.remaining(), game.winner,
+        return new View(open, admin(p), game.phase, game.clockSeconds(), game.winner,
                 s == null ? "none" : s.role, s == null ? "assault" : s.kit, s != null && s.ready, s != null && s.eliminated,
                 s == null ? 0 : s.cp, s == null ? 0 : s.kills, s == null ? 0 : s.deaths, s == null ? 0 : s.mobs,
                 s == null ? 0 : Math.max(0, s.returnAt - now), s == null ? 0 : Math.max(0, s.shieldUntil - now),
@@ -259,7 +259,9 @@ public final class HuntServer {
     }
 
     String status() {
-        return "TaCZ Manhunt | " + game.phase + " | " + game.remaining() + "s | " + game.winner + " "
+        String clock = game.live() && game.rules.unlimited() ? "dragon +" + game.clockSeconds() + "s"
+                : game.clockSeconds() + "s";
+        return "TaCZ Manhunt | " + game.phase + " | " + clock + " | " + game.winner + " "
                 + game.seats.values().stream().map(s -> s.name + "/" + s.role +
                 (s.online ? s.ready ? "✓" : "" : " offline") + " " + s.cp + "CP").toList();
     }
@@ -614,8 +616,8 @@ public final class HuntServer {
             return true;
         }
         if (game.playing(killer)) {
-            if (entity instanceof EnderDragon && killer.runner() && game.rules.enabled(DRAGON)) game.finish("runner");
-            else if (entity instanceof Enemy) game.mob(killer);
+            if (entity instanceof EnderDragon && game.dragonKilled(killer)) return false;
+            if (entity instanceof Enemy) game.mob(killer);
         }
         return false;
     }

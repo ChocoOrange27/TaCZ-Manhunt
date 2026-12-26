@@ -1,0 +1,56 @@
+117 OK Default match is still timed
+126 OK B opens lobby
+135 OK Click runner
+144 OK Click settings
+153 OK Click rule.dragonVictory
+162 OK Reject 29 seconds in the editor
+171 OK Click settings.unlimited
+180 OK Unlimited locks dragon victory
+189 OK Click settings.timed
+198 OK Return to a valid finite duration and unlock dragon option
+207 OK Typed zero also locks dragon victory
+216 OK Click settings.group.supply
+225 OK Pick Glock 17 and six-second primary lock
+234 OK Click settings.group.match
+244 OK Capture unlimited match controls
+253 OK Click settings.save
+254 OK Server acknowledges save
+266 OK Both roles and the TOML receive unlimited + dragon victory
+275 OK Click settings.back
+284 OK Submit invalid durationSeconds=1 directly
+300 OK Server rejects invalid durationSeconds
+309 OK Submit invalid dragonVictory=0 directly
+325 OK Server rejects invalid dragonVictory
+327 OK Hunter ready
+336 OK Click ready
+345 OK Capture 40-dragon-lobby
+354 OK Click start
+381 OK Four-second lead counts down
+382 OK Hunter waiting, chase time zero
+421 OK Release starts count-up at zero
+422 OK No permanent pistol lock and no early unlock
+431 OK Open shop
+440 OK Click gun
+450 OK Capture 41-dragon-lock
+541 OK Six seconds unlock primary weapons
+551 OK Capture 42-dragon-unlock
+560 OK Close shop
+1041 OK Advance past the shortest timed game
+1043 OK 31 seconds of live server ticks, no timeout, both players receive 6 CP
+1045 OK Hunter kills a summoned dragon
+1051 OK Hunter kill does not end the match, move runner to the End
+1053 OK Vanilla End fight spawns its own dragon
+1288 OK Runner remains active across dimensions
+1297 OK Capture count-up HUD in the End
+1299 OK Runner gets lethal damage credit on the End fight dragon
+1310 OK Runner victory reaches client
+1340 OK Server settles the dragon victory and restores the runner to the overworld
+1349 OK Reopen results if the dimension transition closed the panel
+1358 OK Capture 44-dragon-victory
+1360 OK Rematch with saved unlimited rules
+1369 OK Click ready
+1378 OK Click start
+1441 OK Chase time resets on rematch
+1447 OK Hunter defeats the last runner
+1448 OK Elimination still wins for hunters
+1452 OK Verify saved rules after both rounds

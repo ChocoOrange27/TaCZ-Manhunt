@@ -35,6 +35,11 @@ final class RulesConfig {
             };
             values.add(Math.clamp(value, s.min, s.max));
         });
+        // Manual TOML edits may bypass the editor's linked controls. Keep 1..29 timed,
+        // and never let an old dragonVictory=false turn unlimited into a stalemate.
+        int duration = Setting.DURATION.get(values);
+        if (duration == 0) values.set(Setting.DRAGON.ordinal(), 1);
+        else if (!Setting.DURATION.accepts(duration)) values.set(Setting.DURATION.ordinal(), Setting.MIN_TIMED_SECONDS);
         // Preserve the effective limits of pre-0.2 files with inconsistent settings.
         values.set(Setting.START.ordinal(), Math.min(Setting.START.get(values), Setting.CAP.get(values)));
         values.set(Setting.PING.ordinal(), Math.max(Setting.PING.get(values), Setting.DELAY.get(values) + 1));

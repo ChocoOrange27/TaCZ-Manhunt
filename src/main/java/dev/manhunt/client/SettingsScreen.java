@@ -37,6 +37,8 @@ final class SettingsScreen extends Screen {
     private int changed, pending, feedbackColor;
     private String problem = "", feedback = "";
     private Control discard, save;
+    private Control durationMode, dragonToggle, dragonReset;
+    private int timedSeconds = Setting.DURATION.def, timedDragon = Setting.DRAGON.def;
 
     SettingsScreen(FieldScreen parent, View view) {
         super(Component.literal(tr("settings")));
@@ -68,6 +70,28 @@ final class SettingsScreen extends Screen {
     private void replace(List<Integer> values) {
         draft.clear();
         draft.addAll(values);
+        if (!unlimited()) {
+            timedSeconds = Setting.DURATION.get(draft);
+            timedDragon = Setting.DRAGON.get(draft);
+        }
+        validate();
+    }
+
+    private boolean unlimited() {
+        return Setting.DURATION.get(draft) == 0;
+    }
+
+    private void assign(Setting rule, int value) {
+        if (rule == Setting.DURATION) {
+            if (value == 0 && !unlimited()) {
+                timedDragon = Setting.DRAGON.get(draft);
+                draft.set(Setting.DRAGON.ordinal(), 1);
+            } else if (value != 0 && unlimited()) {
+                draft.set(Setting.DRAGON.ordinal(), timedDragon);
+            }
+            if (value > 0 && rule.accepts(value)) timedSeconds = value;
+        }
+        draft.set(rule.ordinal(), value);
         validate();
     }
 
@@ -95,7 +119,7 @@ final class SettingsScreen extends Screen {
     }
 
     private boolean invalid(Setting s) {
-        return s.get(draft) < s.min || s.get(draft) > s.max;
+        return !s.accepts(s.get(draft));
     }
 
     private boolean flagged(Setting s) {
@@ -172,7 +196,7 @@ final class SettingsScreen extends Screen {
     private static String value(Setting s, int v) {
         if (s.unit == Setting.Unit.LOADOUT) return loadoutName(v);
         if (s.unit == Setting.Unit.TOGGLE) return tr(v == 1 ? "settings.on" : "settings.off");
-        if (lives(s) && v == 0) return tr("settings.unlimited");
+        if ((lives(s) || s == Setting.DURATION) && v == 0) return tr("settings.unlimited");
         return v + " " + unit(s);
     }
 
@@ -182,6 +206,7 @@ final class SettingsScreen extends Screen {
 
     private static String limits(Setting s) {
         if (lives(s)) return tr("settings.lives", s.max, s.def);
+        if (s == Setting.DURATION) return tr("settings.duration", Setting.MIN_TIMED_SECONDS, s.max, s.def);
         return s.unit == Setting.Unit.TOGGLE || s.unit == Setting.Unit.LOADOUT ? tr("settings.default", value(s, s.def))
                 : tr("settings.range", s.min, s.max, value(s, s.def));
     }
@@ -212,6 +237,7 @@ final class SettingsScreen extends Screen {
         y = (height - h) / 2;
         rows.clear();
         save = discard = null;
+        durationMode = dragonToggle = dragonReset = null;
         button(w - 59, 4, 53, 17, tr("settings.back"), WHITE, false, this::onClose).active = pending == 0;
         if (mode == Mode.PRESETS) presets();
         else if (mode == Mode.LEAVE) {
@@ -259,18 +285,42 @@ final class SettingsScreen extends Screen {
                             v == 1, () -> change(s, 1 - v));
                     toggle.setMessage(Component.literal(name(s)));
                     toggle.displayText = value(s, v);
+                    if (s == Setting.DRAGON) dragonToggle = toggle;
                 } else {
+                    if (s == Setting.DURATION) {
+                        durationMode = button(w - 212, top + 1, 50, 17, "", GOLD, false,
+                                () -> change(s, unlimited() ? timedSeconds : 0));
+                    }
                     button(w - 136, top + 1, 17, 17, "-", WHITE, false, () -> step(s, -1));
                     field = number(s, top);
                     button(w - 68, top + 1, 17, 17, "+", WHITE, false, () -> step(s, 1));
                 }
-                button(w - 48, top + 1, 40, 17, tr("settings.reset"), MUTED, false, () -> change(s, s.def))
-                        .setTooltip(Tooltip.create(Component.literal(tr("settings.reset.help", value(s, s.def)))));
+                var reset = button(w - 48, top + 1, 40, 17, tr("settings.reset"), MUTED, false, () -> change(s, s.def));
+                reset.setTooltip(Tooltip.create(Component.literal(tr("settings.reset.help", value(s, s.def)))));
+                if (s == Setting.DRAGON) dragonReset = reset;
             }
             rows.add(new Line(s, top, field));
         }
+        updateDurationControls();
         button(8, h - 71, 16, 16, "<", WHITE, false, () -> flip(-1)).active = page > 0;
         button(56, h - 71, 16, 16, ">", WHITE, false, () -> flip(1)).active = page + 1 < pages;
+    }
+
+    // Keep the same EditBox (and caret) while the host types a duration.
+    private void updateDurationControls() {
+        boolean locked = unlimited();
+        if (durationMode != null) {
+            durationMode.setMessage(Component.literal(tr(locked ? "settings.timed" : "settings.unlimited")));
+            String help = locked ? tr("settings.next", clock(timedSeconds)) : tr("settings.problem.dragon");
+            durationMode.setTooltip(Tooltip.create(Component.literal(help)));
+        }
+        if (dragonToggle != null) {
+            dragonToggle.active = dragonReset.active = !locked;
+            int v = Setting.DRAGON.get(draft);
+            dragonToggle.displayText = locked ? tr("settings.dragon.locked") : value(Setting.DRAGON, v);
+            dragonToggle.selected = v == 1;
+            dragonToggle.accent = v == 1 ? TEAL : MUTED;
+        }
     }
 
     private EditBox number(Setting s, int top) {
@@ -290,20 +340,23 @@ final class SettingsScreen extends Screen {
         input.setValue(s.get(draft) < 0 ? "" : Integer.toString(s.get(draft)));
         input.setResponder(text -> {
             // -1 is outside every allowed interval. A blank field remains invalid across pages.
-            draft.set(s.ordinal(), text.isEmpty() ? -1 : Integer.parseInt(text));
-            validate();
+            assign(s, text.isEmpty() ? -1 : Integer.parseInt(text));
+            if (s == Setting.DURATION) updateDurationControls();
         });
         return addRenderableWidget(input);
     }
 
     private void step(Setting s, int direction) {
-        change(s, invalid(s) ? s.def : s.get(draft) + s.step * direction);
+        int next = invalid(s) ? s.def : s.get(draft) + s.step * direction;
+        if (s == Setting.DURATION && next < Setting.MIN_TIMED_SECONDS) {
+            next = s.get(draft) > Setting.MIN_TIMED_SECONDS ? Setting.MIN_TIMED_SECONDS : 0;
+        }
+        change(s, next);
     }
 
     private void change(Setting s, int value) {
-        if (!editable()) return;
-        draft.set(s.ordinal(), Math.clamp(value, s.min, s.max));
-        validate();
+        if (!editable() || (s == Setting.DRAGON && unlimited())) return;
+        assign(s, Math.clamp(value, s.min, s.max));
         rebuildWidgets();
     }
 
@@ -399,13 +452,21 @@ final class SettingsScreen extends Screen {
             if (row.field != null) row.field.setTextColor(tint);
             g.fill(x + 8, y + top, x + w - 8, y + top + 19, hover || focus ? TILE : PANEL);
             if (tint != WHITE) g.fill(x + 8, y + top, x + 10, y + top + 19, tint);
-            String label = name(s);
-            if (s == Setting.DURATION && !invalid(s)) label += "   " + clock(s.get(draft));
+            String label = s == Setting.DRAGON && unlimited() ? tr("settings.dragon.goal") : name(s);
             if (lives(s) && editable()) label += "   " + tr("settings.lives.hint");
             if (inactive(s)) label += "  " + tr("settings.inactive");
             String suffix = editable() ? unit(s) : value(s, s.get(draft));
+            if (s == Setting.DURATION && editable() && unlimited()) suffix = "";
+            if (s == Setting.DRAGON && unlimited() && !editable()) suffix = tr("settings.dragon.locked");
             int tx = w - (editable() ? 142 : 15) - font.width(suffix);
             text(g, suffix, tx, top + 6, editable() ? MUTED : TEAL);
+            if (s == Setting.DURATION) {
+                if (editable()) tx = w - 212;
+                if (!invalid(s) && (!unlimited() || editable())) {
+                    String preview = label + "   " + (unlimited() ? tr("settings.unlimited") : clock(s.get(draft)));
+                    if (font.width(preview) <= tx - 18) label = preview;
+                }
+            }
             text(g, fit(font, label, tx - 18), 14, top + 6, tint);
             // Do not pop a tooltip over the controls when a panel opens with the pointer centered.
             if (hover && mx < x + Math.min(tx, 18 + font.width(label)) && !focus) {

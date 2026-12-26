@@ -15,6 +15,7 @@ public final class Match {
         }
         public int get(Setting key) { return key.get(values); }
         public boolean enabled(Setting key) { return get(key) != 0; }
+        public boolean unlimited() { return get(DURATION) == 0; }
         public double factor(Setting key) { return get(key) / 100.0; }
 
         public int prices(int cp) { return Math.max(1, (cp * get(COST) + 50) / 100); }
@@ -65,7 +66,13 @@ public final class Match {
         return (loadout == 1 || loadout == 2) && now < lead + rules.get(PISTOL_TIME);
     }
     boolean playing(Seat s) { return s != null && active() && s.alive() && (live() || s.runner()); }
-    int remaining() { return active() ? lead + (live() ? rules.get(DURATION) : 0) - now : 0; }
+    /** The head start always counts down. Only untimed chases count up from release. */
+    int clockSeconds() {
+        if (!active()) return 0;
+        if (!live()) return lead - now;
+        int elapsed = now - lead;
+        return rules.unlimited() ? elapsed : rules.get(DURATION) - elapsed;
+    }
 
     boolean join(UUID id, String name, String role) {
         if (active() || !(role.equals("runner") || role.equals("hunter"))
@@ -139,8 +146,14 @@ public final class Match {
             }
         }
         if (!runner || !hunter) finish(runner ? "runner" : hunter ? "hunter" : "draw");
-        else if (now >= lead + rules.get(DURATION))
+        else if (!rules.unlimited() && now >= lead + rules.get(DURATION))
             finish(connectedRunner ? "runner" : connectedHunter ? "hunter" : "draw");
+    }
+
+    boolean dragonKilled(Seat killer) {
+        if (!playing(killer) || !killer.runner() || !rules.enabled(DRAGON)) return false;
+        finish("runner");
+        return true;
     }
 
     int credit(Seat s, int amount) {

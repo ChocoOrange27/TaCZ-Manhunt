@@ -9,7 +9,7 @@ import java.util.List;
  * Multipliers are edited as integer percentages to avoid floating-point drift.
  */
 public enum Setting {
-    DURATION("durationSeconds", Group.MATCH, Unit.SECONDS, 1200, 30, 14400, 60),
+    DURATION("durationSeconds", Group.MATCH, Unit.SECONDS, 1200, 0, 14400, 60),
     HEALTH("maxHP", Group.MATCH, Unit.HP, 100, 20, 500, 10),
     LEAD("headStartSeconds", Group.MATCH, Unit.SECONDS, 30, 0, 600, 5),
     DRAGON("dragonVictory", Group.MATCH, Unit.TOGGLE, 1, 0, 1, 1),
@@ -73,6 +73,7 @@ public enum Setting {
     public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT }
     public enum Preset { STANDARD, BLITZ, ENDURANCE, HARDCORE }
 
+    public static final int MIN_TIMED_SECONDS = 30;
     public final String key;
     public final Group group;
     public final Unit unit;
@@ -91,12 +92,17 @@ public enum Setting {
 
     public int get(List<Integer> values) { return values.get(ordinal()); }
 
+    public boolean accepts(int value) {
+        return value >= min && value <= max && (this != DURATION || value == 0 || value >= MIN_TIMED_SECONDS);
+    }
+
     public static String problem(List<Integer> values) {
         if (values == null || values.size() != ALL.size()) return "range";
         for (Setting rule : ALL) {
             Integer v = values.get(rule.ordinal());
-            if (v == null || v < rule.min || v > rule.max) return "range";
+            if (v == null || !rule.accepts(v)) return "range";
         }
+        if (DURATION.get(values) == 0 && DRAGON.get(values) == 0) return "dragon";
         if (START.get(values) > CAP.get(values)) return "wallet";
         if (DELAY.get(values) >= PING.get(values)) return "interval";
         return "";

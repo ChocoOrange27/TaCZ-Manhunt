@@ -11,6 +11,27 @@ public record View(
         List<Member> members, List<Offer> offers, String message, boolean sprint, boolean decoy,
         long revision, List<Integer> settings, String saveStatus
 ) {
+    public boolean unlimited() { return duration == 0; }
+
+    /** Live snapshots count down in survival mode and up in dragon mode. */
+    public int chaseElapsed() {
+        if (!phase.equals("live")) return 0;
+        return unlimited() ? seconds : duration - seconds;
+    }
+
+    public int elapsed() {
+        return switch (phase) {
+            case "headstart" -> lead - seconds;
+            case "live" -> lead + chaseElapsed();
+            default -> 0;
+        };
+    }
+
+    public boolean pistolsOnly() {
+        int kitId = Setting.LOADOUT.get(settings);
+        return (kitId == 1 || kitId == 2) && !unlimited() && Setting.PISTOL_TIME.get(settings) >= duration;
+    }
+
     public record Member(String name, String role, String kit, boolean online, boolean ready,
                          boolean eliminated, int kills, int deaths) {}
     public record Offer(String key, String category, String zh, String en, int count, int price, int owned) {}

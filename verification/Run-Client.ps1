@@ -9,7 +9,7 @@ param(
     [string]$Version = '1.21.1-NeoForge_21.1.268',
     [string]$JavaHome = $env:JAVA_HOME,
     [string[]]$Mods = @(),
-    [ValidateSet('Smoke','Match','Signals','Settings','Interactive')][string]$Mode = 'Smoke',
+    [ValidateSet('Smoke','Match','Signals','Settings','Dragon','Interactive')][string]$Mode = 'Smoke',
     [ValidateSet('zh_cn','en_us')][string]$Language = 'zh_cn',
     [ValidateRange(960,2560)][int]$Width = 1280,
     [ValidateRange(720,1440)][int]$Height = 720,
@@ -30,7 +30,8 @@ $json = Get-Content -LiteralPath "$versionBase.json" -Raw -Encoding utf8 | Conve
 if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {
     throw 'Expected a NeoForge 1.21.1 instance with merged version JSON.'
 }
-$scenario = $Mode -in @('Match', 'Signals', 'Settings')
+$scenario = $Mode -in @('Match', 'Signals', 'Settings', 'Dragon')
+$editsConfig = $Mode -in @('Settings', 'Dragon')
 if ($scenario -and $Mods.Count -lt 2) { throw "$Mode requires both TaCZ and the built addon." }
 if ($Mode -eq 'Signals' -and $DefaultTimers) { throw 'Signals is a 30-second timer scenario.' }
 $root = Join-Path (Split-Path $PSScriptRoot -Parent) '.work/multi'
@@ -61,7 +62,7 @@ $client = "$libraries/net/minecraft/client/1.21.1-$neoform/client-1.21.1-$neofor
 $compileCp = "$neoRoot-client.jar;$neoRoot-universal.jar;$client;$cp;$session/mods/*"
 $sources = (Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Recurse -Filter '*.java').FullName
 if ($scenario) {
-    $type = if ($Mode -eq 'Settings') { 'Settings' } else { 'Match' }
+    $type = if ($editsConfig) { $Mode } else { 'Match' }
     $sources = @($sources) + "$PSScriptRoot/match/PanelScenario.java" + "$PSScriptRoot/match/$type.java"
     if ($Mode -eq 'Settings') { $sources += "$PSScriptRoot/match/Pistols.java" }
 }
@@ -75,7 +76,7 @@ $settings = @(
     'enableVsync:false', 'maxFps:45', 'graphicsMode:0', 'particles:2', "guiScale:$Scale"
 )
 Set-Content -LiteralPath "$session/options.txt" -Value $settings -Encoding Ascii
-if ($scenario -and !$DefaultTimers -and $Mode -ne 'Settings') {
+if ($scenario -and !$DefaultTimers -and !$editsConfig) {
     [void](New-Item -ItemType Directory -Path "$session/defaultconfigs" -Force)
     $config = @(
         'headStartSeconds=12', 'respawnSeconds=4', 'protectionSeconds=2',
@@ -123,7 +124,7 @@ if ($process.ExitCode -ne 0 -or !(Test-Path "$session/PASS.txt")) {
     }
     throw "Client exited with code $($process.ExitCode) without a successful test. Inspect $session"
 }
-if ($Mode -eq 'Settings') {
+if ($editsConfig) {
     $expected = Get-FileHash -LiteralPath "$session/verified-settings.toml" -Algorithm SHA256
     $persisted = Get-FileHash -LiteralPath "$session/config/taczmanhunt-server.toml" -Algorithm SHA256
     if ($expected.Hash -ne $persisted.Hash) { throw 'Saved settings changed during shutdown.' }

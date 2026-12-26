@@ -89,7 +89,8 @@ final class FieldScreen extends Screen {
 
     private String roleHelp(boolean runner) {
         int lives = rule(runner ? Setting.RUNNER_LIVES : Setting.HUNTER_LIVES);
-        String goal = runner ? tr(rule(Setting.DRAGON) == 1 ? "runner.help" : "runner.survival") : tr("hunter.help");
+        String goal = view.unlimited() ? tr(runner ? "runner.dragon" : "hunter.dragon")
+                : runner ? tr(rule(Setting.DRAGON) == 1 ? "runner.help" : "runner.survival") : tr("hunter.help");
         String count = lives == 0 ? tr("settings.unlimited") : Integer.toString(lives);
         String respawn = lives == 1 ? tr("lives.once") :
                 tr("lives.respawn", count, rule(runner ? Setting.RUNNER_RESPAWN : Setting.RESPAWN));
@@ -239,10 +240,12 @@ final class FieldScreen extends Screen {
         g.fill(x, y, x + 3, y + 25, TEAL);
         reticle(g, x + 16, y + 12, TEAL);
         text(g, "MANHUNT", 30, 9, WHITE);
-        text(g, tr("phase." + view.phase()), 83, 9, MUTED);
-        String meta = playing(view) ? clock(view.seconds()) + "     " + view.cp() + " CP" :
-                tr("duration", clock(view.duration()), view.lead());
-        text(g, meta, w - 31 - font.width(meta), 9, GOLD);
+        String phase = view.unlimited() && view.phase().equals("live") ? "dragon" : view.phase();
+        String meta = playing(view) ? matchClock(view) + "     " + view.cp() + " CP" :
+                tr("duration", view.unlimited() ? tr("settings.unlimited") : clock(view.duration()), view.lead());
+        int right = w - 31 - font.width(meta);
+        text(g, fit(font, tr("phase." + phase), right - 87), 83, 9, MUTED);
+        text(g, meta, right, 9, GOLD);
         if (playing(view)) tradeInfo(g); else lobbyInfo(g);
         if (pages > 1) {
             String number = (page + 1) + "/" + pages;
@@ -262,8 +265,9 @@ final class FieldScreen extends Screen {
         boolean result = view.phase().equals("end");
         g.fill(x + 8, y + 30, x + w - 8, y + 49, PANEL);
         String winner = view.winner().isEmpty() ? "draw" : view.winner();
+        String objective = view.unlimited() ? "objective.dragon" : rule(Setting.DRAGON) == 1 ? "objective" : "objective.survival";
         String goal = result ? tr("win." + winner) + "   " + tr("stats", view.kills(), view.deaths(), view.mobs())
-                : tr(rule(Setting.DRAGON) == 1 ? "objective" : "objective.survival") + " " + hunterLives();
+                : tr(objective) + " " + hunterLives();
         text(g, fit(font, goal, w - 26), 13, 36, result ? GOLD : WHITE);
         text(g, tr("team.select"), 8, 58, MUTED);
         if (rule(Setting.LOADOUT) == 0) text(g, tr("kit.select"), 8, 95, MUTED);
@@ -295,7 +299,7 @@ final class FieldScreen extends Screen {
         text(g, loadoutName(loadout) + "   /   " + caliber, 16, top, GOLD);
         text(g, fit(font, tr("kit.reserve", rule(Setting.AMMO), rule(Setting.START)), space), 16, top + step, WHITE);
         text(g, fit(font, tr("kit.food", rule(Setting.STEAK), rule(Setting.BLOCKS)), space), 16, top + 2 * step, WHITE);
-        String note = delay == 0 ? tr("kit.same") : delay >= view.duration() ? tr("kit.pistols")
+        String note = delay == 0 ? tr("kit.same") : view.pistolsOnly() ? tr("kit.pistols")
                 : tr("kit.delay", delay);
         text(g, fit(font, note, space), 16, top + 3 * step, delay > 0 ? TEAL : MUTED);
     }
@@ -304,7 +308,7 @@ final class FieldScreen extends Screen {
         int delay = rule(Setting.PISTOL_TIME);
         if (!pistol(rule(Setting.LOADOUT)) || delay == 0) return 0;
         return view.phase().equals("headstart") ? delay + view.seconds()
-                : Math.max(0, delay - (view.duration() - view.seconds()));
+                : Math.max(0, delay - view.chaseElapsed());
     }
 
     private void tradeInfo(GuiGraphics g) {
@@ -315,7 +319,7 @@ final class FieldScreen extends Screen {
             roster(g, 8, 67, 14, true);
         } else if (TABS[tab].equals("gun") && offers.isEmpty() && primaryWait() > 0) {
             text(g, tr("shop.pistol", loadoutName(rule(Setting.LOADOUT))), 8, 55, MUTED);
-            String wait = rule(Setting.PISTOL_TIME) >= view.duration() ? tr("shop.pistols")
+            String wait = view.pistolsOnly() ? tr("shop.pistols")
                     : tr("shop.unlock", primaryWait());
             g.fill(x + 8, y + 67, x + w - 8, y + 91, TILE);
             g.fill(x + 8, y + 67, x + 10, y + 91, GOLD);

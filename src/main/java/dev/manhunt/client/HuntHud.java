@@ -35,16 +35,19 @@ final class HuntHud {
         for (int i = 1; i < 10; i++) g.fill(x + i * 8, y + 10, x + i * 8 + 1, y + 13, INK);
     }
 
-    static void draw(Minecraft mc, GuiGraphics g, View view, String key) {
+    static void draw(Minecraft mc, GuiGraphics g, View view, String key, int bossBottom) {
         Font f = mc.font;
         int color = view.role().equals("runner") ? TEAL : RED;
         String role = tr(view.role());
         boolean runner = view.role().equals("runner");
         int lives = (runner ? Setting.RUNNER_LIVES : Setting.HUNTER_LIVES).get(view.settings());
         if (lives > 0) role += " x" + Math.max(0, lives - view.deaths());
-        String timer = clock(view.seconds());
+        String timer = matchClock(view);
         String cp = view.cp() + " CP";
         int w = Math.max(95, f.width(role) + f.width(timer) + 17);
+        // The vanilla bar spans 182 pixels. Leave its full height clear on small screens.
+        g.pose().pushPose();
+        if (g.guiWidth() / 2 - 91 < w + 10) g.pose().translate(0, bossBottom, 0);
         g.fill(5, 5, w + 5, 31, 0xc90b141a);
         g.fill(5, 5, 7, 31, color);
         g.drawString(f, role, 11, 8, color, false);
@@ -68,9 +71,18 @@ final class HuntHud {
         g.fill(5, 33, 14 + f.width(hint), 46, 0xc90b141a);
         g.drawString(f, hint, 10, 36, WHITE, false);
         boolean showCompass = signals && compass && !view.eliminated() && view.phase().equals("live") && view.respawn() == 0;
-        if (showCompass) tag(g, f, tr("compass." + view.role()), 48, GOLD);
+        int tagY = 48;
+        if (view.unlimited() && view.phase().equals("live") && !view.eliminated()) {
+            tag(g, f, tr("dragon." + view.role()), tagY, color);
+            tagY += 15;
+        }
+        if (showCompass) {
+            tag(g, f, tr("compass." + view.role()), tagY, GOLD);
+            tagY += 15;
+        }
         if (view.sprint() || view.decoy()) tag(g, f, tr(view.decoy() ? "decoy.armed" : "sprint"),
-                showCompass ? 63 : 48, color);
+                tagY, color);
+        g.pose().popPose();
     }
 
     private static void tag(GuiGraphics g, Font f, String text, int y, int color) {

@@ -1,0 +1,250 @@
+112 OK One operator and one regular player
+120 OK Hunter selects AK-47
+128 OK Hunter ready
+137 OK B opens lobby
+146 OK Click runner
+155 OK Click ready
+165 OK Capture 11-ready
+169 OK Non-OP submits a valid change through the update codec
+Non-OP: Host or operator only
+183 OK Permission denied without unreadying anyone
+192 OK Click settings
+201 OK Capture 12-rules
+210 OK Click settings.presets
+220 OK Capture 13-presets
+229 OK Click settings.preset.blitz
+238 OK Preset only edits draft
+247 OK Click settings.discard
+256 OK Discard returns to saved values
+265 OK Edit durationSeconds = 90
+274 OK Edit maxHP = 140
+283 OK Edit headStartSeconds = 5
+292 OK Capture 14-match
+301 OK Click settings.group.respawn
+310 OK Edit hunterLives = 1
+319 OK Click settings.group.combat
+328 OK Edit gunDamageScale = 150
+337 OK Edit headshotBonusPercent = 0
+346 OK Click rule.friendlyFire
+356 OK Capture 15-combat
+365 OK Click settings.group.tracking
+374 OK Edit signalIntervalSeconds = 6
+384 OK Signal interval equal to delay disables saving
+393 OK Edit signalDelaySeconds = 2
+402 OK Click settings.group.economy
+411 OK Edit startingCP = 120
+420 OK Edit walletCap = 150
+429 OK Edit monsterReward = 11
+439 OK Capture 17-economy
+448 OK Edit incomePer30Seconds = 0
+457 OK Click settings.group.supply
+466 OK Edit startingAmmo = 90
+475 OK Edit shopPriceScale = 150
+485 OK Capture 18-supply
+487 OK All edits remain local before save
+496 OK Click settings.save
+Checked 54 values in config\taczmanhunt-server.toml
+512 OK Both clients receive saved settings and ready reset
+522 OK Capture 19-saved
+531 OK Click settings.back
+540 OK Capture 20-unready
+549 OK Stale revision submitted
+Stale revision: 规则已变更，请重新载入
+565 OK Stale revision rejected
+574 OK Health below minimum submitted
+Health below minimum: 参数范围或组合无效
+590 OK Health below minimum rejected
+599 OK Invalid signal interval submitted
+Invalid signal interval: 参数范围或组合无效
+615 OK Invalid signal interval rejected
+624 OK Starting CP above wallet submitted
+Starting CP above wallet: 参数范围或组合无效
+640 OK Starting CP above wallet rejected
+645 OK Hunter confirms new rules
+654 OK Click ready
+663 OK Click start
+664 OK Start on edited rules
+668 OK 140 HP, 120 CP, 90 loose rounds, 5s lead, 90s hunt
+761 OK 90s countdown begins
+763 OK Buy bread at 150 percent price
+769 OK Bread costs 12 CP
+778 OK 140 HP client HUD
+787 OK B opens shop
+796 OK Click settings
+805 OK No inputs or save button while playing
+814 OK Click settings.back
+823 OK Close shop
+832 OK Current revision during live match submitted
+Current revision during live match: 对局中规则已锁定
+848 OK Current revision during live match rejected
+849 OK Spawn protection over
+850 OK Draw hunter AK-47 three blocks from runner
+890 OK Fire at head with 150 percent damage and no headshot bonus
+Headshot impact=13.5 remaining HP=126.5
+898 OK Headshot impact 9 x 1.5 = 13.5
+899 OK Single hunter life: runner wins
+Checked 54 values in config\taczmanhunt-server.toml
+904 OK Lobby HP and saved file after round
+913 OK Open results if needed
+924 OK Capture 23-outcome
+928 OK Prepare compass-only round with two runner lives
+937 OK Click settings
+946 OK Keep an unsaved draft open
+955 OK Submit a different rule set through the same operator connection
+Checked 54 values in config\taczmanhunt-server.toml
+971 OK Confirm second save in results
+980 OK Conflicting snapshot blocks save
+989 OK Click settings.reload
+998 OK Explicit reload adopts newest saved values
+1007 OK Click settings.group.respawn
+1017 OK Capture 24-respawn
+1026 OK Open item drop page
+1035 OK Capture 24b-drops
+1044 OK Click settings.group.tracking
+1053 OK Capture 25-tracking
+1062 OK Click settings.back
+1066 OK Hunter accepts next round
+1075 OK Click ready
+1084 OK Click start
+1101 OK Second hunt
+1103 OK Runner moves away from spawn
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=24, y=64, z=0}
+1133 OK Offhand compass points to runner without HUD signal
+1136 OK Hunter waits with unlimited lives
+1161 OK Hunter respawns
+1164 OK No-drop hunter retains cursor items and original ammunition
+1181 OK Hunter protection ends
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=24, y=64, z=0}
+1206 OK Recheck compass and down runner
+1209 OK Drops include backpack, armor, offhand and gun
+1219 OK Runner waiting HUD shows one death and pending respawn
+1241 OK Runner returns on last life
+1242 OK Only basic gun, 30 spare rounds and two steaks are reissued
+1252 OK Runner reissue HUD
+1261 OK Runner shield wears off
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=0, y=64, z=0}
+1276 OK Compass reacquires respawned runner, leave future spawn clear
+Second-round final drop site=BlockPos{x=48, y=-60, z=-30}
+1282 OK Final life consumed away from spawn
+1283 OK Hunter wins on second down
+Checked 54 values in config\taczmanhunt-server.toml
+1288 OK Both return to lobby with correct stats and no compass
+1297 OK Open final results if needed
+1307 OK Capture 28-last-life
+1311 OK Join a second runner and configure zero lead, no reissue, hunter drops
+1320 OK Apply third rule set
+Checked 54 values in config\taczmanhunt-server.toml
+1336 OK Third save acknowledged
+1344 OK Both simulated players ready
+1353 OK Click ready
+1363 OK Capture 29-three
+1372 OK Click start
+1375 OK Zero lead starts immediately with three active players
+1381 OK Try dropping offhand compass from cursor outside inventory
+1384 OK Exactly one compass returned, none left on cursor or ground
+1481 OK Six-second compass sample
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=16, y=64, z=-12}
+1483 OK Both runners move between samples
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=12}
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=12}
+1491 OK Right-click changes target but only reveals cached position
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=16, y=64, z=-12}
+1499 OK Switch back after cooldown, still cached
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=12}
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=12}
+1522 OK Eliminated target replaced automatically without refreshing position
+1601 OK Next scheduled position update
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=21}
+1604 OK Fresh position now visible and hunter downed
+1607 OK Hunter drops supplies but no bound compass
+1641 OK Hunter respawns with tracker
+Compass target=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=21}
+1644 OK Reissue disabled: tracker only
+1661 OK Hunter active
+1664 OK Last runner falls
+1665 OK Three-player hunter win
+Checked 54 values in config\taczmanhunt-server.toml
+1671 OK All three restored after settlement
+1680 OK Open three-player results
+1690 OK Capture 30-three-end
+1694 OK Prepare uniform loadouts
+1696 OK One runner and two hunters
+1704 OK Three different kit preferences
+1713 OK Click settings
+1722 OK Click settings.presets
+1731 OK Click settings.preset.standard
+1740 OK Edit headStartSeconds = 0
+1749 OK Edit extraHeadStart = 0
+1758 OK Click settings.group.respawn
+1767 OK Edit respawnSeconds = 2
+1776 OK Edit protectionSeconds = 1
+1785 OK Cycle hunterDrops to 1
+1794 OK Click settings.group.economy
+1803 OK Edit startingCP = 200
+1812 OK Click settings.group.supply
+1821 OK Cycle startingLoadout to 1
+1831 OK Capture 31-glock-settings
+1833 OK Await fresh acknowledgement
+1842 OK Click settings.save
+Checked 54 values in config\taczmanhunt-server.toml
+1858 OK Confirm glock_17 and new defaults on disk
+1867 OK Click settings.back
+1871 OK Hunters ready
+1880 OK Click ready
+1889 OK Capture 32-glock-lobby
+1898 OK Click start
+1899 OK glock_17 live
+Spawn runner=BlockPos{x=0, y=-60, z=-12} hunter=BlockPos{x=0, y=-60, z=12} partner=BlockPos{x=4, y=-60, z=12}
+1900 OK Zero lead puts each player in a distinct space
+glock_17: magazine 16, chamber 1, ammo 60 x tacz:9mm, wallet 200 CP
+1904 OK Equal glock_17, no kit bonuses, equal 200 CP for all three
+1954 OK HUD after weapon draw
+1964 OK Glock HUD
+1973 OK Open shop
+1982 OK Click gun
+1992 OK Capture 34-glock-lock
+2001 OK Close shop
+2005 OK Try buying primary with enough CP
+2011 OK Pistol-only lock denies M4A1
+2017 OK Buy 30 rounds of 9mm for 12 CP
+2057 OK Shoot Glock 17 from three blocks
+Glock 17 impact=7.0 HP
+2065 OK Glock impact, one round consumed, scout loses gun
+2073 OK Scout gets Glock replacement, support dies with drops
+2077 OK Hunter lost original Glock
+2101 OK Support returns
+2104 OK Glock and 30 rounds on respawn
+2105 OK Glock round settled
+2114 OK Open results
+2118 OK Prepare M1911 round
+2127 OK Click settings
+2136 OK Click settings.group.supply
+2145 OK Cycle startingLoadout to 2
+2154 OK Edit pistolOnlySeconds = 0
+2164 OK Capture 35-m1911-settings
+2166 OK Await fresh acknowledgement
+2175 OK Click settings.save
+Checked 54 values in config\taczmanhunt-server.toml
+2191 OK Confirm m1911 and new defaults on disk
+2200 OK Click settings.back
+2204 OK Hunters ready
+2213 OK Click ready
+2223 OK Capture 36-m1911-lobby
+2232 OK Click start
+2233 OK m1911 live
+Spawn runner=BlockPos{x=0, y=-60, z=-12} hunter=BlockPos{x=0, y=-60, z=12} partner=BlockPos{x=4, y=-60, z=12}
+2234 OK Zero lead puts each player in a distinct space
+m1911: magazine 6, chamber 1, ammo 60 x tacz:45acp, wallet 200 CP
+2238 OK Equal m1911, no kit bonuses, equal 200 CP for all three
+2288 OK HUD after weapon draw
+2298 OK M1911 HUD
+2307 OK Open ammo shop
+2317 OK Capture 38-m1911-ammo
+2326 OK Close shop
+2330 OK Order .45 ACP
+2336 OK 14 rounds for 8 CP, then exhaust all ammunition
+2342 OK Emergency .45 ACP and cooldown
+2348 OK Zero lock allows M4A1 for 115 CP
+2349 OK M1911 round settled
+Checked 54 values in config\taczmanhunt-server.toml
+2354 OK Final health, inventory and disk configuration

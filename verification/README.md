@@ -4,6 +4,22 @@
 
 测试不读取启动器账号，不需要登录信息，不开放局域网，不变更独立服 EULA。单人内置服务器覆盖不了独立服的类加载、跨机器握手、正版认证、实际网络时延和两名真人的操作感。
 
+## 0.2.1 无限时屠龙
+
+Windows x64，JDK 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。附属 JAR 的 SHA-256 为 `C5527715642A2635485A60D91CC801C7428183D573BD3CAC77F44ED542762B23`。
+
+| 检查 | 覆盖范围 |
+| --- | --- |
+| [规则测试](logic/dev/manhunt/MatchTest.java) | 16 组 571 项断言。按游戏秒推进超过 24 小时，验证追杀不超时、时钟正向、CP 封顶、重开限时局、断线淘汰与命数。该项在 JVM 内模拟时间。 |
+| [无限时两局](results/dragon-0.2.1.txt) | 从客户端成品包提取两个模组。56 步验证 B 键切换、输入 0、非法设置拒绝、保存同步、4 秒先行、6 秒主武器解锁、30 秒收入、击杀归属、跨维度结算和重开后的猎人胜利。 |
+| [限时五局](results/settings-0.2.1.txt) | 217 步回归设置权限、冲突、商店与计时、HP、独立命数、掉落、指南针、Glock 17 与 M1911 公平开局。 |
+| [独立服启动](results/server-0.2.1.txt) | 完整解压 ZIP 后运行 Start.bat，识别 0.2.1、NeoForge 和 TaCZ，停在 EULA 提示，保留 `eula=false`。 |
+| 安装包校验 | 82 个服务端条目，54 项规则和中英文各 296 条文案。核对两个成品包和单独 JAR 的 SHA-256，测试模组未随包发布。 |
+
+**屠龙验证方法**　[Dragon.java](match/Dragon.java) 先让模拟猎人在主世界击杀一只临时生成的末影龙，确认对局继续。随后将本地逃亡者传送到末地临时平台，依据原版龙战斗管理器记录的 UUID 找到该世界的龙。脚本向龙头施加归属于逃亡者的致命 `playerAttack` 伤害，观察 NeoForge 的 `LivingDeathEvent`、客户端获胜回执、玩家返回主世界和赛前生命恢复。第二局由猎人击败逃亡者。
+
+**尚未覆盖**　完整跑图、原版传送门进入末地、TaCZ 子弹击龙、床爆炸的归属、两名真人通过独立服跨维度追杀，以及 PCL 拖放和 Linux/NAS 启动。内置服测试的原版进度弹窗可能短时遮挡小屏上的部分战报。
+
 ## 0.2.0 交付版本
 
 附属 JAR 的 SHA-256 为 `0A0853E8707CD1353D76966E5283A8794D3DE1B3A029DC5918D535790B8CAC8F`。成品客户端与服务端各解压了一份，两个模组逐个比对，客户端包、服务端包、单独 JAR 一致。测试模组仅由复现脚本临时加入。
@@ -27,7 +43,7 @@
 ### 无需游戏的规则测试
 
 ```sh
-javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java verification/logic/dev/manhunt/MatchTest.java
+javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java verification/logic/dev/manhunt/MatchTest.java
 java -cp build/logic dev.manhunt.MatchTest
 ```
 
@@ -44,7 +60,10 @@ $run = @{
     JavaHome = 'C:\Java\jdk-21'
 }
 $ta = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-$addon = 'build/libs/taczmanhunt-0.2.0.jar'
+$addon = 'build/libs/taczmanhunt-0.2.1.jar'
+
+# 无限时设置、末地击杀归属、结算与猎人胜利
+./verification/Run-Client.ps1 @run -Mode Dragon -Mods @($ta, $addon) -Width 960 -Height 720 -Scale 3 -TimeoutSeconds 650
 
 # 仅验证 TaCZ 和模拟玩家能进世界
 ./verification/Run-Client.ps1 @run -Mode Smoke -Mods @($ta)
@@ -80,7 +99,7 @@ $addon = 'build/libs/taczmanhunt-0.2.0.jar'
 
 **同图重赛会保留地面物品。** 一次联测中，第三轮猎人在中心重生时捡到第二轮逃亡者掉落的 M4A1。猎人原本使用 AK-47，配置也已关闭补发。存档显示其背包只有 M4A1 与指南针。复测时把第二轮的两个死亡地点都移离出生点，仍严格检查猎人重生后只带指南针。测试脚本不清除地面物品。要公平地开始新比赛，建议归档后换图。
 
-最终测试的末轮配置 SHA-256 为 `4E6300B51F241DE67D42BF2EBE8B9C59DFBAFEC17BC06190AC606A58A896FCD1`。每轮独立解析临时实例的 `config/taczmanhunt-server.toml`，与预期设置逐项比对。前四轮保留 `first-round.toml` 至 `fourth-round.toml`，最后一轮保留 `verified-settings.toml`。客户端正常关闭后脚本再比对最后一轮文件与磁盘配置的 SHA-256。该检查覆盖落盘和关服过程，未模拟断电或再次启动。
+每轮独立解析临时实例的 `config/taczmanhunt-server.toml`，与预期设置逐项比对。设置回归测试的前四轮保留 `first-round.toml` 至 `fourth-round.toml`，最后一轮保留 `verified-settings.toml`。客户端正常关闭后脚本再比对最后一轮文件与磁盘配置的 SHA-256。该检查覆盖落盘和关服过程，未模拟断电或再次启动。
 
 需要手动检查按键、鼠标悬停、换弹和显示时，用 `-Mode Interactive` 代替 `-Mode Match`。客户端会停留在临时世界里，模拟玩家仅在线，不自动入队。可以先执行 `/execute as CheckHunter run mh join hunter`，再执行 `/execute as CheckHunter run mh ready`，本地角色按 B 选择逃亡者并准备。完成后从游戏菜单正常退出。
 

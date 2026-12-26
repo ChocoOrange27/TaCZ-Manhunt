@@ -1,5 +1,6 @@
 package dev.manhunt.client;
 
+import dev.manhunt.View;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -37,7 +38,14 @@ final class FieldKit {
 
     static String clock(int seconds) {
         int t = Math.max(0, seconds);
-        return (t < 600 ? "0" : "") + t / 60 + (t % 60 < 10 ? ":0" : ":") + t % 60;
+        int minutes = t / 60 % 60;
+        String hours = t >= 3600 ? t / 3600 + ":" : "";
+        return hours + (minutes < 10 ? "0" : "") + minutes + (t % 60 < 10 ? ":0" : ":") + t % 60;
+    }
+
+    static String matchClock(View view) {
+        return view.unlimited() && view.phase().equals("live")
+                ? "+" + clock(view.chaseElapsed()) : clock(view.seconds());
     }
 
     static String fit(Font font, String text, int width) {
@@ -56,8 +64,8 @@ final class FieldKit {
 
     static class Control extends Button {
         final Font font;
-        final int accent;
-        final boolean selected;
+        int accent;
+        boolean selected;
         String displayText;
 
         Control(Font font, int x, int y, int w, int h, String text, int accent, boolean selected, Runnable click) {

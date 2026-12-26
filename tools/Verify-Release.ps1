@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $Dist = 'dist/0.2.0',
-    [ValidateSet('0.1.0','0.2.0')][string] $Version = '0.2.0'
+    [string] $Dist = 'dist/0.2.1',
+    [ValidateSet('0.1.0','0.2.0','0.2.1')][string] $Version = '0.2.1'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -20,10 +20,10 @@ try {
         $metadata -cnotmatch ('(?m)^version\s*=\s*"' + [regex]::Escape($Version) + '"\s*$')) {
         throw "Wrong addon metadata. Expected TaCZ Manhunt $Version."
     }
-    if ($Version -eq '0.2.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
-        throw 'Missing the 0.2.0 settings screen.'
+    if ($Version -ne '0.1.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
+        throw 'Missing the settings screen.'
     }
-    if ($Version -eq '0.2.0') {
+    if ($Version -ne '0.1.0') {
         $zh = Read-ReleaseText $addon 'assets/taczmanhunt/lang/zh_cn.json' | ConvertFrom-Json -AsHashtable
         $en = Read-ReleaseText $addon 'assets/taczmanhunt/lang/en_us.json' | ConvertFrom-Json -AsHashtable
         if (Compare-Object @($zh.Keys) @($en.Keys) -CaseSensitive) { throw 'Missing UI translations' }
@@ -66,7 +66,7 @@ try {
         if (!$server.GetEntry($file)) { throw "Missing $file" }
     }
     Write-Output 'OK  Metadata, launch scripts and package boundaries'
-    if ($Version -eq '0.2.0') {
+    if ($Version -ne '0.1.0') {
         $guide = Read-ReleaseText $server 'SETTINGS.md'
         $rules = Read-ReleaseText $server 'config/taczmanhunt-server.toml'
         $ruleKeys = @([regex]::Matches($rules,'(?m)^([A-Za-z]\w*)\s*=') | ForEach-Object { $_.Groups[1].Value })

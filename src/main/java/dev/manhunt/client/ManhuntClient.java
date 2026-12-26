@@ -36,6 +36,7 @@ public final class ManhuntClient {
         NeoForge.EVENT_BUS.addListener(ManhuntClient::logout);
         NeoForge.EVENT_BUS.addListener(ManhuntClient::toast);
         NeoForge.EVENT_BUS.addListener(ManhuntClient::chat);
+        NeoForge.EVENT_BUS.addListener(ManhuntClient::bossBar);
     }
 
     private static void keys(RegisterKeyMappingsEvent event) {
@@ -83,9 +84,7 @@ public final class ManhuntClient {
     // Only skip this initial burst. Progress, chat, and unrelated notifications are untouched.
     private static void toast(ToastAddEvent event) {
         if (!participant()) return;
-        int elapsed = state.phase().equals("headstart") ? state.lead() - state.seconds()
-                : state.lead() + state.duration() - state.seconds();
-        if (elapsed < 5 && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
+        if (state.elapsed() < 5 && (event.getToast() instanceof RecipeToast || event.getToast() instanceof AdvancementToast)) {
             event.setCanceled(true);
         }
     }
@@ -96,6 +95,13 @@ public final class ManhuntClient {
         var gui = Minecraft.getInstance().gui;
         int reserved = Math.max(gui.leftHeight, gui.rightHeight) - 6;
         event.setPosY(Math.min(event.getPosY(), event.getGuiGraphics().guiHeight() - reserved));
+    }
+
+    private static int bossBottom;
+
+    // Boss bars are centered. Measure the last one rendered before laying out the chase clock.
+    private static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+        bossBottom = Math.max(bossBottom, event.getY() + 5);
     }
 
     private static void layers(RegisterGuiLayersEvent event) {
@@ -117,13 +123,15 @@ public final class ManhuntClient {
                 original.render(g, delta);
             }
         });
-        event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath("taczmanhunt", "hunt"),
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ResourceLocation.fromNamespaceAndPath("taczmanhunt", "hunt"),
                 (g, delta) -> {
+                    int reserved = bossBottom;
+                    bossBottom = 0;
                     Minecraft mc = Minecraft.getInstance();
                     if (participant() && mc.player != null && !mc.options.hideGui &&
                             !mc.gui.getDebugOverlay().showDebugScreen() && !(mc.screen instanceof FieldScreen) &&
                             !(mc.screen instanceof SettingsScreen)) {
-                        HuntHud.draw(mc, g, state, open.getTranslatedKeyMessage().getString());
+                        HuntHud.draw(mc, g, state, open.getTranslatedKeyMessage().getString(), reserved);
                     }
                 });
     }
