@@ -598,8 +598,19 @@ public final class MatchTest {
     }
 
     private static void alerts() {
-        check(Alert.at(DEFAULT, 1, 0, 1).equals(Alert.NONE), "proximity alerts off by default");
-        Rules bands = rules(Map.of(ALERT, 1));
+        check(DEFAULT.get(ALERT) == 0 && DEFAULT.get(ALERT_RADIUS) == 100
+                && Alert.at(DEFAULT, 1, 0, 1).equals(Alert.NONE), "100 m radius with alerts off by default");
+        for (int mode = 1; mode <= 2; mode++) {
+            Rules hundred = rules(Map.of(ALERT, mode));
+            int east = mode == 1 ? -1 : 2;
+            check(Alert.at(hundred, 33.33, 0, 0).equals(new Alert(3, east))
+                    && Alert.at(hundred, 33.34, 0, 0).equals(new Alert(2, east)), "100 m near band " + mode);
+            check(Alert.at(hundred, 66.66, 0, 0).equals(new Alert(2, east))
+                    && Alert.at(hundred, 66.67, 0, 0).equals(new Alert(1, east)), "100 m middle band " + mode);
+            check(Alert.at(hundred, 60, 80, 0).equals(new Alert(1, east))
+                    && Alert.at(hundred, 60, 80.01, 0).equals(Alert.NONE), "100 m 3D outer edge " + mode);
+        }
+        Rules bands = rules(Map.of(ALERT, 1, ALERT_RADIUS, 48)); // Existing world or local plan.
         check(Alert.at(bands, 16, 0, 0).equals(new Alert(3, -1))
                 && Alert.at(bands, 16.01, 0, 0).equals(new Alert(2, -1)), "near boundary without bearing");
         check(Alert.at(bands, 0, 32, 0).tier() == 2 && Alert.at(bands, 0, 32.01, 0).tier() == 1,

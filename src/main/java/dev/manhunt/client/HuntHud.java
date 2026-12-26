@@ -114,13 +114,18 @@ final class HuntHud {
     private static void alert(GuiGraphics g, Font f, View view, int y) {
         int tier = view.alertTier();
         int tint = tier == 3 ? RED : tier == 2 ? GOLD : WHITE;
-        String text = tr("alert." + tier);
+        int radius = Setting.ALERT_RADIUS.get(view.settings());
+        String text;
         if (Setting.ALERT.get(view.settings()) == 2) {
+            text = tr("alert." + tier);
             if (view.alertBearing() >= 0) text += "  " + tr("alert.point." + view.alertBearing());
-            int radius = Setting.ALERT_RADIUS.get(view.settings());
             int low = (3 - tier) * radius / 3;
             int high = ((4 - tier) * radius + 2) / 3;
             text += "  " + tr("alert.distance", low, high);
+        } else {
+            text = tr("alert.within", radius);
+            String band = tr("alert.band." + tier);
+            if (f.width(text + " · " + band) <= g.guiWidth() / 2 - 34) text += " · " + band;
         }
         text = fit(f, text, g.guiWidth() / 2 - 34);
         g.fill(5, y, 32 + f.width(text), y + 13, 0xe80b141a);

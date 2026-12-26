@@ -1,0 +1,173 @@
+1 Remote test CheckRunner
+74 OK Joined dedicated server
+78 OK Loopback only
+89 OK B panel visible
+90 OK Lobby snapshot over TCP
+93 OK Permissions and initial inventory
+94 OK Ready for joined
+106 OK Both clients reached joined
+109 OK Give each client three pre-game markers
+110 OK Original items received
+117 OK Click runner
+118 OK Role runner
+119 OK Both clients visible
+120 OK Ready for lobby
+121 OK Both clients reached lobby
+132 OK Hunter removed without host input
+133 OK Confirm departure
+242 OK Lobby restored
+243 OK Ready for configured-lobby
+245 OK Both clients reached configured-lobby
+246 OK Ready for denied
+251 OK Both clients reached denied
+254 OK OP updates duration
+255 OK Both clients see the new duration
+256 OK Ready for settings
+257 OK Both clients reached settings
+264 OK Click ready
+265 OK Both ready on this client
+271 OK Capture 01-lobby
+272 OK Ready for checked
+278 OK Both clients reached checked
+285 OK Click start
+286 OK Both deployed at 80 CP
+380 OK Hunter released, 100 HP, full rifle
+386 OK Capture 02-live
+387 OK Ready for first-fix
+389 OK Both clients reached first-fix
+391 OK Install a temporary glass signal test lane
+396 OK Face hunter south
+401 OK Move tracked runner 48 blocks east
+403 OK Arrived on the signal lane
+404 OK Ready for verified-turn
+496 OK Both clients reached verified-turn
+507 OK B panel visible
+514 OK Click gear
+521 OK Click shop.group.survival
+527 OK Buy bread via panel
+528 OK Four bread delivered and eight CP debited
+534 OK Capture 03-trade
+538 OK Close shop
+539 OK Ready for traded
+540 OK Both clients reached traded
+561 OK Hunter offline in the live roster
+562 OK Confirm offline
+600 OK Hunter back in the same match
+601 OK Ready for returned
+702 OK Both clients reached returned
+706 OK Temporary glass range
+713 OK Place runner
+720 OK Place hunter
+723 OK Firing positions synchronized
+724 OK Ready for in-position
+725 OK Both clients reached in-position
+726 OK Server-side rifle before shot
+773 OK Remote gun impact
+774 Runner health after shot 94.0
+774 OK Log impact
+775 OK Server-side rifle after shot
+781 OK Capture 05-impact
+782 OK Ready for hit
+785 OK Both clients reached hit
+793 OK Knock out hunter using player-attributed command damage
+800 OK Hunter knockout registered
+801 OK Ready for respawned
+902 OK Both clients reached respawned
+908 OK Hunter credited with command damage
+909 OK Hunter victory and synchronized scoreboard
+910 OK Original inventory and HP restored
+911 OK B panel visible
+917 OK Capture 06-results
+918 OK Ready for settled
+919 OK Both clients reached settled
+925 OK Remove temporary glass
+930 OK Remove marker items
+931 OK Original marker count
+932 OK Ready for done
+933 OK Both clients reached done
+939 OK OP enables one teammate per side
+940 OK Two humans and two ready bots on this client
+941 OK Ready for mixed-roster
+942 OK Both clients reached mixed-roster
+949 OK Click ready
+950 OK Four participants ready
+956 OK Capture 07-mixed-lobby
+957 OK Ready for mixed-ready
+958 OK Both clients reached mixed-ready
+965 OK Click start
+966 OK Both clients see only the runner bot during the head start
+1060 OK Both bot teammates physically present in the live match
+1071 OK B panel visible
+1078 OK Click team
+1084 OK Capture 08-mixed-team
+1085 OK Ready for mixed-live
+1086 OK Both clients reached mixed-live
+1091 OK OP stops mixed round
+1092 OK Draw, real player restore and both bot entities removed
+1093 OK Ready for mixed-settled
+1094 OK Both clients reached mixed-settled
+1099 OK OP restores pre-bot rules
+1100 OK Only two human seats after disabling bots
+1101 OK Ready for mixed-finished
+1102 OK Both clients reached mixed-finished
+1126 OK OP flips pursuit, only runners get both tracking channels
+1127 OK Counter-hunt rules synchronized
+1128 OK B panel visible
+1129 OK Ready for counter-lobby
+1130 OK Both clients reached counter-lobby
+1137 OK Click ready
+1138 OK Both ready for counter-hunt
+1139 OK Ready for counter-ready
+1140 OK Both clients reached counter-ready
+1147 OK Click start
+1148 OK Only hunter released, no coordinates or proximity leak
+1241 OK Both released for reverse tracking
+1244 OK Place temporary glass above spawn
+1250 OK Position runner
+1256 OK Position hunter twenty blocks east
+1257 OK Ready for counter-position
+1258 OK Both clients reached counter-position
+1340 OK Next delayed X/Z matches east grid, east proximity alert and compass
+1341 OK Ready for counter-ping
+1342 OK Both clients reached counter-ping
+1348 OK Capture 09-counter
+1349 OK Ready for counter-shot
+1352 OK Both clients reached counter-shot
+1354 OK Move hunter 101 m east
+1355 OK Standing on the alert-baseline mark
+1356 OK Ready for alert-baseline-position
+1357 OK Both clients reached alert-baseline-position
+1358 OK Discard pre-teleport snapshots
+1361 alert-baseline (0.5, 304.0, 0.5) tier=0 bearing=-1
+1361 OK Fresh runner proximity snapshot at 101 m
+1362 OK Ready for alert-baseline-checked
+1363 OK Both clients reached alert-baseline-checked
+1365 OK Move hunter 100 m east
+1366 OK Standing on the alert-in mark
+1367 OK Ready for alert-in-position
+1368 OK Both clients reached alert-in-position
+1369 OK Discard pre-teleport snapshots
+1380 alert-in (0.5, 304.0, 0.5) tier=1 bearing=2
+1380 OK Fresh runner proximity snapshot at 100 m
+1386 OK Capture 10-alert-in
+1387 OK Ready for alert-in-checked
+1388 OK Both clients reached alert-in-checked
+1390 OK Move hunter 101 m east
+1391 OK Standing on the alert-out mark
+1392 OK Ready for alert-out-position
+1393 OK Both clients reached alert-out-position
+1394 OK Discard pre-teleport snapshots
+1401 alert-out (0.5, 304.0, 0.5) tier=0 bearing=-1
+1401 OK Fresh runner proximity snapshot at 101 m
+1407 OK Capture 11-alert-out
+1408 OK Ready for alert-out-checked
+1409 OK Both clients reached alert-out-checked
+1413 OK Player-attributed knockout of last hunter
+1414 OK Runner victory and inventory restoration
+1415 OK Ready for counter-end
+1416 OK Both clients reached counter-end
+1419 OK Remove counter-hunt lane
+1425 OK OP restores previous settings
+1426 OK Counter-hunt disabled again
+1427 OK Ready for counter-finished
+1428 OK Both clients reached counter-finished

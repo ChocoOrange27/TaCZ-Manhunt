@@ -81,7 +81,7 @@ public enum Setting {
 
     REVERSE_TRACK("runnerTracking", Group.INTEL, Unit.REVERSE, 0, 0, 3, 1),
     ALERT("hunterAlert", Group.INTEL, Unit.ALERT, 0, 0, 2, 1),
-    ALERT_RADIUS("hunterAlertRadius", Group.INTEL, Unit.BLOCKS, 48, 8, 128, 4);
+    ALERT_RADIUS("hunterAlertRadius", Group.INTEL, Unit.BLOCKS, 100, 8, 128, 4);
 
     public enum Group { MATCH, RESPAWN, COMBAT, TRACKING, INTEL, ECONOMY, SUPPLY, BOTS }
     public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT, SKILL, REVERSE, ALERT }

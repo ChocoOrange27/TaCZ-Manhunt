@@ -231,6 +231,6 @@ runnerTracking = 0
 # Range: 0 ~ 2
 hunterAlert = 0
 # 提醒半径 · 按三维直线距离判断，半径等分为近、中、远三段。与定位和指南针独立。
-# Default: 48
+# Default: 100
 # Range: 8 ~ 128
-hunterAlertRadius = 48
+hunterAlertRadius = 100

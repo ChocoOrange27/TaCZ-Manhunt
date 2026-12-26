@@ -405,14 +405,16 @@ public final class RemoteCheck {
             values.set(Setting.HUNTER_LIVES.ordinal(), 1);
             values.set(Setting.valueOf("REVERSE_TRACK").ordinal(), 3);
             values.set(Setting.valueOf("ALERT").ordinal(), 2);
-            values.set(Setting.valueOf("ALERT_RADIUS").ordinal(), 64);
+            values.set(Setting.valueOf("ALERT_RADIUS").ordinal(), 100);
             values.set(Setting.SIGNALS.ordinal(), 0);
             values.set(Setting.COMPASS.ordinal(), 0);
             Wire.saveSettings(view.revision(), values);
         });
         until("Counter-hunt rules synchronized", () -> {
             check(!runner || !"error".equals(view.saveStatus()), "Counter-hunt rejected: " + view.message());
-            return Setting.valueOf("COUNTER").get(view.settings()) == 1;
+            return Setting.valueOf("COUNTER").get(view.settings()) == 1
+                    && Setting.valueOf("ALERT").get(view.settings()) == 2
+                    && Setting.valueOf("ALERT_RADIUS").get(view.settings()) == 100;
         });
         open();
         barrier("counter-lobby");
@@ -425,7 +427,7 @@ public final class RemoteCheck {
                 && mc.player.isSpectator() == runner && view.target().isEmpty() && intel("alertTier") == 0);
         until("Both released for reverse tracking", () -> view.phase().equals("live") && !mc.player.isSpectator());
         if (runner) {
-            after(3, "Place temporary glass above spawn", () -> command(range() + "glass replace air"));
+            after(3, "Place temporary glass above spawn", () -> command(range(103) + "glass replace air"));
             after(6, "Position runner", () -> command("tp CheckRunner " + x + " 304 " + z + " 0 0"));
             after(6, "Position hunter twenty blocks east", () ->
                     command("tp CheckHunter " + (x + 20) + " 304 " + z + " 90 0"));
@@ -445,7 +447,14 @@ public final class RemoteCheck {
                 && view.x() == 0 && view.z() == 0 && intel("alertTier") == 0
                 && !mc.player.getOffhandItem().is(Items.COMPASS), "Reverse tracking leaked"));
         shot("09-counter");
+        if (!runner) after(1, "Record lane origin from the 20 m mark", () -> {
+            x = mc.player.getBlockX() - 20;
+            z = mc.player.getBlockZ();
+        });
         barrier("counter-shot");
+        alertBoundary(101, "alert-baseline", null);
+        alertBoundary(100, "alert-in", "10-alert-in");
+        alertBoundary(101, "alert-out", "11-alert-out");
         if (runner) after(4, "Player-attributed knockout of last hunter", () ->
                 command("damage CheckHunter 500 minecraft:player_attack by @s"));
         until("Runner victory and inventory restoration", () -> view.phase().equals("end")
@@ -453,11 +462,33 @@ public final class RemoteCheck {
                 && !mc.player.isSpectator() && !mc.player.getOffhandItem().is(Items.COMPASS));
         barrier("counter-end");
         if (runner) {
-            after(3, "Remove counter-hunt lane", () -> command(range() + "air replace glass"));
+            after(3, "Remove counter-hunt lane", () -> command(range(103) + "air replace glass"));
             after(6, "OP restores previous settings", () -> Wire.saveSettings(view.revision(), regularRules));
         }
         until("Counter-hunt disabled again", () -> Setting.valueOf("COUNTER").get(view.settings()) == 0);
         barrier("counter-finished");
+    }
+
+    private int positionedAt;
+
+    private void alertBoundary(int meters, String stage, String screenshot) {
+        if (runner) after(2, "Move hunter " + meters + " m east", () ->
+                command("tp CheckHunter " + (x + meters) + " 304 " + z + " 90 0"));
+        // Each client checks its own coordinates. At 100 m the other player may be outside render distance.
+        until("Standing on the " + stage + " mark", () -> mc.player.onGround()
+                && mc.player.distanceToSqr(x + (runner ? 0 : meters) + .5, 304, z + .5) < 1e-6);
+        barrier(stage + "-position");
+        after(1, "Discard pre-teleport snapshots", () -> positionedAt = view.elapsed());
+        until("Fresh " + role + " proximity snapshot at " + meters + " m", () -> {
+            if (view.elapsed() <= positionedAt) return false;
+            boolean alerted = runner && meters == 100;
+            int tier = intel("alertTier"), bearing = intel("alertBearing");
+            log(stage + " " + mc.player.position() + " tier=" + tier + " bearing=" + bearing);
+            check(tier == (alerted ? 1 : 0) && bearing == (alerted ? 2 : -1), "Unexpected proximity alert");
+            return true;
+        });
+        if (screenshot != null) shot(screenshot);
+        barrier(stage + "-checked");
     }
 
     // Bots mode has one real client. Observe the tracked entity, never the server's AI internals.
@@ -699,8 +730,9 @@ public final class RemoteCheck {
         check(result == ShootResult.SUCCESS, "TaCZ shoot: " + result);
     }
 
-    private String range() {
-        return "fill " + (x - 2) + " 303 " + (z - 2) + " " + (x + 50) + " 303 " + (z + 6) + " ";
+    private String range() { return range(50); }
+    private String range(int east) {
+        return "fill " + (x - 2) + " 303 " + (z - 2) + " " + (x + east) + " 303 " + (z + 6) + " ";
     }
     private boolean hunter(boolean online) {
         return view.members().stream().anyMatch(m -> m.name().equals("CheckHunter") && m.online() == online);

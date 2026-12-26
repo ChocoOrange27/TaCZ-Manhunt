@@ -104,6 +104,21 @@ final class SoloTactics extends PanelScenario {
         });
     }
 
+    private void quickAlert(int expected) {
+        click("settings.alert.quick");
+        ui("100 m shortcut sets mode " + expected, () -> {
+            check(input("rule." + ALERT_RADIUS.key).getValue().equals("100"), "Wrong shortcut radius");
+            // The cycle button's accessible label is the rule name. Its tooltip names the next mode.
+            var cycle = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(b -> b.getMessage().getString().equals(label("rule." + ALERT.key))).findFirst().orElseThrow();
+            StringBuilder next = new StringBuilder();
+            for (var line : cycle.getTooltip().toCharSequence(mc))
+                line.accept((i, style, code) -> { next.appendCodePoint(code); return true; });
+            check(next.toString().equals(I18n.get("taczmanhunt.ui.settings.next",
+                    label("settings.alert." + (expected + 1)))), "Unexpected next alert mode " + next);
+        });
+    }
+
     private void configure() {
         click("settings.unlimited");
         expect(DURATION, 0);
@@ -119,8 +134,14 @@ final class SoloTactics extends PanelScenario {
         click("settings.group.intel");
         change(REVERSE_TRACK); // Counter-hunt enables delayed tracking by default.
         change(REVERSE_TRACK);
-        change(ALERT);
-        change(ALERT);
+        edit(ALERT_RADIUS, 48); // Old radius, alerts still disabled.
+        expect(ALERT_RADIUS, 48);
+        quickAlert(1);
+        ui("Capture quick proximity alert", () -> capture("02-quick"));
+        quickAlert(0);
+        quickAlert(1);
+        change(ALERT); // Proximity -> bearing for the existing 48 m tracking drill.
+        edit(ALERT_RADIUS, 48);
         ui("Capture reverse tracking and alert settings", () -> capture("02-intel"));
         click("settings.group.economy");
         edit(START, 350);
@@ -153,7 +174,8 @@ final class SoloTactics extends PanelScenario {
             JsonObject row = plans().getAsJsonObject(NAME);
             saved = List.of(Setting.values()).stream().map(s -> row.get(s.key).getAsInt()).toList();
             check(row.size() == saved.size() && COUNTER.get(saved) == 1 && DURATION.get(saved) == 1200
-                    && HUNTER_LIVES.get(saved) == 1 && LEAD.get(saved) == 14 && ALERT.get(saved) == 2
+                    && HUNTER_LIVES.get(saved) == 1 && LEAD.get(saved) == 14
+                    && ALERT.get(saved) == 2 && ALERT_RADIUS.get(saved) == 48
                     && REVERSE_TRACK.get(saved) == 3 && LOADOUT.get(saved) == 1 && PISTOL_TIME.get(saved) == 12
                     && BOTS.get(saved) == 1 && BOT_SHOP.get(saved) == 1 && START.get(saved) == 350
                     && BOT_MINING.get(saved) == 0 && BOT_DIG.get(saved) == 0 && BOT_BRIDGE.get(saved) == 0

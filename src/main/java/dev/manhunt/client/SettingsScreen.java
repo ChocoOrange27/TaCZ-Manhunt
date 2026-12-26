@@ -37,7 +37,7 @@ final class SettingsScreen extends Screen {
     private int x, y, w, h, page, pages;
     private int changed, pending, feedbackColor;
     private String problem = "", feedback = "";
-    private Control discard, save;
+    private Control discard, save, quickAlert;
     private Control durationMode, dragonToggle, dragonReset;
     private int timedSeconds = Setting.DURATION.def, timedDragon = Setting.DRAGON.def;
     private List<String> plans = List.of();
@@ -141,6 +141,11 @@ final class SettingsScreen extends Screen {
         };
         if (save != null) save.active = editable() && changed > 0 && problem.isEmpty();
         if (discard != null) discard.active = editable() && changed > 0;
+        if (quickAlert != null) quickAlert.selected = quickAlertActive();
+    }
+
+    private boolean quickAlertActive() {
+        return Setting.ALERT.get(draft) == 1 && Setting.ALERT_RADIUS.get(draft) == 100;
     }
 
     private boolean invalid(Setting s) {
@@ -292,7 +297,7 @@ final class SettingsScreen extends Screen {
         x = (width - w) / 2;
         y = (height - h) / 2;
         rows.clear();
-        save = discard = null;
+        save = discard = quickAlert = null;
         durationMode = dragonToggle = dragonReset = null;
         button(w - 59, 4, 53, 17, tr("settings.back"), WHITE, false, this::onClose).active = pending == 0;
         if (mode == Mode.PLANS || mode == Mode.PREVIEW) planControls();
@@ -340,6 +345,15 @@ final class SettingsScreen extends Screen {
             if (editable()) {
                 int v = s.get(draft);
                 if (cycle(s)) {
+                    if (s == Setting.ALERT) {
+                        quickAlert = button(w - 210, top + 1, 71, 17, tr("settings.alert.quick"), TEAL, quickAlertActive(), () -> {
+                            if (!editable()) return;
+                            boolean disable = quickAlertActive();
+                            draft.set(Setting.ALERT_RADIUS.ordinal(), 100);
+                            change(Setting.ALERT, disable ? 0 : 1);
+                        });
+                        quickAlert.setTooltip(Tooltip.create(Component.literal(tr("settings.alert.quick.help"))));
+                    }
                     var cycle = button(w - 136, top + 1, 85, 17, name(s), GOLD, false,
                             () -> change(s, v == s.max ? s.min : v + 1));
                     cycle.displayText = value(s, v) + "   >";
@@ -707,6 +721,7 @@ final class SettingsScreen extends Screen {
             if (s == Setting.DRAGON && counter() && !editable()) suffix = tr("settings.counter.noDragon");
             int tx = w - (editable() ? 142 : 15) - font.width(suffix);
             text(g, suffix, tx, top + 6, editable() ? MUTED : TEAL);
+            if (s == Setting.ALERT && editable()) tx = w - 210;
             if (s == Setting.DURATION) {
                 if (editable()) tx = w - 212;
                 if (!flagged(s) && (!unlimited() || editable())) {

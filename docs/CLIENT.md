@@ -13,9 +13,9 @@
 | Minecraft Java 版 | 1.21.1 | 自备游戏与账户 |
 | NeoForge | 21.1.268 | 由启动器安装 |
 | [官方 TaCZ](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) | 1.2.0-hotfix2，NeoForge 1.21.1 | 包内原版 JAR |
-| TaCZ Manhunt | 0.5.0 | 包内独立附属 JAR |
+| TaCZ Manhunt | 0.5.1 | 包内独立附属 JAR |
 
-**升级提示**　0.5.0 使用网络协议 7，所有客户端与独立服都要升级。若 Minecraft、NeoForge 和 TaCZ 已与上表一致，关闭游戏后在 `mods/` 中用 `taczmanhunt-0.5.0.jar` 替换旧附属模组即可。
+**升级提示**　0.5.1 使用网络协议 7，所有客户端与独立服都要升级。若 Minecraft、NeoForge 和 TaCZ 已与上表一致，关闭游戏后在 `mods/` 中用 `taczmanhunt-0.5.1.jar` 替换旧附属模组即可。
 
 PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/blob/master/Minecraft/%E6%95%B4%E5%90%88%E5%8C%85%E5%AE%89%E8%A3%85.xaml)。部分构建会在安装前提示「PCL 不再提供 MC 下载功能」，这是 [PCL 导入代码](https://github.com/Meloong-Git/PCL/blob/main/Plain%20Craft%20Launcher%202/Modules/Minecraft/ModModpack.vb) 中的功能开关。若遇到这个提示，使用下方手动方式。
 
@@ -65,7 +65,7 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 2. 底部的 X、Z 是当时所在网格的中心。默认网格边长 16 格，位置延迟 6 秒，每 20 秒刷新。比如「11 秒前」代表这个位置已经过去 11 秒。「已到信号点」时搜索周围的被挖开的方块、洞口和高低差，注意下一次刷新后箭头的变化。
 3. 信号优先选同维度最近的敌方信号。跨维度只看维度名及该维度的网格坐标，不显示方向箭头。想追实时水平位置，可以另开「追踪指南针」。诱饵会改变下一次延迟信号。
 
-**猎人接近提醒**　在「反追踪」页单独开启。逃亡者会收到短音和 HUD 提示。分级提醒只显示近、中、远。方位模式还显示东南西北等世界方位及距离段。延迟信号里的左、右、前、后则以当前朝向为准。
+**猎人接近提醒**　按 B → 对局设置 → 反追踪 → 100 米提醒 → 保存设置。高亮时再点可关闭。无需开启定位。新房间默认范围 100 米，旧存档保留原半径。猎人与逃亡者在同维度且直线距离不超过设定值时，逃亡者左上角显示「100 米内有猎人」等文字，离开范围后在下一次每秒检查时消失。逃亡者会收到短音和 HUD 提示。分级提醒只显示近、中、远。方位模式还显示东南西北等世界方位及距离段。延迟信号里的左、右、前、后则以当前朝向为准。
 
 [手枪配装页](screens/31-glock-settings.png) · [三人同枪开局](screens/32-glock-lobby.png) · [枪械解锁倒计时](screens/34-glock-lock.png) · [M1911 补弹](screens/38-m1911-ammo.png)
 
@@ -108,9 +108,9 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 
 ```powershell
 $pack = @{
-    Mod = 'build/libs/taczmanhunt-0.5.0.jar'
+    Mod = 'build/libs/taczmanhunt-0.5.1.jar'
     Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-    Output = 'dist/0.5.0/TaCZ Manhunt-0.5.0.mrpack'
+    Output = 'dist/0.5.1/TaCZ Manhunt-0.5.1.mrpack'
 }
 ./tools/Pack-Client.ps1 @pack
 ./tools/Pack-Client.ps1 @pack -VerifyOnly
