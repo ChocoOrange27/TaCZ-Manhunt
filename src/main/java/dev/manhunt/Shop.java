@@ -1,90 +1,133 @@
 package dev.manhunt;
 
+import com.tacz.guns.api.item.IAmmo;
+import com.tacz.guns.api.item.IAttachment;
+import com.tacz.guns.api.item.IGun;
+import dev.manhunt.Catalog.Entry;
+import dev.manhunt.Match.Seat;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
-import static dev.manhunt.Match.Seat;
-
-/** Immutable catalog. Only the key travels from the client. No creative-mode insertion fallback. */
+/** Only an intent and a key come from the client. Inventory checks and prices are server-owned. */
 final class Shop {
-    record Product(String key, String category, String zh, String en, int count, int cost,
-                   Function<ServerPlayer, ItemStack> make, Predicate<ItemStack> accepts) {
-        boolean available(Match game, Seat seat) {
-            if (category.equals("gun")) return !game.primaryLocked();
-            return !key.equals("45acp") || Arsenal.starter(seat.kit, game.rules).equals("m1911");
+    private static final Map<String, Predicate<ItemStack>> BUYBACK = Map.of(
+            "logs", s -> s.is(ItemTags.LOGS), "coal", s -> s.is(Items.COAL),
+            "iron", s -> s.is(Items.IRON_INGOT), "gold", s -> s.is(Items.GOLD_INGOT),
+            "diamond", s -> s.is(Items.DIAMOND), "emerald", s -> s.is(Items.EMERALD));
+    private static final Map<String, ItemStack> GEAR = Map.ofEntries(
+            Map.entry("flash", flask("flash", Items.SPLASH_POTION, MobEffects.BLINDNESS, 60, 0, 0xffeb93)),
+            Map.entry("smoke", flask("smoke", Items.LINGERING_POTION, MobEffects.BLINDNESS, 60, 0, 0x485468)),
+            Map.entry("slow", flask("slow", Items.SPLASH_POTION, MobEffects.MOVEMENT_SLOWDOWN, 100, 1, 0x6ba1ee)),
+            Map.entry("heal", flask("heal", Items.SPLASH_POTION, MobEffects.HEAL, 1, 1, 0xff5353)),
+            Map.entry("speed", flask("speed", Items.SPLASH_POTION, MobEffects.MOVEMENT_SPEED, 300, 0, 0x59dbc1)),
+            Map.entry("web", new ItemStack(Items.COBWEB)),
+            Map.entry("pearl", new ItemStack(Items.ENDER_PEARL)),
+            Map.entry("bread", new ItemStack(Items.BREAD)),
+            Map.entry("steak", new ItemStack(Items.COOKED_BEEF)),
+            Map.entry("medical", new ItemStack(Items.GOLDEN_APPLE)),
+            Map.entry("water", new ItemStack(Items.WATER_BUCKET)),
+            Map.entry("blocks", new ItemStack(Items.COBBLESTONE)),
+            Map.entry("torches", new ItemStack(Items.TORCH)),
+            Map.entry("shield", new ItemStack(Items.SHIELD)),
+            Map.entry("fireproof", PotionContents.createItemStack(Items.POTION, Potions.FIRE_RESISTANCE)),
+            Map.entry("vision", PotionContents.createItemStack(Items.POTION, Potions.NIGHT_VISION)),
+            Map.entry("boat", new ItemStack(Items.OAK_BOAT)),
+            Map.entry("ladder", new ItemStack(Items.LADDER)));
+
+    private static ItemStack flask(String key, Item type, Holder<MobEffect> effect, int ticks, int amplifier, int color) {
+        ItemStack bottle = new ItemStack(type);
+        bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(color),
+                List.of(new MobEffectInstance(effect, ticks, amplifier))));
+        bottle.set(DataComponents.ITEM_NAME, Component.translatable("taczmanhunt.item." + key));
+        return bottle;
+    }
+
+    private static ItemStack make(ServerPlayer p, Entry e) {
+        return switch (e.category()) {
+            case "gun" -> Arsenal.gun(p, e.key());
+            case "ammo" -> Arsenal.ammo(e.key(), e.count());
+            case "gear" -> e.group().equals("attachment") ? Arsenal.attachment(e.key())
+                    : GEAR.getOrDefault(e.key(), ItemStack.EMPTY).copyWithCount(e.count());
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    private static boolean accepts(String key, ItemStack stack) {
+        return !stack.isEmpty() && stack.getComponentsPatch().isEmpty() && BUYBACK.get(key).test(stack);
+    }
+
+    private static int stock(ServerPlayer player, String key) {
+        int count = 0;
+        for (ItemStack stack : player.getInventory().items)
+            if (accepts(key, stack)) count += stack.getCount();
+        return count;
+    }
+
+    // Count loose ammunition and unmounted attachments separately from what is inside a gun.
+    private static void count(Map<String, Integer> result, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        ResourceLocation id = switch (stack.getItem()) {
+            case IGun gun -> gun.getGunId(stack);
+            case IAmmo ammo -> ammo.getAmmoId(stack);
+            case IAttachment attachment -> attachment.getAttachmentId(stack);
+            default -> null;
+        };
+        if (id != null) {
+            if ("tacz".equals(id.getNamespace())) result.merge(id.getPath(), stack.getCount(), Integer::sum);
+            return;
         }
-        int price(Match game) {
-            return accepts != null ? cost : game.rules.prices(cost);
+        for (var pair : GEAR.entrySet()) {
+            if (ItemStack.isSameItemSameComponents(stack, pair.getValue())) {
+                result.merge(pair.getKey(), stack.getCount(), Integer::sum);
+                return;
+            }
         }
-        int stock(ServerPlayer p) {
-            return accepts == null ? 0 : p.getInventory().items.stream().filter(accepts).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static int price(Match game, Entry e) {
+        if (e.sell()) return e.cost();
+        if (e.key().equals("decoy")) return game.rules.get(Setting.DECOY);
+        return game.rules.prices(e.cost());
+    }
+
+    static List<View.Offer> offers(ServerPlayer p, Match game, Seat s, int decoyWait) {
+        List<View.Offer> result = new ArrayList<>(Catalog.entries().size());
+        Map<String, Integer> owned = new HashMap<>();
+        for (ItemStack stack : p.getInventory().items) count(owned, stack);
+        count(owned, p.getOffhandItem());
+        String starter = Arsenal.ammoFor(Arsenal.starter(s.kit, game.rules));
+        String current = Arsenal.heldGun(p.getMainHandItem());
+        String first = current.isEmpty() ? starter : Arsenal.ammoFor(current);
+        View.Offer heldAmmo = null, starterAmmo = null;
+        for (Entry e : Catalog.entries()) {
+            if (e.gun() && game.primaryLocked()) continue;
+            boolean decoy = e.key().equals("decoy");
+            int cost = price(game, e);
+            if (decoy && (!s.runner() || !game.rules.enabled(Setting.SIGNALS) || cost <= 0)) continue;
+            int quantity = e.sell() ? game.sellable(s, cost, stock(p, e.key())) : owned.getOrDefault(e.key(), 0);
+            int cooldown = decoy ? decoyWait : e.control() ? Math.max(0, s.controlReadyAt - game.now) : 0;
+            var offer = new View.Offer(e.key(), cost, quantity, cooldown);
+            if (e.category().equals("ammo") && e.key().equals(first)) heldAmmo = offer;
+            else if (e.category().equals("ammo") && e.key().equals(starter)) starterAmmo = offer;
+            else result.add(offer);
         }
-    }
-
-    private static final Map<String, Product> catalog = new LinkedHashMap<>();
-    static {
-        gun("m4a1", "M4A1 · 5.56", 115);
-        gun("hk_mp5a5", "MP5A5 · 9 mm", 95);
-        gun("ak47", "AK-47 · 7.62×39", 115);
-        gun("mk14", "Mk 14 · .308", 155);
-        gun("m870", "M870 · 12 GA", 90);
-        ammo("556x45", "5.56×45 · M4A1", 30, 15);
-        ammo("9mm", "9 mm · MP5A5 / G17", 30, 12);
-        ammo("762x39", "7.62×39 · AK-47", 30, 15);
-        ammo("308", ".308 · Mk 14", 20, 20);
-        ammo("12g", "12 GA · M870", 12, 14);
-        ammo("45acp", ".45 ACP · M1911", 14, 8);
-        gear("sight_t2", "T2 红点 · 除手枪与 M870", "T2 · except pistols / M870", 1, 32, p -> Arsenal.attachment("sight_t2"));
-        gear("grip_vertical_military", "握把 · M4 / MP5 / Mk14", "Grip · M4 / MP5 / Mk14", 1, 28, p -> Arsenal.attachment("grip_vertical_military"));
-        gear("medical", "金苹果", "Golden apple", 1, 36, p -> new ItemStack(Items.GOLDEN_APPLE));
-        gear("bread", "面包", "Bread", 4, 8, p -> new ItemStack(Items.BREAD, 4));
-        gear("steak", "牛排", "Steak", 4, 13, p -> new ItemStack(Items.COOKED_BEEF, 4));
-        gear("water", "水桶", "Water bucket", 1, 24, p -> new ItemStack(Items.WATER_BUCKET));
-        gear("pearl", "末影珍珠", "Ender pearl", 1, 45, p -> new ItemStack(Items.ENDER_PEARL));
-        gear("blocks", "圆石", "Cobblestone", 32, 10, p -> new ItemStack(Items.COBBLESTONE, 32));
-        gear("torches", "火把", "Torches", 16, 6, p -> new ItemStack(Items.TORCH, 16));
-        gear("shield", "盾牌", "Shield", 1, 30, p -> new ItemStack(Items.SHIELD));
-        sell("logs", "原木", "Logs", 2, s -> s.is(ItemTags.LOGS));
-        sell("coal", "煤炭", "Coal", 3, s -> s.is(Items.COAL));
-        sell("iron", "铁锭", "Iron ingot", 10, s -> s.is(Items.IRON_INGOT));
-        sell("gold", "金锭", "Gold ingot", 15, s -> s.is(Items.GOLD_INGOT));
-        sell("diamond", "钻石", "Diamond", 48, s -> s.is(Items.DIAMOND));
-        sell("emerald", "绿宝石", "Emerald", 16, s -> s.is(Items.EMERALD));
-    }
-
-    private static void gun(String key, String name, int price) {
-        catalog.put(key, new Product(key, "gun", name, name, 1, price, p -> Arsenal.gun(p, key), null));
-    }
-
-    private static void ammo(String key, String name, int count, int price) {
-        catalog.put(key, new Product(key, "ammo", name, name, count, price, p -> Arsenal.ammo(key, count), null));
-    }
-
-    private static void gear(String key, String zh, String en, int count, int price, Function<ServerPlayer, ItemStack> make) {
-        catalog.put(key, new Product(key, "gear", zh, en, count, price, make, null));
-    }
-
-    private static void sell(String key, String zh, String en, int price, Predicate<ItemStack> accepts) {
-        catalog.put(key, new Product(key, "sell", zh, en, 1, price, null,
-                s -> !s.isEmpty() && s.getComponentsPatch().isEmpty() && accepts.test(s)));
-    }
-
-    static List<View.Offer> offers(ServerPlayer p, Match game, Seat s) {
-        List<View.Offer> result = new ArrayList<>();
-        if (s.runner() && game.rules.enabled(Setting.SIGNALS) && game.rules.get(Setting.DECOY) > 0)
-            result.add(new View.Offer("decoy", "gear", "信号诱饵", "Signal decoy", 1, game.rules.get(Setting.DECOY), 0));
-        for (Product t : catalog.values()) {
-            if (!t.available(game, s)) continue;
-            int price = t.price(game);
-            result.add(new View.Offer(t.key, t.category, t.zh, t.en, t.count, price,
-                    game.sellable(s, price, t.stock(p))));
-        }
+        if (starterAmmo != null) result.addFirst(starterAmmo);
+        if (heldAmmo != null) result.addFirst(heldAmmo);
         return result;
     }
 
@@ -115,27 +158,29 @@ final class Shop {
     }
 
     static String trade(Match game, Seat seat, ServerPlayer p, boolean sell, String key) {
-        Product t = catalog.get(key);
-        if (!game.playing(seat) || t == null || sell != (t.accepts != null) || p.containerMenu != p.inventoryMenu)
+        Entry t = Catalog.get(key);
+        if (!game.playing(seat) || t == null || sell != t.sell() || key.equals("decoy") || p.containerMenu != p.inventoryMenu)
             return say(p, "现在无法交易", "Trade unavailable");
-        if (!t.available(game, seat))
-            return t.category.equals("gun") ? say(p, "手枪阶段暂不能购买主武器", "Primary weapons unlock after the pistol phase")
-                    : say(p, "本局未供应该弹药", "Ammo unavailable this round");
-        int price = t.price(game);
+        if (t.gun() && game.primaryLocked())
+            return say(p, "公平手枪阶段禁止另购枪械", "Gun purchases locked during the pistol phase");
+        int price = price(game, t);
         if (!sell) {
+            if (t.control() && seat.controlReadyAt > game.now)
+                return say(p, "控场瓶购买冷却 ", "Control flasks ready in ") + (seat.controlReadyAt - game.now) + "s";
             if (seat.cp < price) return say(p, "CP 不足", "Insufficient CP");
-            ItemStack item = t.make.apply(p);
+            ItemStack item = make(p, t);
             if (item.isEmpty()) return say(p, "枪包缺少此物品", "Missing gun pack entry");
             if (!insert(p, item)) return say(p, "背包已满", "Inventory full");
             seat.cp -= price;
-            return say(p, t.zh, t.en) + "  −" + price + " CP";
+            if (t.control()) seat.controlReadyAt = game.now + Catalog.CONTROL_SECONDS;
+            return say(p, t.zh(), t.en()) + "  −" + price + " CP";
         }
 
-        int amount = game.sellable(seat, price, t.stock(p));
+        int amount = game.sellable(seat, price, stock(p, key));
         if (amount < 1) return say(p, "无可售物资或已达上限", "No stock or limit reached");
         int left = amount;
         for (ItemStack slot : p.getInventory().items) {
-            if (!t.accepts.test(slot)) continue;
+            if (!accepts(key, slot)) continue;
             int take = Math.min(left, slot.getCount());
             slot.shrink(take);
             left -= take;
@@ -165,8 +210,7 @@ final class Shop {
         if (lost && s.replacementUsed)
             return say(p, "本局已补发过枪械", "Replacement already issued this round");
         String starter = Arsenal.starter(s.kit, game.rules);
-        Product product = catalog.get(gun);
-        if (!lost && !gun.equals(starter) && (product == null || !product.category.equals("gun")))
+        if (!lost && !gun.equals(starter) && ArmsMarket.gun(gun) == null)
             return say(p, "仅支持开局或补给站枪械", "Starter or shop weapons only");
         String id = Arsenal.ammoFor(gun);
         if (!lost && (id.isEmpty() || Arsenal.hasAmmo(p, id)))

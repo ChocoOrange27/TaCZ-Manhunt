@@ -4,6 +4,26 @@
 
 测试不读取启动器账号，不需要登录信息，不开放局域网，不变更独立服 EULA。单人内置服务器覆盖不了独立服的类加载、跨机器握手、正版认证、实际网络时延和两名真人的操作感。
 
+## 0.3.0 战术商店与敌怪悬赏
+
+Windows x64，Java 21，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。发布 JAR 的 SHA-256 为 `8247B563E24F6FD105C9D94798CF70A0F3FB8A9CA7239113F1B575416C3A2CD2`。下方的 0.2.x 记录保留作历史对照。
+
+| 检查 | 结果与范围 |
+| --- | --- |
+| [规则](logic/dev/manhunt/MatchTest.java) | Java 21，18 组 942 项断言。含价格、口径、配件索引、怪物档位、取整、关闭收入、钱包和分钟上限。 |
+| [中文商店](results/market-0.3.0.txt) 与[英文商店](results/market-en-0.3.0.txt) | 从成品 .mrpack 提取两个模组，分别以 1280×720 和 960×720、界面缩放 3 启动。每次两局、156 步。验证手枪阶段拒绝全部 20 种枪、解锁后成交、主手弹药优先、展示数量与扣款、控制瓶冷却及重开。 |
+| [常规对局](results/match-0.3.0.txt) | 78 步。背包与经济、射击、应急弹药、复活保护、重复击杀冷却、战报、重开与恢复。 |
+| [独立服启动](results/server-0.3.0.txt) | 成品 ZIP 解到空目录，运行 Start.bat。识别 NeoForge、TaCZ、附属模组。到 EULA 提示退出，保留 `eula=false`，没有创建世界。 |
+| 安装包 | 83 个服务端文件，54 项设置，中英文各 323 个翻译键。验证 JAR 与两端成品内的副本一致，服务端含 ARSENAL.md。 |
+
+**怎样测交易**　[Market.java](match/Market.java) 通过客户端按键和界面选择 M1911 开局，先买 .45 ACP 再买 AK-47。脚本另外用服务器指令逐项下单并比对 CP、实收物品和枪内装填数。52 个普通订单和 3 个带共享冷却的订单覆盖 55 项商品。配件逐一调用 TaCZ 的 `IGun.allowAttachment`，120 种组合有 60 种能直接安装。测试没有逐个操作 Z 键改装界面。第一轮脚本曾在世界加载时抢先点击，修复后以实际面板出现为准。
+
+**怎样测投掷**　把买到的瓶子交给原版投掷物实体，在受控距离命中模拟玩家或旁边地面。核对闪光、迟缓 II、迅捷、瞬间治疗 II 和滞留失明。直接治疗使血量从 50 变为 58。障眼云延迟 10 tick 生效。测试结束时移除测试药云，正式游戏沿用原版世界的自然消散机制。
+
+**怎样测收益**　按顺序击杀僵尸、骷髅、苦力怕、两只烈焰人和僵尸，入账分别为 5、7、9、12、7、0 CP。另一个玩家击杀最小史莱姆与岩浆怪，均无收入，随后卫道士和唤魔者合计 40 CP。新一局重新计数。监守者、凋灵等未逐一生成实杀，分档另由纯规则测试核对。
+
+**边界**　真人追逃节奏、各枪型网络延迟与交火时间、PCL 实际导入、Linux/NAS、独立服进世界和跨机器握手仍待验证。实测时 TaCZ 部分拔枪或收枪音效资源有警告，未试听。原版配方通知可能短暂遮挡右上角 CP，按 B 或 Esc 仍能关闭商店。
+
 ## 0.2.1 无限时屠龙
 
 Windows x64，JDK 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。附属 JAR 的 SHA-256 为 `C5527715642A2635485A60D91CC801C7428183D573BD3CAC77F44ED542762B23`。
@@ -43,7 +63,7 @@ Windows x64，JDK 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.
 ### 无需游戏的规则测试
 
 ```sh
-javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java verification/logic/dev/manhunt/MatchTest.java
+javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java src/main/java/dev/manhunt/ArmsMarket.java src/main/java/dev/manhunt/Catalog.java src/main/java/dev/manhunt/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
 java -cp build/logic dev.manhunt.MatchTest
 ```
 
@@ -60,7 +80,11 @@ $run = @{
     JavaHome = 'C:\Java\jdk-21'
 }
 $ta = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-$addon = 'build/libs/taczmanhunt-0.2.1.jar'
+$addon = 'build/libs/taczmanhunt-0.3.0.jar'
+
+# 商店、手枪限购、枪包检查、药瓶投掷与敌怪收益
+./verification/Run-Client.ps1 @run -Mode Market -Mods @($ta, $addon) -Width 1280 -Height 720 -Scale 3 -TimeoutSeconds 650
+./verification/Run-Client.ps1 @run -Mode Market -Mods @($ta, $addon) -Language en_us -Width 960 -Height 720 -Scale 3 -TimeoutSeconds 650
 
 # 无限时设置、末地击杀归属、结算与猎人胜利
 ./verification/Run-Client.ps1 @run -Mode Dragon -Mods @($ta, $addon) -Width 960 -Height 720 -Scale 3 -TimeoutSeconds 650
@@ -126,4 +150,5 @@ AK-47 在 3 格处的躯干命中事件为 9 HP，爆头为 13.5 HP，弹量从 
 3. 确认先行期猎人不能购买或伤害逃亡者，放行后信号按延时与粗略区块位置更新。两方轮换射击、换弹、脱战回血，观察实际网络下的命中反馈和受击后撤退时间。
 4. 交易时测试满背包、连点购买、没有库存、改名原料、换容器和欠款。猎人死亡后等待复活，重复击杀同一人，核对首次奖励和重复奖励冷却。
 5. 在追逐和复活等待中分别退出重连。让另一名玩家中途加入，确认观战限制。再测击杀最后一名逃亡者、限时存活、末影龙及管理员中止。每次核对原背包、末影箱、位置、经验和生命上限。
-6. 使用测试世界验证正常关服与重启后的恢复。核对地图里放下的物品和改动是否保留。玩家数据恢复不能清理地图或容器，下一局需要干净地形时应按部署说明另开世界。
+6. 在 100 HP 默认规则下实测近处霰弹、林间冲锋枪和远距离栓动步枪。对照 [枪械手册](../docs/ARSENAL.md)，让队友同时站在不同距离，确认投掷物的敌我效果。核对两人同一分钟内各自的打怪额度，切换手中武器并观察对应的弹种排序。
+7. 使用测试世界验证正常关服与重启后的恢复。核对地图里放下的物品和改动是否保留。玩家数据恢复不能清理地图或容器，下一局需要干净地形时应按部署说明另开世界。

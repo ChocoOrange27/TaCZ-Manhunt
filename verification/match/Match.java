@@ -89,6 +89,7 @@ final class Match extends PanelScenario {
         ui("B opens supplies", this::open);
         screenshot("03-ammo");
         click("gear");
+        click("shop.group.survival");
         screenshot("04-gear");
         ui("Buy bread", () -> clickOffer("面包", "Bread"));
         after(6, "Delivery and cost", () -> {

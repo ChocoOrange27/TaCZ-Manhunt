@@ -1,0 +1,80 @@
+116 OK Non-OP joins hunter side
+124 OK Select support
+132 OK Hunter ready
+141 OK B opens lobby
+150 OK Click runner
+159 OK Click kit.assault
+168 OK Click ready
+178 OK Capture 01-lobby
+182 OK Prepared lobby
+190 OK Non-OP cannot start
+199 OK Click start
+200 OK Head start
+204 OK Starter kit and hunter lock
+225 OK HUD deployed
+226 OK Hunter cannot buy before release
+235 OK B opens supplies
+247 OK Capture 03-ammo
+256 OK Click gear
+265 OK Click shop.group.survival
+275 OK Capture 04-gear
+284 OK Buy bread
+290 OK Delivery and cost
+299 OK Click sell
+310 OK Capture 05-sell
+319 OK Sell iron
+325 OK Stock and payout
+333 OK Empty sale cannot pay twice
+341 OK TaCZ attachment available
+350 OK Close supplies
+356 OK Only plain iron may be sold, within the 120 CP limit
+362 OK Three original plus nine more sold, excess retained
+368 OK No sale above the minute cap
+374 OK Purchased TaCZ rifle
+380 OK Insufficient CP cannot purchase
+421 OK Hunter released
+422 OK Separate players after stationary start
+432 OK HUD in active pursuit
+441 OK Open field supplies during pursuit
+451 OK Capture 05c-shop
+460 OK Return to field
+465 OK Set up full inventory with only one mergeable slot
+471 OK Insufficient space changes neither CP nor items
+475 OK Loaded weapon and real TaCZ draw
+515 OK TaCZ AK-47 shot at 3 m
+AK-47 hit: 9.0 HP, loaded 30 -> 29
+523 OK Shot consumes a round and hurts without killing
+531 OK Aim at head
+TaCZ headshot=true impact=13.5 HP, health change=12.833336
+536 OK Headshot multiplier
+556 OK Same profile reconnects during grace
+566 OK No duplicated kit or lost role
+574 OK No emergency ammo while loaded
+582 OK Emergency ammo and cooldown
+590 OK No repeated supply
+598 OK Hostile mob pays CP
+608 OK Reload emergency ammo through TaCZ
+653 OK All emergency rounds loaded
+654 OK First delayed signal
+679 OK Runner downs hunter
+684 OK Hunter waiting, PvP credit
+741 OK Hunter respawns
+742 OK Protection prevents spawn kill
+781 OK Spawn protection ends
+791 OK Repeat kill during bounty cooldown
+795 OK No repeat payout apart from scheduled income
+901 OK Hunter returns again
+911 OK Prepare final hit on wounded runner
+951 OK Hunter downs runner with a TaCZ bullet
+952 OK Hunter victory
+956 OK Lobby inventory, ender chest, XP and max health restored
+965 OK Open results if needed
+975 OK Capture 06-results
+985 OK Hunter readies again
+994 OK Click kit.scout
+1003 OK Click ready
+1012 OK Click start
+1013 OK Second round
+1017 OK Clean counters and balances
+1018 OK Administrative stop
+1022 OK Administrative stop restores lobby state

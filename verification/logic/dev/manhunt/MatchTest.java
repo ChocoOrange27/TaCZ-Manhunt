@@ -13,7 +13,7 @@ import static dev.manhunt.Setting.*;
 
 /**
  * Standalone Java 21 regression tests. Run from the project root:
- * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java verification/logic/dev/manhunt/MatchTest.java
+ * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java src/main/java/dev/manhunt/ArmsMarket.java src/main/java/dev/manhunt/Catalog.java src/main/java/dev/manhunt/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
  * java -cp build/logic dev.manhunt.MatchTest
  */
 public final class MatchTest {
@@ -22,7 +22,8 @@ public final class MatchTest {
 
     public static void main(String[] args) {
         List<Runnable> scenarios = List.of(MatchTest::configuration, MatchTest::presets,
-                MatchTest::options, MatchTest::lobby, MatchTest::teamBalance, MatchTest::economy, MatchTest::fixedLoadout,
+                MatchTest::options, MatchTest::lobby, MatchTest::teamBalance, MatchTest::economy,
+                MatchTest::market, MatchTest::bounties, MatchTest::fixedLoadout,
                 MatchTest::respawnAndRewards, MatchTest::limitedLives, MatchTest::unlimitedLives,
                 MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn,
                 MatchTest::unlimitedChase, MatchTest::dragonCredit, MatchTest::rematch);
@@ -185,7 +186,7 @@ public final class MatchTest {
         start(game, DEFAULT);
         check(!game.canStart() && !game.join(r.id, r.name, "hunter") && r.runner(), "active roster locked");
         check(game.playing(r) && !game.playing(h) && !game.playing(null), "head start eligibility");
-        check(game.mob(h) == 0 && game.sellable(h, 2, 5) == 0, "waiting hunters cannot earn CP");
+        check(game.mob(h, MobRewards.Tier.COMMON) == 0 && game.sellable(h, 2, 5) == 0, "waiting hunters cannot earn CP");
         advance(game, 29);
         check(game.clockSeconds() == 1 && !game.live(), "last second of head start");
         game.advance();
@@ -231,21 +232,21 @@ public final class MatchTest {
         // Shop records the amount actually paid, not the number of items sold.
         r.sales = game.credit(r, 115);
         check(game.sellable(r, 2, 10) == 2 && game.sellable(r, 10, 1) == 0, "no partial item payment");
-        for (int i = 0; i < 8; i++) check(game.mob(r) == 5, "monster bounty " + i);
-        check(game.mob(r) == 0 && r.mobs == 9 && r.bounties == 40, "mob cap preserves statistics");
+        for (int i = 0; i < 8; i++) check(game.mob(r, MobRewards.Tier.COMMON) == 5, "monster bounty " + i);
+        check(game.mob(r, MobRewards.Tier.COMMON) == 0 && r.mobs == 9 && r.bounties == 40, "mob cap preserves statistics");
         advance(game, 29);
-        check(r.cp == 235 && game.mob(r) == 0 && r.sales == 115, "no early income or reset");
+        check(r.cp == 235 && game.mob(r, MobRewards.Tier.COMMON) == 0 && r.sales == 115, "no early income or reset");
         game.advance();
         check(r.cp == 241 && r.sales == 0 && r.bounties == 0, "passive income and minute reset");
-        check(game.mob(r) == 5 && game.sellable(r, 10, 20) == 12, "budgets reopen");
+        check(game.mob(r, MobRewards.Tier.COMMON) == 5 && game.sellable(r, 10, 20) == 12, "budgets reopen");
         game.credit(r, 201);
         check(r.cp == 447 && game.sellable(r, 2, 10) == 1, "wallet limits whole units");
-        check(game.mob(r) == 3 && r.bounties == 8, "only actual payout counts against cap");
+        check(game.mob(r, MobRewards.Tier.COMMON) == 3 && r.bounties == 8, "only actual payout counts against cap");
         check(r.cp == 450 && game.credit(r, Integer.MAX_VALUE) == 0, "wallet ceiling");
-        check(game.sellable(r, 2, 10) == 0 && game.mob(r) == 0, "full wallet");
+        check(game.sellable(r, 2, 10) == 0 && game.mob(r, MobRewards.Tier.COMMON) == 0, "full wallet");
         Duel off = new Duel(rules(Map.of(START, 0, FARM, 0, SALES, 0, PASSIVE, 0, BOUNTY, 0)));
         advance(off.game, 30);
-        check(off.game.sellable(off.runner, 1, 1) == 0 && off.game.mob(off.runner) == 0,
+        check(off.game.sellable(off.runner, 1, 1) == 0 && off.game.mob(off.runner, MobRewards.Tier.COMMON) == 0,
                 "disable sales and monster payouts");
         check(off.game.down(off.hunter, off.runner) == 0 && off.runner.kills == 1 && off.runner.cp == 0,
                 "disabled income keeps score");
@@ -257,7 +258,7 @@ public final class MatchTest {
         Seat h = d.hunter;
         check(game.down(h, d.runner) == 35 && d.runner.cp == 115, "first PvP reward");
         check(h.cp == 64 && h.returnAt == 45 && !game.playing(h) && game.live(), "death cost and respawn delay");
-        check(game.down(h, d.runner) == 0 && h.deaths == 1 && game.mob(h) == 0, "duplicate death ignored");
+        check(game.down(h, d.runner) == 0 && h.deaths == 1 && game.mob(h, MobRewards.Tier.COMMON) == 0, "duplicate death ignored");
         advance(game, 14);
         check(!game.playing(h), "no early respawn");
         game.advance();
@@ -294,7 +295,7 @@ public final class MatchTest {
         Match game = d.game;
         game.down(d.runner, d.hunter);
         check(d.runner.returnAt == 3 && !d.runner.eliminated && !game.playing(d.runner), "runner awaits next life");
-        check(game.sellable(d.runner, 2, 3) == 0 && game.mob(d.runner) == 0, "dead runner earns no income");
+        check(game.sellable(d.runner, 2, 3) == 0 && game.mob(d.runner, MobRewards.Tier.COMMON) == 0, "dead runner earns no income");
         check(game.down(d.runner, d.hunter) == 0 && d.runner.deaths == 1, "duplicate runner death");
         game.down(d.hunter, null);
         check(game.live() && d.hunter.cp == 108 && d.hunter.returnAt == 2, "temporary double knockout");
@@ -398,7 +399,7 @@ public final class MatchTest {
         check(group.down(a, null) == 0 && a.eliminated && group.live(), "one survivor after environmental death");
         check(group.down(b, h) == 35 && group.winner.equals("hunter"), "last runner eliminated");
         group.finish("runner");
-        check(group.winner.equals("hunter") && group.mob(h) == 0, "result cannot be overwritten");
+        check(group.winner.equals("hunter") && group.mob(h, MobRewards.Tier.COMMON) == 0, "result cannot be overwritten");
     }
 
     private static View snapshot(Match m) {
@@ -500,6 +501,71 @@ public final class MatchTest {
         check(team.winner.equals("runner"), "a single surviving online runner wins for the team");
     }
 
+    private static void market() {
+        var keys = new HashSet<String>();
+        int controls = 0, sales = 0;
+        for (var e : Catalog.entries()) {
+            check(keys.add(e.key()) && Catalog.get(e.key()) == e, "unique catalog id " + e.key());
+            check(e.key().matches("[a-z0-9_]{1,43}") && e.count() > 0 && e.count() <= 64, "request format " + e.key());
+            check((e.key().equals("decoy") ? e.cost() == 0 : e.cost() > 0) && e.cost() <= CAP.def,
+                    "affordable at defaults " + e.key());
+            var o = new View.Offer(e.key(), e.cost(), 0, 0);
+            check(!o.zh().isBlank() && !o.en().isBlank() && !o.group().isBlank(), "offer label " + e.key());
+            if (e.sell()) sales++;
+            else check(!o.tipZh().isBlank() && !o.tipEn().isBlank(), "offer tooltip " + e.key());
+            if (e.control()) controls++;
+        }
+        check(keys.size() == 61 && sales == 6 && controls == 3, "market summary");
+        check(ArmsMarket.GUNS.size() == 20 && ArmsMarket.ATTACHMENTS.size() == 6 && ArmsMarket.AMMO.size() == 10,
+                "weapons and parts count");
+        for (String group : List.of("rifle", "smg", "pistol", "marksman", "heavy"))
+            check(ArmsMarket.GUNS.stream().filter(g -> g.group().equals(group)).count() == 4, group);
+        for (var g : ArmsMarket.GUNS) {
+            check(Catalog.get(g.key()).gun() && Catalog.get(g.ammo()).category().equals("ammo") && g.loaded() > 0,
+                    "missing ammo " + g.key());
+        }
+        for (var a : ArmsMarket.ATTACHMENTS)
+            check(!a.guns().isEmpty() && a.guns().stream().allMatch(k -> Catalog.get(k).gun()), "bad part " + a.key());
+        Duel d = new Duel();
+        d.hunter.controlReadyAt = d.game.now + Catalog.CONTROL_SECONDS;
+        d.game.down(d.hunter, d.runner);
+        check(d.hunter.controlReadyAt > d.game.now, "death does not bypass cooldown");
+        d.game.finish("draw");
+        start(d.game, DEFAULT);
+        check(d.hunter.controlReadyAt == 0, "control cooldown cleared on new match");
+    }
+
+    private static void bounties() {
+        int[] defaultPayout = {0, 2, 5, 7, 9, 12, 16, 24, 40};
+        for (var tier : MobRewards.Tier.values()) {
+            int normal = defaultPayout[tier.ordinal()];
+            check(tier.payout(5) == normal && tier.payout(10) == 2 * normal, "scaled " + tier);
+            check(tier.payout(0) == 0 && tier.payout(1) >= (normal == 0 ? 0 : 1), "low or disabled " + tier);
+        }
+        check(MobRewards.Tier.values().length == 9 && java.util.Arrays.stream(MobRewards.Tier.values())
+                .allMatch(t -> !t.description(true).isBlank() && !t.description(false).isBlank()),
+                "bilingual guide covers every payout tier");
+        for (var test : Map.ofEntries(Map.entry("zombie", 5), Map.entry("creeper", 9), Map.entry("wither", 40),
+                Map.entry("skeleton", 7), Map.entry("ravager", 24), Map.entry("blaze", 12),
+                Map.entry("ender_dragon", 0), Map.entry("piglin_brute", 16), Map.entry("silverfish", 2)).entrySet())
+            check(MobRewards.tier("minecraft:" + test.getKey(), 0, false).payout(5) == test.getValue(), test.getKey());
+        check(MobRewards.tier("other:warden", 0, false) == MobRewards.Tier.COMMON, "modded fallback");
+        check(MobRewards.tier("minecraft:slime", 1, false).payout(5) == 0
+                && MobRewards.tier("minecraft:magma_cube", 2, false).payout(5) == 2, "split farming");
+        check(MobRewards.tier("minecraft:creeper", 0, true).payout(5) == 16, "charged creeper");
+        Duel d = new Duel(rules(Map.of(LEAD, 0, PASSIVE, 0, MOB, 7, FARM, 15)));
+        check(d.game.mob(d.runner, MobRewards.Tier.RANGED) == 10, "rounded scaled payout");
+        check(d.game.mob(d.runner, MobRewards.Tier.BOSS) == 5 && d.game.mob(d.runner, MobRewards.Tier.HUNT) == 0,
+                "clip to remaining minute budget");
+        check(d.game.mob(d.hunter, MobRewards.Tier.BOSS) == 15, "per-player budget");
+        advance(d.game, 60);
+        check(d.game.mob(d.runner, MobRewards.Tier.HUNT) == 15, "budget renews");
+        d.hunter.cp = CAP.def - 1;
+        check(d.game.mob(d.hunter, MobRewards.Tier.BOSS) == 1 && d.hunter.bounties == 1, "wallet clips actual earnings");
+        Duel none = new Duel(rules(Map.of(MOB, 0)));
+        check(none.game.mob(none.runner, MobRewards.Tier.BOSS) == 0 && none.runner.mobs == 1, "stats without income");
+    }
+
     private static void fixedLoadout() {
         for (int id = 0; id <= 5; id++) {
             Match game = new Match();
@@ -528,7 +594,7 @@ public final class MatchTest {
     private static void rematch() {
         Duel d = new Duel();
         d.game.down(d.hunter, d.runner);
-        d.game.mob(d.runner);
+        d.game.mob(d.runner, MobRewards.Tier.COMMON);
         d.runner.kit = "scout";
         d.runner.sales = 70;
         d.runner.rescueAt = 120;

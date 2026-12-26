@@ -34,5 +34,15 @@ public record View(
 
     public record Member(String name, String role, String kit, boolean online, boolean ready,
                          boolean eliminated, int kills, int deaths) {}
-    public record Offer(String key, String category, String zh, String en, int count, int price, int owned) {}
+    /** The two language strings, purchase quantity and tooltip are static across clients. */
+    public record Offer(String key, int price, int owned, int cooldown) {
+        private Catalog.Entry entry() { return Catalog.get(key); }
+        public String category() { return entry().category(); }
+        public String group() { return entry().group(); }
+        public String zh() { return entry().zh(); }
+        public String en() { return entry().en(); }
+        public int count() { return entry().count(); }
+        public String tipZh() { return entry().tipZh(); }
+        public String tipEn() { return entry().tipEn(); }
+    }
 }

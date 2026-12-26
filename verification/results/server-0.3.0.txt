@@ -1,0 +1,8 @@
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.268 (neoforge)
+		TaCZ Manhunt 0.3.0 (taczmanhunt)
+		Timeless & Classics Guns: Zero 1.2.0-hotfix2 (tacz)
+[10:12:37.073] [main/INFO] [LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserver' with arguments [nogui]
+[10:12:39] [main/WARN] [minecraft/Eula]: Failed to load eula.txt
+[10:12:39] [main/INFO] [minecraft/Main]: You need to agree to the EULA in order to run the server. Go to eula.txt for more info.
+eula=false

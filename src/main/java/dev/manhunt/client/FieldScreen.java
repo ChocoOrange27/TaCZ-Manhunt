@@ -1,5 +1,6 @@
 package dev.manhunt.client;
 
+import dev.manhunt.MobRewards;
 import dev.manhunt.Setting;
 import dev.manhunt.View;
 import dev.manhunt.Wire;
@@ -7,9 +8,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 
 import static dev.manhunt.client.FieldKit.*;
@@ -19,10 +21,15 @@ import static dev.manhunt.client.ManhuntClient.playing;
 final class FieldScreen extends Screen {
     private static final String[] KITS = {"assault", "scout", "support"};
     private static final String[] TABS = {"ammo", "gun", "gear", "sell", "team"};
+    private static final List<String> GUNS = List.of("rifle", "pistol", "smg", "heavy", "marksman");
+    private static final List<String> GEAR = List.of("tactical", "attachment", "survival");
+    private static final List<String> INCOME = List.of("resources", "bounties");
+    private record Bounty(String reward, FormattedCharSequence mobs) {}
     private View view;
     private int x, y, w, h, split;
-    private int tab, page, pages, perPage, confirmTicks;
+    private int tab, section, page, pages, perPage, confirmTicks;
     private List<View.Offer> offers = List.of();
+    private final List<Bounty> bounties = new ArrayList<>();
 
     FieldScreen(View view) {
         super(Component.literal("TaCZ Manhunt"));
@@ -36,15 +43,37 @@ final class FieldScreen extends Screen {
         if (!playing(last) && playing(next)) {
             onClose(); // Return control immediately at deployment.
         } else if (playing(last) && !playing(next)) {
-            tab = page = confirmTicks = 0;
+            tab = section = page = confirmTicks = 0;
             rebuildWidgets();
         } else if (!last.phase().equals(next.phase()) || !last.role().equals(next.role()) ||
                 !last.kit().equals(next.kit()) || (last.respawn() == 0) != (next.respawn() == 0) ||
                 last.revision() != next.revision() ||
                 last.admin() != next.admin() || last.ready() != next.ready() || last.cp() != next.cp() ||
-                (last.rescue() == 0) != (next.rescue() == 0) || !last.offers().equals(next.offers()) ||
+                (last.rescue() == 0) != (next.rescue() == 0) || last.decoy() != next.decoy() ||
                 !last.members().equals(next.members())) {
             rebuildWidgets();
+        } else {
+            refreshOffers(last.offers(), next.offers());
+        }
+    }
+
+    private void refreshOffers(List<View.Offer> previous, List<View.Offer> current) {
+        if (previous.size() != current.size()) {
+            rebuildWidgets();
+            return;
+        }
+        for (int i = 0; i < current.size(); i++) {
+            View.Offer before = previous.get(i), after = current.get(i);
+            if (before.equals(after)) continue;
+            if (!before.key().equals(after.key()) || before.owned() != after.owned() ||
+                    before.price() != after.price() || before.cooldown() == 0 || after.cooldown() == 0) {
+                rebuildWidgets();
+                return;
+            }
+            // A ticking lock must not reset keyboard focus or the hover delay on unrelated rows.
+            for (var widget : children()) {
+                if (widget instanceof OfferRow row) row.updateCooldown(after);
+            }
         }
     }
 
@@ -149,52 +178,11 @@ final class FieldScreen extends Screen {
             control(8 + unit * i, 30, unit - 2, 19, tr(TABS[i]), i == 3 ? GOLD : TEAL, tab == i, () -> {
                 if (tab == index) return;
                 tab = index;
-                page = confirmTicks = 0;
+                section = page = confirmTicks = 0;
                 rebuildWidgets();
             });
         }
-        boolean roster = TABS[tab].equals("team");
-        var visible = view.offers().stream().filter(o -> o.category().equals(TABS[tab]))
-                .filter(o -> !o.key().equals("decoy") || view.role().equals("runner"));
-        if (TABS[tab].equals("ammo") && rule(Setting.LOADOUT) != 0) {
-            // Keep the starter rounds on the first page even at 320 x 240.
-            String ammo = starterAmmo();
-            visible = visible.sorted(Comparator.comparing(o -> !o.key().equals(ammo)));
-        }
-        offers = visible.toList();
-        pagination(roster ? view.members().size() : offers.size(), (h - 116) / (roster ? 14 : 22), 8, h - 44);
-        if (!roster) {
-            boolean zh = minecraft.getLanguageManager().getSelected().startsWith("zh");
-            for (int i = page * perPage; i < Math.min((page + 1) * perPage, offers.size()); i++) {
-                View.Offer item = offers.get(i);
-                String name = zh ? item.zh() : item.en();
-                boolean sell = item.category().equals("sell");
-                String label = name + "  x" + (sell ? item.owned() : item.count());
-                String cost = (sell ? "+" + (long) item.owned() * item.price() : "-" + item.price()) + " CP";
-                String action = (sell ? "sell " : "buy ") + item.key();
-                Control row = new Control(font, x + 8, y + 67 + (i % perPage) * 22, w - 16, 20,
-                        label + "   " + cost, sell ? GOLD : TEAL, false, () -> Wire.send(action)) {
-                    @Override
-                    protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
-                        boolean hover = active && isHoveredOrFocused();
-                        g.fill(getX(), getY(), getRight(), getBottom(), hover ? LINE : TILE);
-                        g.fill(getX(), getY(), getX() + 2, getBottom(), active ? accent : DIM);
-                        // Keep the price in sight even if a vanilla toast covers the right edge.
-                        int tx = getX() + 60;
-                        g.drawString(font, cost, tx - font.width(cost) - 6, getY() + 6, active ? accent : DIM, false);
-                        g.fill(tx, getY() + 4, tx + 1, getBottom() - 4, hover ? MUTED : LINE);
-                        g.drawString(font, fit(font, label, getRight() - tx - 14), tx + 7, getY() + 6,
-                                active ? WHITE : MUTED, false);
-                    }
-                };
-                row.active = available && (sell ? item.owned() > 0 : view.cp() >= item.price());
-                String help = !available ? tr("locked") : sell ? tr("unit", item.price()) :
-                        row.active ? tr("purchase") : tr("short", item.price() - view.cp());
-                if (item.key().equals("decoy")) help += "\n" + tr("decoy.help", rule(Setting.DECOY_REST));
-                row.setTooltip(tip(name + "\n" + help));
-                addRenderableWidget(row);
-            }
-        }
+        shopPage(available);
         settings(76, h - 46, Math.min(108, w - 236), 19);
         Control rescue = control(w - 116, h - 46, 108, 19, tr("rescue"), TEAL, false, () -> Wire.send("rescue"));
         rescue.active = available && view.rescue() == 0;
@@ -211,6 +199,99 @@ final class FieldScreen extends Screen {
                 }
                 rebuildWidgets();
             });
+        }
+    }
+
+    private void shopPage(boolean available) {
+        String category = TABS[tab];
+        if (category.equals("team")) {
+            pagination(view.members().size(), (h - 116) / 14, 8, h - 44);
+            return;
+        }
+        if (category.equals("gun") && primaryWait() > 0) {
+            // Reserve the entire area for the pistol-phase countdown until release.
+            pagination(0, 1, 8, h - 44);
+            return;
+        }
+        boolean zh = minecraft.getLanguageManager().getSelected().startsWith("zh");
+        var groups = switch (category) {
+            case "gun" -> GUNS;
+            case "gear" -> GEAR;
+            case "sell" -> INCOME;
+            default -> List.<String>of();
+        };
+        if (!groups.isEmpty()) groupBar(groups);
+        if (showBounties()) {
+            bountyPage(zh);
+            return;
+        }
+        // Keep the server's order. It already prioritizes the held gun's ammunition.
+        String group = groups.isEmpty() || category.equals("sell") ? "" : groups.get(section);
+        offers = view.offers().stream().filter(o -> o.category().equals(category))
+                .filter(o -> group.isEmpty() || group.equals(o.group()))
+                .filter(o -> !o.key().equals("decoy") || view.role().equals("runner")).toList();
+        int top = groups.isEmpty() ? 67 : 71;
+        int room = h - top - 49;
+        int rows = Math.min(Math.max(1, offers.size()), Math.max(1, room / 15));
+        int pitch = Math.min(category.equals("gun") ? 34 : 22, room / rows);
+        pagination(offers.size(), rows, 8, h - 44);
+        for (int i = page * perPage; i < Math.min((page + 1) * perPage, offers.size()); i++) {
+            addRenderableWidget(new OfferRow(font, x + 8, y + top + i % perPage * pitch, w - 16, pitch - 2,
+                    view, offers.get(i), zh, available));
+        }
+    }
+
+    private void groupBar(List<String> groups) {
+        boolean income = TABS[tab].equals("sell");
+        String prefix = income ? "shop." : "shop.group.";
+        for (int i = 0; i < groups.size(); i++) {
+            int index = i;
+            int left = 8 + (w - 14) * i / groups.size();
+            int right = 6 + (w - 14) * (i + 1) / groups.size();
+            String title = tr(prefix + groups.get(i));
+            var button = control(left, 52, right - left, 16, title, section == i ? GOLD : MUTED, false, () -> {
+                if (section == index) return;
+                section = index;
+                page = confirmTicks = 0;
+                rebuildWidgets();
+            });
+            button.setTooltip(tip(income ? tr(i == 0 ? "sell.info" : "shop.bounties.help") : tr("shop.info")));
+        }
+    }
+
+    private boolean showBounties() {
+        return TABS[tab].equals("sell") && section == 1;
+    }
+
+    private void bountyPage(boolean zh) {
+        bounties.clear();
+        if (rule(Setting.MOB) > 0 && rule(Setting.FARM) > 0) {
+            for (var tier : MobRewards.Tier.values()) {
+                String reward = tier.payout(rule(Setting.MOB)) + " CP";
+                for (var part : font.split(Component.literal(tier.description(zh)), w - 78)) {
+                    bounties.add(new Bounty(reward, part));
+                    reward = "";
+                }
+            }
+        }
+        pagination(bounties.size(), (h - 129) / 11, 8, h - 44);
+    }
+
+    private void bountyInfo(GuiGraphics g) {
+        if (bounties.isEmpty()) {
+            text(g, tr("shop.bounties.off"), 9, 77, MUTED);
+            return;
+        }
+        String title = tr("shop.bounties.cap", rule(Setting.FARM), rule(Setting.CAP));
+        text(g, fit(font, title, w - 16), 8, 72, GOLD);
+        int pitch = Math.min(16, (h - 129) / Math.min(perPage, bounties.size()));
+        for (int i = page * perPage; i < Math.min((page + 1) * perPage, bounties.size()); i++) {
+            int top = 83 + i % perPage * pitch;
+            Bounty row = bounties.get(i);
+            g.fill(x + 8, y + top, x + w - 8, y + top + pitch, i % 2 == 0 ? TILE : PANEL);
+            int ty = top + (pitch - 8) / 2;
+            text(g, row.reward(), 55 - font.width(row.reward()), ty, TEAL);
+            g.drawString(font, row.mobs(), x + 64, y + ty, WHITE, false);
         }
     }
 
@@ -317,7 +398,9 @@ final class FieldScreen extends Screen {
             String kd = tr("kd");
             text(g, kd, w - font.width(kd) - 11, 55, MUTED);
             roster(g, 8, 67, 14, true);
-        } else if (TABS[tab].equals("gun") && offers.isEmpty() && primaryWait() > 0) {
+        } else if (showBounties()) {
+            bountyInfo(g);
+        } else if (TABS[tab].equals("gun") && primaryWait() > 0) {
             text(g, tr("shop.pistol", loadoutName(rule(Setting.LOADOUT))), 8, 55, MUTED);
             String wait = view.pistolsOnly() ? tr("shop.pistols")
                     : tr("shop.unlock", primaryWait());
@@ -326,7 +409,7 @@ final class FieldScreen extends Screen {
             text(g, fit(font, wait, w - 26), 15, 75, GOLD);
             text(g, tr("shop.spares", tr("kit.caliber." + starterAmmo())), 8, 99, WHITE);
         } else {
-            text(g, tr(TABS[tab].equals("sell") ? "sell.info" : "shop.info"), 8, 55, MUTED);
+            if (TABS[tab].equals("ammo")) text(g, fit(font, tr("shop.ammo"), w - 16), 8, 55, MUTED);
             if (offers.isEmpty()) text(g, tr("empty"), 8, 76, MUTED);
         }
         if (view.rescue() > 0) {

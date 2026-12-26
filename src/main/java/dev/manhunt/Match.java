@@ -33,7 +33,7 @@ public final class Match {
         String name, role, kit = "assault";
         boolean ready, online = true, eliminated, replacementUsed;
         int cp, kills, deaths, mobs, returnAt, shieldUntil, rescueAt, lastHit, away;
-        int sales, bounties, minute;
+        int sales, bounties, minute, controlReadyAt;
         private final Map<UUID, Integer> paid = new HashMap<>();
 
         Seat(UUID id, String name, String role) {
@@ -49,6 +49,7 @@ public final class Match {
             cp = start;
             kills = deaths = mobs = returnAt = shieldUntil = rescueAt = away = sales = bounties = minute = 0;
             lastHit = -1000;
+            controlReadyAt = 0;
             eliminated = ready = replacementUsed = false;
             paid.clear();
         }
@@ -162,10 +163,10 @@ public final class Match {
         return add;
     }
 
-    int mob(Seat s) {
+    int mob(Seat s, MobRewards.Tier tier) {
         if (!playing(s)) return 0;
         s.mobs++;
-        int add = credit(s, Math.min(rules.get(MOB), rules.get(FARM) - s.bounties));
+        int add = credit(s, Math.min(tier.payout(rules.get(MOB)), rules.get(FARM) - s.bounties));
         s.bounties += add;
         return add;
     }

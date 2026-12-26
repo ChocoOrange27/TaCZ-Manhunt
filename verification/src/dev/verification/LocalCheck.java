@@ -79,7 +79,7 @@ public final class LocalCheck {
             if (++elapsed == 40) bot.join(server);
             bot.tick();
             if (elapsed == 90 && (mode.equals("Match") || mode.equals("Signals") ||
-                    mode.equals("Settings") || mode.equals("Dragon"))) {
+                    mode.equals("Settings") || mode.equals("Dragon") || mode.equals("Market"))) {
                 // The optional scenario is compiled only when both production mods are supplied.
                 String name = mode.equals("Signals") ? "Match" : mode;
                 scenario = Class.forName("dev.verification." + name).asSubclass(Scenario.class)

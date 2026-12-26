@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $Dist = 'dist/0.2.1',
-    [ValidateSet('0.1.0','0.2.0','0.2.1')][string] $Version = '0.2.1'
+    [string] $Dist = 'dist/0.3.0',
+    [ValidateSet('0.1.0','0.2.0','0.2.1','0.3.0')][string] $Version = '0.3.0'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -22,6 +22,11 @@ try {
     }
     if ($Version -ne '0.1.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
         throw 'Missing the settings screen.'
+    }
+    if ($Version -eq '0.3.0') {
+        foreach ($class in @('ArmsMarket', 'Catalog', 'MobRewards', 'client/OfferRow')) {
+            if (!$addon.GetEntry("dev/manhunt/$class.class")) { throw "Missing shop class $class" }
+        }
     }
     if ($Version -ne '0.1.0') {
         $zh = Read-ReleaseText $addon 'assets/taczmanhunt/lang/zh_cn.json' | ConvertFrom-Json -AsHashtable
@@ -66,6 +71,13 @@ try {
         if (!$server.GetEntry($file)) { throw "Missing $file" }
     }
     Write-Output 'OK  Metadata, launch scripts and package boundaries'
+    if ($Version -eq '0.3.0') {
+        $arms = Read-ReleaseText $server 'ARSENAL.md'
+        $expectedGuide = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../docs/ARSENAL.md").Path)
+        if ($arms.Replace("`r`n","`n") -cne $expectedGuide.Replace("`r`n","`n")) {
+            throw 'Incorrect arsenal guide in server archive'
+        }
+    }
     if ($Version -ne '0.1.0') {
         $guide = Read-ReleaseText $server 'SETTINGS.md'
         $rules = Read-ReleaseText $server 'config/taczmanhunt-server.toml'

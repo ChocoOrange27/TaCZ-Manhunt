@@ -54,8 +54,8 @@ public final class Wire {
     }
 
     static void register(RegisterPayloadHandlersEvent e) {
-        // Protocol 4 allows unlimited duration and elapsed seconds in live snapshots.
-        e.registrar("4").playToServer(Update.TYPE, Update.CODEC, (msg, ctx) -> {
+        // Protocol 5 sends only keys and per-player values for the shared market catalog.
+        e.registrar("5").playToServer(Update.TYPE, Update.CODEC, (msg, ctx) -> {
             if (ctx.player() instanceof ServerPlayer p)
                 HuntServer.get(p.server).updateSettings(p, msg.revision, msg.values);
         }).playToServer(Action.TYPE, Action.CODEC, (msg, ctx) -> {

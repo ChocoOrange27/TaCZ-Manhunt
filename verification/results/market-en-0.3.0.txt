@@ -1,0 +1,199 @@
+118 OK A non-operator joins the other team
+127 OK Observe the real client's server snapshots
+131 OK B panel confirmed on render thread
+140 OK Click runner
+149 OK Configure M1911, 7s lock, no passive income, 350 CP
+150 OK Server accepts test rules
+154 OK Hunter ready
+163 OK Click ready
+172 OK Click start
+173 OK Match starts
+174 OK Fresh balances, kits, income, cooldowns and pistol lock
+entity.minecraft.zombie gained=5 balance=355
+entity.minecraft.skeleton gained=7 balance=362
+entity.minecraft.creeper gained=9 balance=371
+entity.minecraft.blaze gained=12 balance=383
+entity.minecraft.blaze gained=7 balance=390
+entity.minecraft.zombie gained=0 balance=390
+175 OK Kill rewards 5 + 7 + 9 + 12 + 7 + 0 reach the default 40 CP cap
+entity.minecraft.slime gained=0 balance=350
+entity.minecraft.magma_cube gained=0 balance=350
+entity.minecraft.vindicator gained=16 balance=366
+entity.minecraft.evoker gained=24 balance=390
+176 OK Tiny slime and magma cube pay zero, vindicator 16 and evoker 24
+203 OK B panel confirmed on render thread
+215 OK Capture 45-market-ammo
+224 OK Starter ammo first, buy .45 ACP
+231 OK 14 rounds cost 8 CP
+240 OK Click gun
+250 OK Capture 46-market-lock
+301 OK Gun tab unlocks automatically
+302 OK Inspect the server catalog received by the client
+311 OK Click shop.group.rifle
+322 OK Inspect rifle and capture 47-market-rifle
+331 OK Buy an AK-47 from the rifle tab
+339 OK 115 CP charged, equip the purchased AK-47
+341 OK Held-gun 7.62x39 now first
+350 OK Click ammo
+360 OK Capture 48-market-priority
+369 OK Click gun
+378 OK Click shop.group.pistol
+389 OK Inspect pistol and capture 49-market-pistol
+398 OK Click shop.group.smg
+409 OK Inspect smg and capture 50-market-smg
+418 OK Click shop.group.heavy
+428 OK Inspect heavy and capture 51-market-heavy
+437 OK Click shop.group.marksman
+447 OK Inspect marksman and capture 52-market-marksman
+456 OK Click gear
+465 OK Click shop.group.attachment
+476 OK Inspect attachment and capture 53-market-attachment
+485 OK Click shop.group.survival
+496 OK Inspect survival and capture 54-market-survival
+505 OK Click sell
+514 OK Click shop.bounties
+524 OK Capture 55-market-bounties
+533 OK Click shop.resources
+544 OK Capture 56-market-resources
+553 OK Click gear
+563 OK Click shop.group.tactical
+573 OK Inspect tactical and capture 57-market-tactical
+576 OK Flash and smoke purchases have independent per-player clocks
+580 OK A second control order does not charge or deliver
+590 OK Capture 58-market-cooldown
+599 OK Back to the world
+603 OK Administrative stop
+604 OK Client receives settlement
+608 OK Lobby inventory and health restored
+617 OK Configure M1911, 7s lock, no passive income, 9900 CP
+618 OK Server accepts test rules
+622 OK Hunter ready
+631 OK Click ready
+640 OK Click start
+641 OK Match starts
+642 OK Fresh balances, kits, income, cooldowns and pistol lock
+644 OK Schedule a locked attempt for every gun and inspect every order
+entity.minecraft.zombie gained=5 balance=9881
+entity.minecraft.silverfish gained=2 balance=9883
+646 OK New round allows slowness immediately and pays the first zombie again
+649 OK Locked /mh buy glock_17
+652 OK Locked /mh buy m1911
+655 OK Locked /mh buy b93r
+658 OK Locked /mh buy deagle
+661 OK Locked /mh buy uzi
+664 OK Locked /mh buy hk_mp5a5
+667 OK Locked /mh buy ump45
+670 OK Locked /mh buy p90
+673 OK Locked /mh buy m16a4
+676 OK Locked /mh buy m4a1
+679 OK Locked /mh buy ak47
+682 OK Locked /mh buy aug
+685 OK Locked /mh buy m870
+688 OK Locked /mh buy m1014
+691 OK Locked /mh buy rpk
+694 OK Locked /mh buy m249
+697 OK Locked /mh buy sks_tactical
+700 OK Locked /mh buy m700
+703 OK Locked /mh buy mk14
+706 OK Locked /mh buy svd
+761 OK Second round unlock
+764 OK Purchase 45acp x14 for 8 CP
+glock_17 loaded=17 caliber=tacz:9mm
+767 OK Purchase glock_17 x1 for 48 CP
+m1911 loaded=7 caliber=tacz:45acp
+770 OK Purchase m1911 x1 for 48 CP
+b93r loaded=20 caliber=tacz:9mm
+773 OK Purchase b93r x1 for 66 CP
+deagle loaded=7 caliber=tacz:50ae
+776 OK Purchase deagle x1 for 78 CP
+uzi loaded=20 caliber=tacz:9mm
+779 OK Purchase uzi x1 for 84 CP
+hk_mp5a5 loaded=30 caliber=tacz:9mm
+782 OK Purchase hk_mp5a5 x1 for 95 CP
+ump45 loaded=25 caliber=tacz:45acp
+785 OK Purchase ump45 x1 for 112 CP
+p90 loaded=50 caliber=tacz:57x28
+788 OK Purchase p90 x1 for 142 CP
+m16a4 loaded=30 caliber=tacz:556x45
+791 OK Purchase m16a4 x1 for 105 CP
+m4a1 loaded=30 caliber=tacz:556x45
+794 OK Purchase m4a1 x1 for 115 CP
+ak47 loaded=30 caliber=tacz:762x39
+797 OK Purchase ak47 x1 for 115 CP
+aug loaded=30 caliber=tacz:556x45
+800 OK Purchase aug x1 for 130 CP
+m870 loaded=5 caliber=tacz:12g
+803 OK Purchase m870 x1 for 90 CP
+m1014 loaded=6 caliber=tacz:12g
+806 OK Purchase m1014 x1 for 142 CP
+rpk loaded=40 caliber=tacz:762x39
+809 OK Purchase rpk x1 for 160 CP
+m249 loaded=75 caliber=tacz:556x45
+812 OK Purchase m249 x1 for 180 CP
+sks_tactical loaded=10 caliber=tacz:762x39
+815 OK Purchase sks_tactical x1 for 125 CP
+m700 loaded=5 caliber=tacz:30_06
+818 OK Purchase m700 x1 for 148 CP
+mk14 loaded=10 caliber=tacz:308
+821 OK Purchase mk14 x1 for 155 CP
+svd loaded=10 caliber=tacz:762x54
+824 OK Purchase svd x1 for 168 CP
+827 OK Purchase 556x45 x30 for 15 CP
+830 OK Purchase 9mm x30 for 12 CP
+833 OK Purchase 762x39 x30 for 15 CP
+836 OK Purchase 308 x20 for 20 CP
+839 OK Purchase 12g x12 for 14 CP
+842 OK Purchase 50ae x14 for 16 CP
+845 OK Purchase 57x28 x50 for 24 CP
+848 OK Purchase 30_06 x10 for 16 CP
+851 OK Purchase 762x54 x20 for 24 CP
+854 OK Purchase sight_t2 x1 for 32 CP
+857 OK Purchase grip_vertical_military x1 for 28 CP
+860 OK Purchase light_extended_mag_1 x1 for 30 CP
+863 OK Purchase scope_acog_ta31 x1 for 54 CP
+866 OK Purchase muzzle_silencer_knight_qd x1 for 50 CP
+869 OK Purchase muzzle_choke_sg x1 for 30 CP
+872 OK Purchase decoy x1 for 45 CP
+875 OK Purchase heal x1 for 18 CP
+878 OK Purchase speed x1 for 28 CP
+881 OK Purchase web x2 for 22 CP
+884 OK Purchase pearl x1 for 45 CP
+887 OK Purchase bread x4 for 8 CP
+890 OK Purchase steak x4 for 13 CP
+893 OK Purchase medical x1 for 36 CP
+896 OK Purchase water x1 for 24 CP
+899 OK Purchase blocks x32 for 10 CP
+902 OK Purchase torches x16 for 6 CP
+905 OK Purchase shield x1 for 30 CP
+908 OK Purchase fireproof x1 for 42 CP
+911 OK Purchase vision x1 for 26 CP
+914 OK Purchase boat x1 for 16 CP
+917 OK Purchase ladder x12 for 9 CP
+sight_t2 compatible with [deagle, uzi, hk_mp5a5, ump45, p90, m16a4, m4a1, ak47, aug, m1014, rpk, m249, sks_tactical, m700, mk14, svd]
+grip_vertical_military compatible with [hk_mp5a5, ump45, m16a4, m4a1, m249, sks_tactical, mk14]
+light_extended_mag_1 compatible with [glock_17, m1911, b93r, deagle, uzi, hk_mp5a5, ump45]
+scope_acog_ta31 compatible with [uzi, hk_mp5a5, ump45, p90, m16a4, m4a1, ak47, aug, rpk, m249, sks_tactical, m700, mk14, svd]
+muzzle_silencer_knight_qd compatible with [uzi, hk_mp5a5, ump45, p90, m16a4, m4a1, ak47, aug, rpk, m249, sks_tactical, m700, mk14, svd]
+muzzle_choke_sg compatible with [m870, m1014]
+919 OK Every advertised item delivered, attachments have compatible guns
+920 OK Shared control cooldown expires
+922 OK Five purchased flasks available for controlled impacts
+923 OK Throw the purchased flash flask
+flash amplifier=0 remaining ticks=58
+925 OK flash applies the advertised effect on impact
+926 OK Throw the purchased slow flask
+slow amplifier=1 remaining ticks=98
+928 OK slow applies the advertised effect on impact
+929 OK Throw the purchased speed flask
+speed amplifier=0 remaining ticks=298
+931 OK speed applies the advertised effect on impact
+932 OK Throw the purchased healing flask
+Heal 50 -> 58.0
+934 OK Direct healing II splash restores exactly 8 HP
+935 OK Throw the purchased lingering flask onto ground next to hunter
+939 OK Lingering cloud waits before applying blindness
+smoke amplifier=0 remaining ticks=57
+949 OK Lingering cloud blinds the hunter
+953 OK Administrative stop
+954 OK Client receives settlement
+958 OK Lobby inventory and health restored

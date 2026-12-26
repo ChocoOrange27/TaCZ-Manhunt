@@ -1,21 +1,21 @@
 # TaCZ Manhunt · 枪械追杀
 
-**Minecraft Java 1.21.1 · NeoForge 21.1.268 · TaCZ 1.2.0-hotfix2 · TaCZ Manhunt 0.2.1 · Java 21**
+**Minecraft Java 1.21.1 · NeoForge 21.1.268 · TaCZ 1.2.0-hotfix2 · TaCZ Manhunt 0.3.0 · Java 21**
 
 TaCZ Manhunt 是面向 2–16 人好友局的独立枪械追杀模组，支持简体中文和英文。**按 B** 即可选队、调整规则或购买物资。
 
 标准局中，逃亡者有 30 秒基础先行时间，随后要活过 20 分钟，或亲手击杀末影龙提前获胜。猎人能反复复活，靠有延迟的信号追踪。双方开局就有满弹枪、备弹和生存工具。默认 **100 HP**，沿用 TaCZ 的枪械伤害、爆头和护甲判定。
 
-**[下载 v0.2.1](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.2.1)** · [玩家安装](#玩家安装) · [独立服部署](#独立服部署) · [第一局](#第一局) · [无限时屠龙](#无限时屠龙) · [商店价目表](#补给商店) · [54 项设置](#全部设置) · [管理和换图](#管理和换图) · [常见问题](#常见问题)
+**[下载 v0.3.0](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.3.0)** · [玩家安装](#玩家安装) · [独立服部署](#独立服部署) · [第一局](#第一局) · [无限时屠龙](#无限时屠龙) · [商店价目表](#补给商店) · [打怪收益](#打怪收益) · [54 项设置](#全部设置) · [管理和换图](#管理和换图) · [常见问题](#常见问题)
 
 | 我需要什么 | 下载 | 怎么用 |
 | --- | --- | --- |
-| 加入朋友的服务器 | [客户端整合包 · 65.5 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.2.1/TaCZ-Manhunt-0.2.1.mrpack) | 将 `.mrpack` 直接拖入支持整合包安装的 PCL。 |
-| 自己开服 | [独立服务端 · 138.9 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.2.1/TaCZ-Manhunt-Server-0.2.1.zip) | 解压到空目录。Windows 双击 `Start.bat`，Linux 执行 `sh start.sh`。服主本人也玩时还需装客户端。 |
-| 已有同版 NeoForge 和 TaCZ | [附属模组 JAR](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.2.1/taczmanhunt-0.2.1.jar) | 放到客户端和服务端各自的 `mods/`，使用上面两个成品包时无需再装。 |
-| 核对文件是否完整 | [SHA256SUMS.txt](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.2.1/SHA256SUMS.txt) | 以 Release 上的三个文件名为准。 |
+| 加入朋友的服务器 | [客户端整合包 · 65.5 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.0/TaCZ-Manhunt-0.3.0.mrpack) | 将 `.mrpack` 直接拖入支持整合包安装的 PCL。 |
+| 自己开服 | [独立服务端 · 138.9 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.0/TaCZ-Manhunt-Server-0.3.0.zip) | 解压到空目录。Windows 双击 `Start.bat`，Linux 执行 `sh start.sh`。服主本人也玩时还需装客户端。 |
+| 已有同版 NeoForge 和 TaCZ | [附属模组 JAR](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.0/taczmanhunt-0.3.0.jar) | 放到客户端和服务端各自的 `mods/`，使用上面两个成品包时无需再装。 |
+| 核对文件是否完整 | [SHA256SUMS.txt](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.0/SHA256SUMS.txt) | 以 Release 上的三个文件名为准。 |
 
-> **下载前**　仓库为私有，下载附件需要登录有仓库访问权限的 GitHub 账号。普通玩家只需客户端包。请将这套服务端用于自己的好友局，勿公开分发完整运行目录。GitHub 自动生成的 `Source code` 压缩包用于开发。0.2.1 使用网络协议 4，客户端和服务端都需升级。已有 0.2.0 的限时配置可以沿用。
+> **下载前**　仓库为私有，下载附件需要登录有仓库访问权限的 GitHub 账号。普通玩家只需客户端包。请将这套服务端用于自己的好友局，勿公开分发完整运行目录。GitHub 自动生成的 `Source code` 压缩包用于开发。0.3.0 使用网络协议 5，客户端和服务端都需升级。0.2.x 配置可以沿用，其中「击杀怪物奖励」改为僵尸的基准价。
 
 ![逃亡者手持 Glock 17，两名猎人在起点另一侧同时出发](docs/screens/33-glock-hud.png)
 
@@ -23,9 +23,9 @@ TaCZ Manhunt 是面向 2–16 人好友局的独立枪械追杀模组，支持�
 
 ## 玩家安装
 
-1. 下载 `TaCZ-Manhunt-0.2.1.mrpack`。用普通用户权限启动 PCL，保持文件扩展名不变，将整个文件拖到主窗口。
+1. 下载 `TaCZ-Manhunt-0.3.0.mrpack`。用普通用户权限启动 PCL，保持文件扩展名不变，将整个文件拖到主窗口。
 2. 新建独立实例，选择 64 位 Java 21。包内已含两个模组，启动器可能还需联网下载 Minecraft、NeoForge 和运行库。
-3. 启动后在模组列表核对 **TaCZ 1.2.0-hotfix2** 和 **TaCZ Manhunt 0.2.1**。请先使用 TaCZ 自带的默认枪包。
+3. 启动后在模组列表核对 **TaCZ 1.2.0-hotfix2** 和 **TaCZ Manhunt 0.3.0**。请先使用 TaCZ 自带的默认枪包。
 4. 将自己的 Minecraft Java 版游戏名发给服主加白名单。进入「多人游戏 → 添加服务器」，填写服主提供的地址。进服后按 **B**，或输入 `/mh`。
 
 <details>
@@ -36,7 +36,7 @@ TaCZ Manhunt 是面向 2–16 人好友局的独立枪械追杀模组，支持�
 ```text
 mods/
 ├── tacz-neoforge-1.21.1-1.2.0-hotfix2.jar
-└── taczmanhunt-0.2.1.jar
+└── taczmanhunt-0.3.0.jar
 ```
 
 移走同模组的旧版本，别把 `.mrpack`、源码 ZIP 或整个 `overrides/` 放进 `mods/`。更多细节见[客户端手册](docs/CLIENT.md)。
@@ -45,7 +45,7 @@ mods/
 
 ## 独立服部署
 
-**请使用单独的小游戏目录和世界。** 服主解压 `TaCZ-Manhunt-Server-0.2.1.zip` 后，目录内应直接看到 `Start.bat`、`start.sh`、`libraries/`、`mods/`、`config/`、`server.properties`、`user_jvm_args.txt` 和 `Arena.java`。包内已准备好 NeoForge、运行库、两个模组与默认规则。Java、账号、世界及 EULA 授权由服主自行准备。
+**请使用单独的小游戏目录和世界。** 服主解压 `TaCZ-Manhunt-Server-0.3.0.zip` 后，目录内应直接看到 `Start.bat`、`start.sh`、`libraries/`、`mods/`、`config/`、`server.properties`、`user_jvm_args.txt` 和 `Arena.java`。包内已准备好 NeoForge、运行库、两个模组与默认规则。Java、账号、世界及 EULA 授权由服主自行准备。
 
 ### Windows
 
@@ -105,7 +105,7 @@ mh status
 1. **服主先定规则。** 进服按 **B → 对局设置 → 玩法预设**。第一次可以选「标准」，再到「补给」最后一页点击「开局配装」，切换为 Glock 17，点「保存设置」。
 2. **每个人选阵营。** 至少一名逃亡者、一名猎人。保留职业自选时再挑配装。所有报名者都在线并点「准备」后，管理员点「开始追杀」。
 3. **逃亡者先走。** 先行期猎人等待放行，猎人出发才开始计算追杀时长。中途加入的玩家旁观到下一局。默认掉线宽限 90 秒，期间可以重连，比赛时间照常流逝。
-4. **战中按 B 补给。** 从[商店价目表](#补给商店)查枪械对应的口径。买完弹药，关闭面板后按 R 换弹。打开面板不会暂停对局。
+4. **战中按 B 补给。** 按战况选枪和道具，弹药页优先显示主手枪械的口径。买完弹药，关闭面板后按 R 换弹。打开面板不会暂停对局。
 5. **结算后可换队再来。** 要更换地图，先正常停服，按[换图步骤](#管理和换图)操作。
 
 ![大厅中的选队、职业和准备按钮](docs/screens/01-lobby.png)
@@ -154,11 +154,11 @@ mh status
 | 统一手枪 | Glock 17 | 17 | 9 mm | 无 |
 | 统一手枪 | M1911 | 7 | .45 ACP | 无 |
 
-**公平开局**　在「补给 → 开局配装」选择 Glock 17、M1911、M4A1、MP5A5 或 AK-47，所有人获得相同枪型、备弹、通用物资和初始 CP。职业赠品与额外 CP 取消，复活补发和丢枪补领也沿用统一枪型。手枪局默认在猎人出发 60 秒后才开放商店主武器。设为 0 可立即购买，仅在限时局中，设为不低于追杀时长即可整局停售。这个限制只管商店，无法阻止拾取世界里已有的枪。
+**公平开局**　在「补给 → 开局配装」选择 Glock 17、M1911、M4A1、MP5A5 或 AK-47，所有人获得相同枪型、备弹、通用物资和初始 CP。职业赠品与额外 CP 取消，复活补发和丢枪补领也沿用统一枪型。手枪局默认在猎人出发 60 秒后才开放商店全部枪械。设为 0 可立即购买，仅在限时局中，设为不低于追杀时长即可整局停售。这个限制只管商店，无法阻止拾取世界里已有的枪。
 
 **人数补偿**　按「猎人数 − 逃亡者数」计算，多出的猎人最多计 4 人。标准预设下 1 人逃、2 人追，逃亡者先行 35 秒并得 95 CP，猎人各得 80 CP。统一枪型后双方各得 80 CP，先行仍有 35 秒。想完全同时出发，把「先行时间」和「人数补偿时间」都设为 0。平地上两队默认相隔约 24 格。需要连副手都相同时，关闭猎人专属指南针。
 
-[手枪设置](docs/screens/31-glock-settings.png) · [统一配装大厅](docs/screens/32-glock-lobby.png) · [主武器解锁倒计时](docs/screens/34-glock-lock.png) · [M1911 补弹](docs/screens/38-m1911-ammo.png) · [枪械平衡与伤害测试](docs/BALANCE.md)
+[手枪设置](docs/screens/31-glock-settings.png) · [统一配装大厅](docs/screens/32-glock-lobby.png) · [枪械解锁倒计时](docs/screens/34-glock-lock.png) · [M1911 补弹](docs/screens/38-m1911-ammo.png) · [枪械平衡与伤害测试](docs/BALANCE.md)
 
 ### 追踪与反追踪
 
@@ -171,66 +171,109 @@ mh status
 
 **用指南针**　默认优先放在猎人副手。放行后先锁定最近的同维度目标。换到主手对空右键可以轮换目标，连续切换不会提前更新采样。无目标时指针旋转，跨维度不显示传送门位置。请保留这件实物，不要用来合成或放在箱子里。
 
-**用诱饵**　逃亡者到岔路口时，可以在 B → 物资花 45 CP 留下假信号，再转入另一条路。下一次信号会报告购买地点。默认猎人脱战 10 秒且距离最近同维度信号超过 160 格时获得 18% 移速加成。关闭延迟信号后，诱饵与追击加速也会停用。
+**用诱饵**　逃亡者到岔路口时，可以在 B → 物资 → 战术花 45 CP 留下假信号，再转入另一条路。下一次信号会报告购买地点。默认猎人脱战 10 秒且距离最近同维度信号超过 160 格时获得 18% 移速加成。关闭延迟信号后，诱饵与追击加速也会停用。
 
 ## 补给商店
 
-[弹药](#弹药) · [枪械](#枪械) · [物资与配件](#物资与配件) · [出售资源](#出售资源) · [应急弹药与补枪](#应急弹药与补枪) · [CP 收入和补给](#cp-收入和补给)
+[弹药](#弹药) · [枪械](#枪械) · [战术](#战术) · [配件](#配件) · [生存](#生存) · [打怪收益](#打怪收益) · [出售资源](#出售资源) · [应急弹药与补枪](#应急弹药与补枪) · [CP 收入和补给](#cp-收入和补给)
 
 **比赛中按 B 或输入 `/mh`。** 右上角是你的 CP 余额。点击商品买一份，点击「出售」中的资源会批量卖出。左下角箭头可以翻页。先行阶段只有逃亡者能交易，猎人放行后也能使用。等待复活、观战或打开箱子等容器时无法交易。
 
-| [弹药页 · 点击放大](docs/screens/03-ammo.png) | [物资页 · 点击放大](docs/screens/08-live-gear.png) |
+| [枪械分类](docs/screens/47-market-rifle.png) | [战术与冷却](docs/screens/58-market-cooldown.png) |
 | --- | --- |
-| ![弹药页显示每份价格、口径、适配枪型和发数](docs/screens/03-ammo.png) | ![逃亡者的物资页显示信号诱饵、配件和食物](docs/screens/08-live-gear.png) |
+| ![步枪页，悬停查看枪械特点和购买后余额](docs/screens/47-market-rifle.png) | ![战术页，购买一瓶闪光后另外两种控场瓶也进入冷却](docs/screens/58-market-cooldown.png) |
 
-下表按 **v0.2.1 标准价格**列出所有商品。实物直接进背包，放不下整份时交易取消，不扣 CP。表中指令与点击对应商品效果相同。
+**55 项商品，6 种资源回收。** 下表按标准参数列出每次交易的数量与 CP。悬停看详细用途、背包持有量、购买后余额或还差多少 CP。实物整份放入背包，空间不足不扣钱。指令与按钮共用服务端校验。
 
 ### 弹药
 
-| 口径 | 适用枪械 | 每份 | 价格 | 购买指令 |
-| --- | --- | ---: | ---: | --- |
-| 5.56×45 | M4A1 | 30 发 | 15 CP | `/mh buy 556x45` |
-| 9 mm | MP5A5、Glock 17 | 30 发 | 12 CP | `/mh buy 9mm` |
-| 7.62×39 | AK-47 | 30 发 | 15 CP | `/mh buy 762x39` |
-| .308 | Mk 14 | 20 发 | 20 CP | `/mh buy 308` |
-| 12 GA | M870 | 12 发 | 14 CP | `/mh buy 12g` |
-| .45 ACP | M1911 | 14 发 | 8 CP | `/mh buy 45acp` |
+**主手持枪时匹配口径排第一**，随后是开局口径。空手时优先开局枪。所有口径都能购买。页面的「散装」不含枪内与弹药箱里的存弹。关面板按 **R** 装填。
 
-**.45 ACP 仅在 M1911 开局时供应。** 统一配装时，开局枪对应的弹药会排在最前面。用 Glock 17 开局，之后换成 MP5A5，可以继续用背包里的 9 mm 弹。买到的备弹需要按 **R** 装填。
+| 口径 | 适用枪型 | 每包 | 售价 | 指令 |
+| --- | --- | --- | --- | --- |
+| 5.56×45 | M16A4、M4A1、AUG、M249 | 30 发 | 15 CP | `/mh buy 556x45` |
+| 9 mm | Glock 17、B93R、UZI、MP5A5 | 30 发 | 12 CP | `/mh buy 9mm` |
+| 7.62×39 | AK-47、RPK、SKS Tactical | 30 发 | 15 CP | `/mh buy 762x39` |
+| .308 | MK14 | 20 发 | 20 CP | `/mh buy 308` |
+| 12 GA | M870、M1014 | 12 发 | 14 CP | `/mh buy 12g` |
+| .45 ACP | M1911、UMP45 | 14 发 | 8 CP | `/mh buy 45acp` |
+| .50 AE | Deagle | 14 发 | 16 CP | `/mh buy 50ae` |
+| 5.7×28 | P90 | 50 发 | 24 CP | `/mh buy 57x28` |
+| .30-06 | M700 | 10 发 | 16 CP | `/mh buy 30_06` |
+| 7.62×54 | SVD | 20 发 | 24 CP | `/mh buy 762x54` |
 
 ### 枪械
 
-每次购买获得一把满弹枪。枪内发数包含膛内子弹，按随包 TaCZ 默认枪包计算。**购买枪械不另送备弹。**
+按 **B → 枪械** 选分类，每类 4 把，购入时满弹，备弹另购。手枪阶段内 20 把全部锁定，包含其他手枪。两队仍可买弹药、配件和道具。服主可以调整「[枪械解锁等待](#补给)」。[枪械与配件手册](docs/ARSENAL.md)列出首段伤害、爆头倍率、搭配和适配名单。
 
-| 枪械 | 价格 | 枪内发数 | 适用场景 | 购买指令 |
-| --- | ---: | ---: | --- | --- |
-| M4A1 | 115 CP | 30 | 中近距离交火，适合新手 | `/mh buy m4a1` |
-| MP5A5 | 95 CP | 30 | 近距离绕侧、追击 | `/mh buy hk_mp5a5` |
-| AK-47 | 115 CP | 30 | 利用掩体短点射 | `/mh buy ak47` |
-| Mk 14 | 155 CP | 10 | 守山脊、封渡口，默认半自动 | `/mh buy mk14` |
-| M870 | 90 CP | 5 | 洞口、屋内近距离伏击 | `/mh buy m870` |
-
-Glock 17 和 M1911 只能通过[统一配装](#按键与配装)选为初始枪，商店不单卖手枪。手枪局默认从**猎人出发**起再等 60 秒开放主武器。等待期间仍可买弹药、物资和出售资源。服主可调整「[主武器解锁等待](#补给)」。
+| 分类 | 型号 | 口径 | 装填 | 售价 | 用法 | 指令 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 步枪 | M16A4 | 5.56×45 | 30 发 | 105 CP | 默认三连发，守门口或桥头。 | `/mh buy m16a4` |
+| 步枪 | M4A1 | 5.56×45 | 30 发 | 115 CP | 近处连射，隔河切单发。 | `/mh buy m4a1` |
+| 步枪 | AK-47 | 7.62×39 | 30 发 | 115 CP | 短点射控制后坐。TaCZ 物品名显示为 AKM。 | `/mh buy ak47` |
+| 步枪 | AUG | 5.56×45 | 30 发 | 130 CP | 中距离边打边换掩体，在第二段射程内每发仍有 6 HP。 | `/mh buy aug` |
+| 手枪 | Glock 17 | 9 mm | 17 发 | 48 CP | 满血 100 HP 的无甲目标需要 15 发躯干命中。 | `/mh buy glock_17` |
+| 手枪 | M1911 | .45 ACP | 7 发 | 48 CP | 提前找好换弹掩体。扩容到 9 发后，全中躯干仍差 1 HP。 | `/mh buy m1911` |
+| 手枪 | B93R | 9 mm | 20 发 | 66 CP | 三连发抢先手，远处切半自动。 | `/mh buy b93r` |
+| 手枪 | Deagle | .50 AE | 7 发 | 78 CP | 单发威力高，稳住准星再补枪。 | `/mh buy deagle` |
+| 冲锋 | UZI | 9 mm | 20 发 | 84 CP | 只有全自动模式，短按扳机保留追击弹量。 | `/mh buy uzi` |
+| 冲锋 | MP5A5 | 9 mm | 30 发 | 95 CP | 靠近再交火，超过首段后每发降到 5 HP。 | `/mh buy hk_mp5a5` |
+| 冲锋 | UMP45 | .45 ACP | 25 发 | 112 CP | 可切两连发，在林间追击时节省备弹。 | `/mh buy ump45` |
+| 冲锋 | P90 | 5.7×28 | 50 发 | 142 CP | 默认穿甲比例 70%，适合压制有护甲的目标。 | `/mh buy p90` |
+| 重型 | M870 | 12 GA | 5 发 | 90 CP | 泵动，每发 9 枚弹丸。伏击后回掩体。 | `/mh buy m870` |
+| 重型 | M1014 | 12 GA | 6 发 | 142 CP | 半自动，每发 8 枚弹丸。狭窄地形便于连续补射。 | `/mh buy m1014` |
+| 重型 | RPK | 7.62×39 | 40 发 | 160 CP | 守住开阔路段，掩护队友转移。 | `/mh buy rpk` |
+| 重型 | M249 | 5.56×45 | 75 发 | 180 CP | 分段压制。完全打空后，买两份 5.56 弹仍差 15 发才装满。 | `/mh buy m249` |
+| 精确 | SKS Tactical | 7.62×39 | 10 发 | 125 CP | 半自动，预瞄山坡上露头的位置。 | `/mh buy sks_tactical` |
+| 精确 | M700 | .30-06 | 5 发 | 148 CP | 栓动，拉栓时间字段为 0.75 秒，适合打一枪换位置。 | `/mh buy m700` |
+| 精确 | MK14 | .308 | 10 发 | 155 CP | 默认半自动。切全自动后首段单发降到 13 HP，注意弹量。 | `/mh buy mk14` |
+| 精确 | SVD | 7.62×54 | 10 发 | 168 CP | 默认带 PSO-1，适合远处连续点射。 | `/mh buy svd` |
 
 ### 物资与配件
 
-| 商品 | 每份 | 价格 | 用途或限制 | 购买指令 |
-| --- | ---: | ---: | --- | --- |
-| 信号诱饵 | 1 次 | 45 CP | 逃亡者专用，购买时立即部署 | `/mh buy decoy` |
-| T2 红点 | 1 个 | 32 CP | M4A1、MP5A5、AK-47、Mk 14 | `/mh buy sight_t2` |
-| 垂直握把 | 1 个 | 28 CP | M4A1、MP5A5、Mk 14 | `/mh buy grip_vertical_military` |
-| 金苹果 | 1 个 | 36 CP | 提供生命恢复和伤害吸收 | `/mh buy medical` |
-| 面包 | 4 个 | 8 CP | 低价补充饥饿值 | `/mh buy bread` |
-| 牛排 | 4 块 | 13 CP | 长途奔跑前补充食物 | `/mh buy steak` |
-| 水桶 | 1 个 | 24 CP | 灭火、下落缓冲 | `/mh buy water` |
-| 末影珍珠 | 1 颗 | 45 CP | 越过峡谷或快速转移 | `/mh buy pearl` |
-| 圆石 | 32 块 | 10 CP | 搭桥、封路、建掩体 | `/mh buy blocks` |
-| 火把 | 16 支 | 6 CP | 照明、标记路线 | `/mh buy torches` |
-| 盾牌 | 1 面 | 30 CP | 防御原版近战和箭矢 | `/mh buy shield` |
+#### 战术
 
-**安装配件**　买好后手持对应枪械，按 **Z** 打开 TaCZ 改装界面。两款手枪和 M870 均不支持表中两种配件。AK-47 只支持其中的红点。购买前请先核对枪型。
+**闪光瓶、障眼云瓶和缓速瓶共用每人 12 秒购买冷却**，成功买入才计时。队友单独计算。药水会影响范围内的敌人、队友和自己。障眼云靠进入范围后的失明效果封路，云外玩家仍能看穿粒子。急救、冲刺和信号诱饵各自独立于这个冷却。
 
-**使用诱饵**　开启延迟信号且诱饵价格大于 0 时，逃亡者才能看到它。点击后在当前位置留下假信号，立即转移即可。诱饵影响下一次延迟定位，对传统指南针无效。默认冷却 100 秒，上一枚生效前无法重复部署。
+| 商品 | 份量 | 售价 | 作用 | 指令 |
+| --- | --- | --- | --- | --- |
+| 信号诱饵 | 1 次 | 45 CP | 仅逃亡者可买。立即在脚下留下假信号，无法误导指南针。 | `/mh buy decoy` |
+| 闪光瓶 | 1 | 26 CP | 投掷后短暂致盲，直接命中约 3 秒。 | `/mh buy flash` |
+| 障眼云瓶 | 1 | 38 CP | 投出滞留药云，进入者短暂失明。适合封住矿道。 | `/mh buy smoke` |
+| 缓速瓶 | 1 | 24 CP | 喷溅迟缓 II，直接命中约 5 秒。 | `/mh buy slow` |
+| 急救瓶 | 1 | 18 CP | 近处敌我都能回血，瞬间治疗 II 直接命中恢复 8 HP。 | `/mh buy heal` |
+| 冲刺瓶 | 1 | 28 CP | 喷溅迅捷，直接命中约 15 秒，队友可共享。 | `/mh buy speed` |
+| 蜘蛛网 | 2 | 22 CP | 减慢穿过的玩家，适合封锁窄路。 | `/mh buy web` |
+| 末影珍珠 | 1 | 45 CP | 越过障碍，传送会受伤。 | `/mh buy pearl` |
+
+#### 配件
+
+[配件页](docs/screens/53-market-attachment.png)悬停可看适配枪型，持枪按 **Z** 安装。「未安装」只统计背包中的散件。T2 和 TA31 占用同一个瞄具槽，安装扩容弹匣后需要自行装填。
+
+| 配件 | 售价 | 用途 | 指令 |
+| --- | --- | --- | --- |
+| T2 红点 | 32 CP | 瞄准散布倍率 0.80。适合 MP5A5、M4A1 近距离追击。 | `/mh buy sight_t2` |
+| 军用垂直握把 | 28 CP | 水平、垂直后坐倍率均为 0.80，适合 M249 连射。 | `/mh buy grip_vertical_military` |
+| 轻型扩容弹匣 I | 30 CP | UZI 从 20 发增至 32 发，收益明显。装好后仍需备弹装填。 | `/mh buy light_extended_mag_1` |
+| TA31 瞄准镜 | 54 CP | 建议配 M700 或 SKS Tactical 远处观察山脊。 | `/mh buy scope_acog_ta31` |
+| 骑士快拆消音器 | 50 CP | 默认枪声传播距离修正为 −20，开镜时间增加 0.05 秒。仍可能被附近玩家听见。 | `/mh buy muzzle_silencer_knight_qd` |
+| 霰弹扼流器 | 30 CP | 散布倍率 0.60，后坐倍率 1.10。守矿道时优先瞄准躯干。 | `/mh buy muzzle_choke_sg` |
+
+#### 生存
+
+| 商品 | 份量 | 售价 | 作用 | 指令 |
+| --- | --- | --- | --- | --- |
+| 面包 | 4 | 8 CP | 便宜的口粮。 | `/mh buy bread` |
+| 牛排 | 4 | 13 CP | 长途奔跑前补充饱食度。 | `/mh buy steak` |
+| 金苹果 | 1 | 36 CP | 短暂生命恢复与伤害吸收。 | `/mh buy medical` |
+| 水桶 | 1 | 24 CP | 灭火或缓冲下落。 | `/mh buy water` |
+| 圆石 | 32 | 10 CP | 搭桥、修建掩体。 | `/mh buy blocks` |
+| 火把 | 16 | 6 CP | 照亮和标记路线。 | `/mh buy torches` |
+| 盾牌 | 1 | 30 CP | 防御近战和箭矢。 | `/mh buy shield` |
+| 抗火药水 | 1 | 42 CP | 饮用后抗火 3 分钟。 | `/mh buy fireproof` |
+| 夜视药水 | 1 | 26 CP | 饮用后夜视 3 分钟。 | `/mh buy vision` |
+| 橡木船 | 1 | 16 CP | 穿过河流，可载一名队友。 | `/mh buy boat` |
+| 梯子 | 12 | 9 CP | 攀登崖壁，留下队友也能用的路线。 | `/mh buy ladder` |
 
 ### 出售资源
 
@@ -262,16 +305,36 @@ CP（Combat Points）是个人对局货币，每局重新发放。标准预设�
 
 | 来源 | 默认变化 | 结算规则 |
 | --- | ---: | --- |
-| 击杀敌怪 | +5 CP | 每人每分钟最多 40 CP，与出售额度分开计算 |
+| [击杀敌怪](#打怪收益) | 0–40 CP | 每人每分钟最多 40 CP，与出售额度分开计算 |
 | 击杀敌方玩家 | +35 CP | 同一人 120 秒内再次击杀同一目标不重复发钱 |
 | 持续参赛 | +6 CP | 猎人出发后每 30 秒发给在线且可行动的参赛者 |
 | 猎人阵亡 | −20% | 按现有余额向下取整，单次最多扣 20 CP。逃亡者阵亡不扣款 |
 
-**80 CP 怎么花？** 拿 M4A1 时，T2 红点、垂直握把和 30 发 5.56×45 合计 75 CP。逃亡者想先拉开距离，可以先花 34 CP 买水桶和 32 块圆石，到岔路口再花 45 CP 留下假信号，合计 79 CP。
+**80 CP 怎么花？** 带 M4A1 可买 T2 红点、军用垂直握把和 30 发 5.56 弹，共 75 CP。想在林地拉开距离，可以带冲刺瓶、两张蜘蛛网和一桶水，共 74 CP。想和队友推矿道，可以买闪光瓶、急救瓶、32 块圆石和 30 发 9 mm 弹，共 66 CP。
 
 **服主调价**　在 B → 对局设置 → [补给](#补给) 调「商店价格」。默认 100%，可设 10%–1000%。枪械、弹药和常规物资按倍率计算，四舍五入到整数，最低 1 CP。例如 150% 时，一份原价 15 CP 的弹药售 23 CP。诱饵在[追踪](#追踪)中单独定价，资源收购单价固定。余额、击杀奖励和出售限额见[经济](#经济)。
 
-[商品与交易源码](src/main/java/dev/manhunt/Shop.java) · [收入与限额源码](src/main/java/dev/manhunt/Match.java) · [枪械和配件数据](docs/BALANCE.md)
+### 打怪收益
+
+**B → 出售 → 打怪收益** 可以查看这局的奖励。获得奖励时屏幕会提示实际到账的 CP。普通动物不发奖。末影龙按[屠龙规则](#无限时屠龙)单独判定。下表使用默认基准 5 CP。
+
+![对局中的敌怪悬赏表](docs/screens/55-market-bounties.png)
+
+| 默认 CP | 敌怪 |
+| ---: | --- |
+| 0 | 最小的史莱姆与岩浆怪、末影龙 |
+| 2 | 蠹虫、末影螨、恼鬼，其余尺寸的史莱姆与岩浆怪 |
+| 5 | 僵尸、蜘蛛和未单列的敌怪 |
+| 7 | 骷髅、流浪者、沼骸、溺尸、掠夺者、洞穴蜘蛛、猪灵 |
+| 9 | 苦力怕、女巫、幻翼、守卫者、僵尸疣猪兽 |
+| 12 | 烈焰人、末影人、恶魂、凋灵骷髅、疣猪兽、旋风人 |
+| 16 | 卫道士、猪灵蛮兵、潜影贝、闪电苦力怕 |
+| 24 | 唤魔者、劫掠兽、远古守卫者、幻术师 |
+| 40 | 监守者、凋灵 |
+
+调整基准后，每档按「默认 CP × 新基准 ÷ 5」四舍五入。基准与档位都为正数时，结算前的奖励最低为 1 CP。实际入账还受个人钱包余额上限和本分钟打怪额度约束。例如本分钟已打怪赚 35 CP，在默认上限 40 CP 下击杀烈焰人，钱包空间足够也只能再拿 5 CP。出售额度独立计算。
+
+[商品与交易源码](src/main/java/dev/manhunt/Shop.java) · [收入与限额源码](src/main/java/dev/manhunt/Match.java) · [枪械和配件数据](docs/ARSENAL.md)
 
 ## 全部设置
 
@@ -392,7 +455,7 @@ shopPriceScale = 1.0
 | 钱包上限 | 450 CP | 50–10000 | `walletCap` | 单人最多持有的 CP。卖出时超出部分会留在背包。 |
 | 击杀玩家奖励 | 35 CP | 0–500 | `playerReward` | 击倒敌方玩家获得的 CP。0 关闭。 |
 | 重复击杀冷却 | 120 秒 | 0–1800 | `sameVictimCooldownSeconds` | 对同一对手重复击杀的奖励间隔。0 不限制。 |
-| 击杀怪物奖励 | 5 CP | 0–100 | `monsterReward` | 击杀敌对生物的基础收益，受每分钟上限约束。 |
+| 击杀怪物奖励 | 5 CP | 0–100 | `monsterReward` | 以僵尸为基准，其他敌怪按[九档比例](#打怪收益)结算。0 关闭。 |
 | 每分钟打怪上限 | 40 CP | 0–500 | `mobCapPerMinute` | 每名玩家每个比赛分钟最多获得的打怪 CP。0 关闭打怪收益。 |
 | 每分钟出售上限 | 120 CP | 0–2000 | `saleCapPerMinute` | 每名玩家每个比赛分钟的出售收入上限。0 禁止出售。 |
 | 每半分钟收入 | 6 CP | 0–100 | `incomePer30Seconds` | 猎人出发后，每 30 秒为在场玩家发放的 CP。 |
@@ -412,7 +475,7 @@ shopPriceScale = 1.0
 | 应急补弹量 | 15 | 1–36 | `rescueRounds` | 弹尽时可免费获得的子弹数，依手持枪械决定口径。 |
 | 丢枪补发 | 开 | 开关 | `allowReplacement` | 丢失所有枪械后每局可免费补领一次初始枪。 |
 | 开局配装 | 职业自选 | 0–5 | `startingLoadout` | 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。 |
-| 主武器解锁等待 | 60 秒 | 0–14400 | `pistolOnlySeconds` | 手枪开局从猎人出发起计时。0 可立即买。仅限时局可设为不短于追杀时长，整局停售。 |
+| 枪械解锁等待 | 60 秒 | 0–14400 | `pistolOnlySeconds` | 手枪开局从猎人出发起计时。0 可立即买。仅限时局可设为不短于追杀时长，整局停售。 |
 
 ## 管理和换图
 
@@ -454,7 +517,7 @@ shopPriceScale = 1.0
 
 | 现象 | 优先检查 |
 | --- | --- |
-| GitHub 下载返回 404 | 确认已登录且账号有该私有仓库读取权限，再从 [v0.2.1 附件](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.2.1) 下载。 |
+| GitHub 下载返回 404 | 确认已登录且账号有该私有仓库读取权限，再从 [v0.3.0 附件](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.3.0) 下载。 |
 | PCL 拖入没有安装 | 确认选中的是 `.mrpack`。若启动器构建不支持导入或禁用了下载功能，展开[玩家安装](#玩家安装)里的手动步骤。 |
 | 服务器启动后立即关闭 | 先看启动窗口的 Java 版本、`eula.txt` 和 `logs/latest.log`。第一次停在 EULA 属正常行为。确认完整解压了 `libraries/`。 |
 | 朋友无法连接 | 确认已出现 `Done`、白名单包含对方、地址和端口正确。先测本机 `localhost`，再测局域网或私有组网。 |
@@ -468,15 +531,15 @@ shopPriceScale = 1.0
 <details>
 <summary>手动校验下载文件的 SHA-256</summary>
 
-把要验证的附件和 `SHA256SUMS.txt` 放在同一目录，比较完整的 64 位十六进制校验值。下例核对服务端，校验客户端时将文件名替换为 `TaCZ-Manhunt-0.2.1.mrpack`。
+把要验证的附件和 `SHA256SUMS.txt` 放在同一目录，比较完整的 64 位十六进制校验值。下例核对服务端，校验客户端时将文件名替换为 `TaCZ-Manhunt-0.3.0.mrpack`。
 
 ```powershell
-Get-FileHash .\TaCZ-Manhunt-Server-0.2.1.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\TaCZ-Manhunt-Server-0.3.0.zip -Algorithm SHA256 | Format-List
 Get-Content .\SHA256SUMS.txt
 ```
 
 ```sh
-sha256sum TaCZ-Manhunt-Server-0.2.1.zip
+sha256sum TaCZ-Manhunt-Server-0.3.0.zip
 cat SHA256SUMS.txt
 ```
 
@@ -486,21 +549,23 @@ cat SHA256SUMS.txt
 
 | 已验证 | 结果 |
 | --- | --- |
-| [规则测试](verification/logic/dev/manhunt/MatchTest.java) | 16 组 571 项断言，涵盖无限局模拟推进超过 24 小时、击龙归属、限时重开、命数、补偿、经济和手枪限购。 |
-| [无限时屠龙](verification/results/dragon-0.2.1.txt) | 2 局 56 步。猎人击杀测试龙后比赛继续，逃亡者击杀末地原版生成的龙后获胜并返回主世界。第二局猎人淘汰逃亡者获胜。 |
-| [设置与手枪](verification/results/settings-0.2.1.txt) | 5 局 217 步。三名不同职业角色的统一配装逐槽比对一致，已验证 Glock 17 实射、M1911 补弹、指南针切换、掉落和配置持久化。 |
-| 0.2.0 的[常规对局](verification/results/match-0.2.0.txt) 与[追踪](verification/results/signals-0.2.0.txt) | 上一版本的 77 + 39 步，覆盖 TaCZ 射击与换弹、交易、复活、奖励冷却、诱饵、观战及胜负。 |
-| [独立服启动](verification/results/server-0.2.1.txt) | Windows 解包启动到 EULA 提示，保持 `eula=false`。已另用关闭的测试世界验证备份、换图和旧图保留。 |
+| [规则测试](verification/logic/dev/manhunt/MatchTest.java) | 18 组 942 项断言，涵盖无限局模拟推进超过 24 小时、击龙归属、限时重开、命数、补偿、经济和手枪限购。 |
+| [中文商店](verification/results/market-0.3.0.txt) 与[英文商店](verification/results/market-en-0.3.0.txt) | 各 156 步。55 项成交，20 把枪限购、满弹与口径，120 种配件搭配，5 种投掷瓶实际效果，击杀分档、封顶与重开。 |
+| [常规对局](verification/results/match-0.3.0.txt) | 78 步。真实 TaCZ 射击与换弹、交易、复活、奖励冷却、胜负与重开。 |
+| 0.2.1 的[无限时屠龙](verification/results/dragon-0.2.1.txt) | 2 局 56 步。猎人击杀测试龙后比赛继续，逃亡者击杀末地原版生成的龙后获胜并返回主世界。第二局猎人淘汰逃亡者获胜。 |
+| 0.2.1 的[设置与手枪](verification/results/settings-0.2.1.txt) | 5 局 217 步。三名不同职业角色的统一配装逐槽比对一致，已验证 Glock 17 实射、M1911 补弹、指南针切换、掉落和配置持久化。 |
+| 0.2.0 的[追踪](verification/results/signals-0.2.0.txt) | 39 步，覆盖诱饵、中途观战、追击加速与计时。 |
+| [独立服启动](verification/results/server-0.3.0.txt) | Windows 解包启动到 EULA 提示，保持 `eula=false`。已另用关闭的测试世界验证备份、换图和旧图保留。 |
 
-0.2.1 的 273 个游戏内步骤使用一个真实客户端、内置服务器和最多两名模拟玩家。屠龙测试用脚本传送到末地，向龙头施加归属到玩家的致命攻击。完整速通、枪弹击龙、PCL 实际拖放安装、独立服生成世界、真人跨机器追杀和 Linux/NAS 启动仍待实测。旁观模式未做竞技级信息隔离，建议好友局事先约定旁观者不报点。
+0.3.0 使用真实客户端与内置服务器，其他玩家由脚本模拟。常规对局和中英文商店都从成品客户端包提取模组复测。新枪完成交易、口径、装填数和配件核对，20 把枪的真人交火节奏仍需实测。屠龙记录来自 0.2.1。完整速通、枪弹击龙、PCL 实际拖放安装、独立服生成世界、真人跨机器追杀和 Linux/NAS 启动仍待实测。同图立即重开可能保留地形变化、飞行中的药瓶与短暂药云。旁观模式未做竞技级信息隔离，建议好友局事先约定旁观者不报点。
 
 [复现测试与手动检查清单](verification/README.md) · [客户端手册](docs/CLIENT.md) · [服务端手册](docs/SERVER.md)
 
 ## 开发与构建
 
-[下载 v0.2.1 源码 ZIP](https://github.com/ChocoOrange27/TaCZ-Manhunt/archive/refs/tags/v0.2.1.zip)。仓库不跟踪 `dist/`、游戏运行库和第三方 JAR，本地构建产生的文件名可含空格，Release 的下载文件名统一使用连字符。
+[下载 v0.3.0 源码 ZIP](https://github.com/ChocoOrange27/TaCZ-Manhunt/archive/refs/tags/v0.3.0.zip)。仓库不跟踪 `dist/`、游戏运行库和第三方 JAR，本地构建产生的文件名可含空格，Release 的下载文件名统一使用连字符。
 
-- 发行 JAR 来自 [Build.ps1](tools/Build.ps1)。准备 JDK 21 和仅装有上述版本的完整 NeoForge 客户端游戏根目录，其中应包含 `libraries/`。从客户端包的 `overrides/mods/` 提取官方 TaCZ JAR 放到 `libs/official/`。脚本直接使用指定实例中的 NeoForge 和 Minecraft 映射库，不会向实例写文件。构建输出为 `build/libs/taczmanhunt-0.2.1.jar`。
+- 发行 JAR 来自 [Build.ps1](tools/Build.ps1)。准备 JDK 21 和仅装有上述版本的完整 NeoForge 客户端游戏根目录，其中应包含 `libraries/`。从客户端包的 `overrides/mods/` 提取官方 TaCZ JAR 放到 `libs/official/`。脚本直接使用指定实例中的 NeoForge 和 Minecraft 映射库，不会向实例写文件。构建输出为 `build/libs/taczmanhunt-0.3.0.jar`。
 - 另附 [1.21.1 ModDevGradle MDK](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle) 的 Wrapper 和开发配置。可在 JDK 21 下尝试 `./gradlew build`，Windows 使用 `gradlew.bat build`。优先使用本地 TaCZ，否则从 Modrinth Maven 解析。开发机访问 Gradle 分发站点超时，尚未验证这条构建路径。不要将两种方式产出的 JAR 同时安装。
 - `tools/Pack-Server.ps1` 的 Runtime 参数指向由 [NeoForge 安装器](https://neoforged.net/) 的 `--installServer` 生成的根目录。可直接使用本地服务端包解压后的目录。仅打包 Win/Linux 参数中需要的库、服务端补丁、配置、脚本、说明及两个指定模组，不收集任何存档或账号文件。
 
@@ -508,8 +573,8 @@ cat SHA256SUMS.txt
 # 在项目根目录用 PowerShell 7 执行，按实际安装位置修改路径。
 $env:JAVA_HOME = 'C:\Java\jdk-21'
 ./tools/Build.ps1 -Instance 'D:\Minecraft\Manhunt'
-New-Item -ItemType Directory -Force dist/0.2.1 | Out-Null
-Copy-Item build/libs/taczmanhunt-0.2.1.jar dist/0.2.1/
+New-Item -ItemType Directory -Force dist/0.3.0 | Out-Null
+Copy-Item build/libs/taczmanhunt-0.3.0.jar dist/0.3.0/
 ./tools/Pack-Client.ps1
 ./tools/Pack-Client.ps1 -VerifyOnly
 ./tools/Pack-Server.ps1 -Runtime 'D:\Minecraft\Server'
@@ -526,6 +591,8 @@ Copy-Item build/libs/taczmanhunt-0.2.1.jar dist/0.2.1/
 | [HuntServer](src/main/java/dev/manhunt/HuntServer.java) | 服务器线程上的权限、动作校验、追踪、重连、复活和结算 |
 | [PlayerState](src/main/java/dev/manhunt/PlayerState.java) | 玩家赛前快照、配装、位置与属性恢复 |
 | [Arsenal](src/main/java/dev/manhunt/Arsenal.java) 与 [Shop](src/main/java/dev/manhunt/Shop.java) | TaCZ API、按枪包构建物品、库存预检、价格和交易 |
+| [ArmsMarket](src/main/java/dev/manhunt/ArmsMarket.java) 与 [Catalog](src/main/java/dev/manhunt/Catalog.java) | 枪械、弹药、配件、道具和回收目录 |
+| [MobRewards](src/main/java/dev/manhunt/MobRewards.java) | 怪物分档、特殊状态和奖励换算 |
 | [Manhunt](src/main/java/dev/manhunt/Manhunt.java) 与 [Wire](src/main/java/dev/manhunt/Wire.java) | NeoForge 事件、指令及有长度上限的网络消息。商店只接收交易意图，规则提交按权限、版本和取值范围校验 |
 | [client](src/main/java/dev/manhunt/client) | 只在物理客户端加载的 B 键界面与 HUD。默认简体中文和英文按游戏语言切换 |
 | [verification](verification/) | 纯逻辑回归、临时客户端与模拟玩家、截图及原始步骤记录。测试模组不进入发行包 |

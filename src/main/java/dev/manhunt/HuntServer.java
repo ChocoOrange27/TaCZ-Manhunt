@@ -3,12 +3,15 @@ package dev.manhunt;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 
@@ -147,7 +150,8 @@ public final class HuntServer {
                 game.active() ? game.lead : rules().get(LEAD),
                 sig == null ? "" : sig.name, sig == null ? "" : sig.dimension,
                 sig == null ? 0 : sig.x, sig == null ? 0 : sig.z, sig == null ? 0 : now - sig.time,
-                roster, game.active() && s != null ? Shop.offers(p, game, s) : List.of(),
+                roster, game.active() && s != null ? Shop.offers(p, game, s,
+                        Math.max(0, decoyCooldown.getOrDefault(s.id, 0) - now)) : List.of(),
                 note != null && note.expires > server.getTickCount() ? note.text : "",
                 PlayerState.boosted(p), decoys.containsKey(p.getUUID()), revision, rules().values(), status);
     }
@@ -617,7 +621,14 @@ public final class HuntServer {
         }
         if (game.playing(killer)) {
             if (entity instanceof EnderDragon && game.dragonKilled(killer)) return false;
-            if (entity instanceof Enemy) game.mob(killer);
+            if (entity instanceof Enemy && source instanceof ServerPlayer p) {
+                var tier = MobRewards.tier(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString(),
+                        entity instanceof Slime slime ? slime.getSize() : 0,
+                        entity instanceof Creeper creeper && creeper.isPowered());
+                int paid = game.mob(killer, tier);
+                if (paid > 0) p.displayClientMessage(entity.getType().getDescription().copy()
+                        .append("  +" + paid + " CP"), true);
+            }
         }
         return false;
     }
