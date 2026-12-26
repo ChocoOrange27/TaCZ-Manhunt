@@ -4,7 +4,7 @@ license="GPL-3.0-only"
 
 [[mods]]
 modId="taczmanhunt"
-version="0.4.0"
+version="0.5.0"
 displayName="TaCZ Manhunt"
 authors="TaCZ Manhunt Project"
 description='''Timed survival manhunt with TaCZ, delayed tracking and an in-game quartermaster. Press B to join. / 按 B 加入枪械追杀。'''

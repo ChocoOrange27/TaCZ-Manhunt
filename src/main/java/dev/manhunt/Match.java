@@ -16,6 +16,22 @@ public final class Match {
         public int get(Setting key) { return key.get(values); }
         public boolean enabled(Setting key) { return get(key) != 0; }
         public boolean unlimited() { return get(DURATION) == 0; }
+        public boolean counter() { return enabled(COUNTER); }
+        public boolean signals(boolean runner) {
+            return runner ? (get(REVERSE_TRACK) & 1) != 0 : enabled(SIGNALS);
+        }
+        public boolean compass(boolean runner) {
+            return runner ? (get(REVERSE_TRACK) & 2) != 0 : enabled(COMPASS);
+        }
+        /** Never sample a waiting player at the spectator anchor. */
+        int firstSample(boolean recipientRunner, int lead) {
+            return recipientRunner == counter() ? Math.max(0, lead - get(DELAY)) : lead;
+        }
+        int untilPing(boolean recipientRunner, int lead, int now) {
+            if (!signals(recipientRunner)) return 0;
+            int first = firstSample(recipientRunner, lead) + get(DELAY);
+            return now < first ? first - now : get(PING) - (now - first) % get(PING);
+        }
         public double factor(Setting key) { return get(key) / 100.0; }
 
         public int prices(int cp) { return Math.max(1, (cp * get(COST) + 50) / 100); }
@@ -25,6 +41,19 @@ public final class Match {
         }
         public float headshot(float original) {
             return (float)Math.max(0, 1 + (original - 1) * factor(HEADSHOT));
+        }
+    }
+
+    /** Only a band and optional eight-way bearing leave the server. */
+    record Alert(int tier, int bearing) {
+        static final Alert NONE = new Alert(0, -1);
+        static Alert at(Rules rules, double dx, double dy, double dz) {
+            int mode = rules.get(ALERT);
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz) / rules.get(ALERT_RADIUS);
+            if (mode == 0 || d > 1) return NONE;
+            int direction = mode < 2 || dx * dx + dz * dz < .25 ? -1 :
+                    Math.floorMod((int)Math.round(Math.atan2(dx, -dz) * 4 / Math.PI), 8);
+            return new Alert(d <= 1.0 / 3 ? 3 : d <= 2.0 / 3 ? 2 : 1, direction);
         }
     }
 
@@ -67,7 +96,8 @@ public final class Match {
         int loadout = rules.get(LOADOUT);
         return (loadout == 1 || loadout == 2) && now < lead + rules.get(PISTOL_TIME);
     }
-    boolean playing(Seat s) { return s != null && active() && s.alive() && (live() || s.runner()); }
+    boolean pursuing(Seat s) { return s.runner() == rules.counter(); }
+    boolean playing(Seat s) { return s != null && active() && s.alive() && (live() || !pursuing(s)); }
     /** The head start always counts down. Only untimed chases count up from release. */
     int clockSeconds() {
         if (!active()) return 0;
@@ -126,11 +156,11 @@ public final class Match {
         rules = r;
         now = 0;
         winner = "";
-        int runners = (int) seats.values().stream().filter(Seat::runner).count();
-        int extra = Math.min(4, Math.max(0, seats.size() - runners * 2));
+        int prey = (int) seats.values().stream().filter(s -> !pursuing(s)).count();
+        int extra = Math.min(4, Math.max(0, seats.size() - prey * 2));
         lead = r.get(LEAD) + extra * r.get(EXTRA_LEAD);
-        int runnerBonus = r.get(LOADOUT) == 0 ? extra * r.get(EXTRA_CP) : 0;
-        seats.values().forEach(s -> s.reset(Math.min(r.get(CAP), r.get(START) + (s.runner() ? runnerBonus : 0))));
+        int bonus = r.get(LOADOUT) == 0 ? extra * r.get(EXTRA_CP) : 0;
+        seats.values().forEach(s -> s.reset(Math.min(r.get(CAP), r.get(START) + (pursuing(s) ? 0 : bonus))));
         phase = lead == 0 ? "live" : "headstart";
     }
 
@@ -170,10 +200,10 @@ public final class Match {
             if (s.eliminated) continue;
             if (s.runner()) {
                 runner = true;
-                connectedRunner |= s.alive();
+                connectedRunner |= pursuing(s) ? s.online : s.alive();
             } else {
                 hunter = true;
-                connectedHunter |= s.online;
+                connectedHunter |= pursuing(s) ? s.online : s.alive();
             }
         }
         if (!runner || !hunter) finish(runner ? "runner" : hunter ? "hunter" : "draw");
@@ -181,12 +211,14 @@ public final class Match {
             finish("draw");
         else if (rules.unlimited() && seats.values().stream().noneMatch(s -> !s.bot && s.runner() && !s.eliminated))
             finish("hunter");
-        else if (!rules.unlimited() && now >= lead + rules.get(DURATION))
-            finish(connectedRunner ? "runner" : connectedHunter ? "hunter" : "draw");
+        else if (!rules.unlimited() && now >= lead + rules.get(DURATION)) {
+            if (rules.counter()) finish(connectedHunter ? "hunter" : connectedRunner ? "runner" : "draw");
+            else finish(connectedRunner ? "runner" : connectedHunter ? "hunter" : "draw");
+        }
     }
 
     boolean dragonKilled(Seat killer) {
-        if (!playing(killer) || !killer.runner() || !rules.enabled(DRAGON)) return false;
+        if (!playing(killer) || rules.counter() || !killer.runner() || !rules.enabled(DRAGON)) return false;
         finish("runner");
         return true;
     }
@@ -224,7 +256,7 @@ public final class Match {
         int lives = rules.get(victim.runner() ? RUNNER_LIVES : HUNTER_LIVES);
         if (lives > 0 && victim.deaths >= lives) victim.eliminated = true;
         else victim.returnAt = now + rules.get(victim.runner() ? RUNNER_RESPAWN : RESPAWN);
-        if (!victim.runner()) victim.cp -= Math.min(rules.get(FEE_CAP), victim.cp * rules.get(FEE) / 100);
+        if (pursuing(victim)) victim.cp -= Math.min(rules.get(FEE_CAP), victim.cp * rules.get(FEE) / 100);
         checkVictory();
         return bonus;
     }

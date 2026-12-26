@@ -1,0 +1,90 @@
+1 Remote test CheckRunner
+92 OK Joined dedicated server
+96 OK Loopback only
+107 OK B panel visible
+108 OK OP in a solo lobby with bots off by default
+109 OK Save original player state
+110 OK Marker items delivered
+350 OK Wait for first-login and recipe notifications to expire
+357 OK Click runner
+364 OK Click settings
+371 OK Click settings.group.bots
+378 OK Click rule.botsEnabled
+385 OK Click rule.botSkill
+391 OK Capture 01-bot-settings
+398 OK Click settings.save
+399 OK Hunter bot auto-joined on hard
+406 OK Click settings.back
+422 OK Configure timed simultaneous start and M4A1 on both teams
+423 OK Rules applied and ready bot retained
+430 OK Click ready
+431 OK Solo player and bot are ready
+437 OK Capture 02-bot-lobby
+444 OK Click start
+445 OK Physical 100 HP rifle bot and player deployed
+446 Hunter position (0.5, -59.95078125, 12.5)
+446 OK Record bot starting position
+452 OK Solid wall blocks line of sight
+455 OK Record magazine while covered
+467 OK No shots fired through opaque cover
+490 OK Hunter navigated past the three-high wall
+491 Hunter pursued to (-2.518129400724455, -60.0, 5.28183115252649)
+491 OK Hunter closed more than 1.5 blocks without a teleport
+492 OK Tier-only alert has no bearing or reverse coordinates
+498 OK Capture 03-bot-pursuit
+499 OK Remove test wall
+500 OK Stop lateral movement for a reproducible shot
+504 OK Position the target at three blocks
+511 OK Synchronized firing positions
+516 OK Aim at the hunter
+538 Shooting tacz:m4a1 loaded=30 position=(0.5, -60.0, -11.5) aim=false cooldown=0
+538 OK Fire one real TaCZ round
+539 Player ammunition 30 -> 29, hunter HP 97.9
+539 OK One round consumed and bot took gun damage
+541 OK Release aim
+542 Player HP 76.90002, hunter ammunition 18
+542 OK Hunter fired and damaged the player before any command damage
+548 OK Capture 04-bot-impact
+549 OK Knock out hunter with credited damage
+554 OK Bot knockout recorded on scoreboard
+614 OK New hunter body at full HP after respawn delay
+615 OK Record the remaining magazine after respawn
+755 Bot ammunition 0 -> 30
+755 OK Observed an actual bot magazine refill
+869 OK Hunter bot won with one elimination
+870 OK Restored inventory, attributes and no tracked bot entity
+871 OK B panel visible
+877 OK Capture 05-bot-victory
+884 OK Click hunter
+885 OK Player switched teams
+891 OK Swap bot team and start both sides with pistols
+892 OK One runner bot ready
+899 OK Click ready
+900 OK Human hunter ready
+907 OK Click start
+908 OK Runner released while human hunter waits
+913 OK Temporary glass enclosure on superflat ground
+915 OK Clear interior
+917 OK Protect blocks from mobs
+919 OK Place one exposed ore block
+920 OK Coal ore placement received
+922 OK Position bot next to ore
+926 OK Runner inside enclosure
+1026 OK Coal preserved while mobGriefing is off
+1053 OK Visible stone pickaxe while mining
+1059 OK Capture 06-bot-mining
+1092 OK Server removed coal ore during autonomous mining
+1098 OK Capture 07-bot-mined
+1100 OK Remove temporary enclosure
+1101 OK Glass removed
+1294 OK Live runner signal received and hunter deployed with Glock
+1300 OK Capture 08-bot-tracking
+1302 OK Knock out runner with player attribution
+1303 OK Human hunter won by eliminating the only bot runner
+1304 OK Restored inventory, attributes and no tracked bot entity
+1305 OK B panel visible
+1311 OK Capture 09-bot-results
+1316 OK Disable bots
+1317 OK Bot seats removed after disabling
+1319 OK Remove markers
+1320 OK Original marker count

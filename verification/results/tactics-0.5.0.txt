@@ -1,0 +1,86 @@
+118 OK Single player, no cheats or second connection
+127 OK Open B and observe incoming snapshots
+136 OK Click runner
+145 OK Click settings
+154 OK Click settings.unlimited
+163 OK Draft durationSeconds = 0
+172 OK Toggle or cycle counterHunt
+181 OK Draft durationSeconds = 1200
+190 OK Set headStartSeconds = 14
+199 OK Capture counter defaults
+208 OK Click settings.group.respawn
+218 OK Draft hunterLives = 1
+227 OK Click settings.group.combat
+236 OK Set gunDamageScale = 10
+245 OK Set regenHPPerSecond = 0
+254 OK Click settings.group.intel
+263 OK Toggle or cycle runnerTracking
+272 OK Toggle or cycle runnerTracking
+281 OK Toggle or cycle hunterAlert
+290 OK Toggle or cycle hunterAlert
+300 OK Capture reverse tracking and alert settings
+309 OK Click settings.group.economy
+318 OK Set startingCP = 350
+327 OK Set incomePer30Seconds = 0
+336 OK Click settings.group.supply
+345 OK Toggle or cycle startingLoadout
+354 OK Set pistolOnlySeconds = 12
+363 OK Click settings.group.bots
+372 OK Toggle or cycle botsEnabled
+381 OK Toggle or cycle botMining
+390 OK Toggle or cycle botBridge
+399 OK Click settings.plans
+408 OK Name the plan
+419 OK Click settings.plans.save
+420 OK Full local snapshot persisted with stable keys, server unchanged
+429 OK Capture saved plan
+438 OK Click settings.back
+447 OK Click settings.discard
+456 OK Click settings.group.economy
+465 OK Draft startingCP = 80
+474 OK Click settings.plans
+483 OK Click settings.plans.view
+493 OK Read-only preview
+502 OK Click settings.plans.load
+511 OK Draft headStartSeconds = 14
+520 OK Click settings.group.economy
+529 OK Draft startingCP = 350
+530 OK Loading changes only the draft
+539 OK Click settings.save
+540 OK Explicit save commits exactly the loaded plan and creates a ready hunter
+549 OK Click settings.plans
+558 OK Click settings.plans.delete
+559 OK Delete confirmation still pending
+568 OK Click settings.plans.remove
+569 OK Removing local copy leaves server rules intact
+578 OK Click settings.back
+587 OK Click settings.back
+596 OK Click ready
+597 OK Both ready for counter-hunt
+606 OK Click start
+607 OK Hunter deployed first while runner waits as spectator
+608 OK Record independent hunter start
+Hunter moved from (0.5, -60.0, 0.5) to (1.3193692719685872, -60.0, 1.237857530510198)
+625 OK Hunter moved without intervention before release
+634 OK Capture waiting runner
+801 OK Wait until the delayed sample was taken
+802 OK Move to a different grid before release
+881 OK Reverse delayed signal, live compass and close south alert agree
+882 OK Client received delayed hunter coordinates and alert
+891 OK Verify client compass points to the newer sample
+1101 OK Pistol-only period still active after the usual upgrade time
+TaCZ Manhunt | live | 1189s |  [CheckRunner/runner 350CP, [BOT] H1/hunter✓ 350CP]
+1102 OK No premature gun purchase or hidden charge
+TaCZ Manhunt | live | 1188s |  [CheckRunner/runner 350CP, [BOT] H1/hunter✓ 255CP]
+1126 OK Hunter bought MP5 after the pistol lock
+TaCZ Manhunt | live | 1183s |  [CheckRunner/runner 350CP, [BOT] H1/hunter✓ 225CP]
+1226 OK Hunter installed compatible extended magazine
+1236 OK Client sees MP5 and its installed magazine
+1237 OK Wound bot at rest with natural match regeneration disabled
+1246 OK Bot threw an actual splash potion
+Bot HP 65 -> 72.0
+TaCZ Manhunt | live | 1182s |  [CheckRunner/runner 350CP, [BOT] H1/hunter✓ 207CP]
+1247 OK Healing and cost observed
+1248 OK Remove test walls and credit the last hunter knockout
+1249 OK Runner wins counter-hunt and original health is restored
+1259 OK Capture 08-counter-result

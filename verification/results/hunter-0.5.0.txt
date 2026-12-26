@@ -1,0 +1,145 @@
+1 Remote test CheckHunter
+69 OK Joined dedicated server
+73 OK Loopback only
+84 OK B panel visible
+85 OK Lobby snapshot over TCP
+88 OK Permissions and initial inventory
+89 OK Ready for joined
+90 OK Both clients reached joined
+94 OK Original items received
+101 OK Click hunter
+102 OK Role hunter
+103 OK Both clients visible
+104 OK Ready for lobby
+105 OK Both clients reached lobby
+109 OK Hunter disconnects
+119 OK Host saw departure
+134 OK Reconnect on the same socket address
+177 OK Joined dedicated server
+181 OK Loopback only
+192 OK B panel visible
+193 OK Clean lobby role
+200 OK Click hunter
+201 OK Hunter rejoined
+202 OK Lobby restored
+203 OK Ready for configured-lobby
+204 OK Both clients reached configured-lobby
+207 OK Non-OP requests a rule change
+208 OK Server rejected non-OP rule update
+209 OK Ready for denied
+210 OK Both clients reached denied
+213 OK Both clients see the new duration
+214 OK Ready for settings
+215 OK Both clients reached settings
+222 OK Click ready
+224 OK Both ready on this client
+230 OK Capture 01-lobby
+235 OK Non-OP requests start
+236 OK Server denied unauthorized start
+237 OK Ready for checked
+238 OK Both clients reached checked
+246 OK Both deployed at 80 CP
+326 OK Hunter released, 100 HP, full rifle
+327 OK Runner signal received
+333 OK Capture 02-live
+334 OK Ready for first-fix
+335 OK Both clients reached first-fix
+344 OK Arrived on the signal lane
+426 OK Delayed signal renewed at shifted grid center with a fresh timer
+432 OK Capture 02-side
+434 OK Turn toward the last published fix
+440 OK Capture 02-ahead
+441 OK Ready for verified-turn
+442 OK Both clients reached verified-turn
+453 OK B panel visible
+460 OK Click gear
+467 OK Click shop.group.survival
+473 OK Buy bread via panel
+474 OK Four bread delivered and eight CP debited
+480 OK Capture 03-trade
+484 OK Close shop
+485 OK Ready for traded
+486 OK Both clients reached traded
+490 OK Hunter disconnects
+507 OK Runner acknowledged disconnection
+522 OK Reconnect on the same socket address
+556 OK Joined dedicated server
+560 OK Loopback only
+571 OK B panel visible
+572 OK Hunter role, HP, inventory, CP and full rifle survived reconnection
+578 OK Capture 04-rejoined
+581 OK Back in game
+639 OK Vanilla login protection elapsed
+640 OK Ready for returned
+641 OK Both clients reached returned
+660 OK Firing positions synchronized
+661 OK Ready for in-position
+663 OK Both clients reached in-position
+687 OK Aim
+709 Shooting tacz:m4a1 loaded=30 position=(-111.5, 304.0, -236.5) aim=false cooldown=0
+709 OK Fire a TaCZ round
+710 Rifle ammunition 30 -> 29
+710 OK One round consumed
+714 OK Release aim
+720 OK Capture 05-impact
+721 OK Ready for hit
+722 OK Both clients reached hit
+730 OK Hunter knockout registered
+799 OK Hunter respawned with protection
+839 OK Protection expired
+840 OK Ready for respawned
+841 OK Both clients reached respawned
+848 OK Hunter victory and synchronized scoreboard
+849 OK Original inventory and HP restored
+850 OK B panel visible
+856 OK Capture 06-results
+857 OK Ready for settled
+858 OK Both clients reached settled
+870 OK Original marker count
+871 OK Ready for done
+872 OK Both clients reached done
+879 OK Two humans and two ready bots on this client
+880 OK Ready for mixed-roster
+881 OK Both clients reached mixed-roster
+888 OK Click ready
+889 OK Four participants ready
+895 OK Capture 07-mixed-lobby
+896 OK Ready for mixed-ready
+897 OK Both clients reached mixed-ready
+905 OK Both clients see only the runner bot during the head start
+999 OK Both bot teammates physically present in the live match
+1010 OK B panel visible
+1017 OK Click team
+1023 OK Capture 08-mixed-team
+1024 OK Ready for mixed-live
+1025 OK Both clients reached mixed-live
+1031 OK Draw, real player restore and both bot entities removed
+1032 OK Ready for mixed-settled
+1033 OK Both clients reached mixed-settled
+1038 OK Only two human seats after disabling bots
+1039 OK Ready for mixed-finished
+1040 OK Both clients reached mixed-finished
+1065 OK Counter-hunt rules synchronized
+1066 OK B panel visible
+1067 OK Ready for counter-lobby
+1068 OK Both clients reached counter-lobby
+1075 OK Click ready
+1076 OK Both ready for counter-hunt
+1077 OK Ready for counter-ready
+1078 OK Both clients reached counter-ready
+1086 OK Only hunter released, no coordinates or proximity leak
+1179 OK Both released for reverse tracking
+1180 OK Ready for counter-position
+1197 OK Both clients reached counter-position
+1198 OK Ready for counter-ping
+1280 OK Both clients reached counter-ping
+1282 OK No tracking data or compass for hunter
+1288 OK Capture 09-counter
+1289 OK Ready for counter-shot
+1290 OK Both clients reached counter-shot
+1294 OK Runner victory and inventory restoration
+1295 OK Ready for counter-end
+1299 OK Both clients reached counter-end
+1307 OK Counter-hunt disabled again
+1308 OK Ready for counter-finished
+1309 OK Both clients reached counter-finished

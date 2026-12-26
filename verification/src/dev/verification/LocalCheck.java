@@ -29,7 +29,7 @@ public final class LocalCheck {
     private volatile String result;
     private int elapsed;
     private int exitDelay;
-    private final boolean solo = mode.equals("SoloBots");
+    private final boolean solo = mode.equals("SoloBots") || mode.equals("SoloTactics") || mode.equals("Terrain");
     private final SimulatedHunter bot = solo ? null : new SimulatedHunter();
     private Scenario scenario;
 

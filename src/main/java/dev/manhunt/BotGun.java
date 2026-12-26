@@ -31,6 +31,21 @@ final class BotGun {
         return gun.getCurrentAmmoCount(stack) + (gun.hasBulletInBarrel(stack) ? 1 : 0);
     }
 
+    boolean reloading() {
+        var state = IGunOperator.fromLivingEntity(owner).getDataHolder();
+        return state.reloadStateType.isReloading() || state.isBolting;
+    }
+
+    boolean needsReload() {
+        ItemStack stack = owner.getMainHandItem();
+        return stack.getItem() instanceof IGun gun && loaded(gun, stack) <= 3
+                && (gun.useDummyAmmo(stack) ? gun.getDummyAmmoAmount(stack) : startingReserve) > 0;
+    }
+
+    void pause(int ticks) {
+        nextShot = Math.max(nextShot, owner.tickCount + ticks);
+    }
+
     boolean empty() {
         ItemStack stack = owner.getMainHandItem();
         return stack.getItem() instanceof IGun gun && loaded(gun, stack) == 0
@@ -63,6 +78,8 @@ final class BotGun {
             operator.draw(owner::getMainHandItem);
             drawn = stack;
             targetId = -1;
+            shots = 0;
+            nextReload = 0;
         }
 
         int now = owner.tickCount;

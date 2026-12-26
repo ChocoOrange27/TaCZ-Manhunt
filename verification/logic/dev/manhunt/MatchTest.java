@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import dev.manhunt.Match.Alert;
 import dev.manhunt.Match.Rules;
 import dev.manhunt.Match.Seat;
 
@@ -27,6 +28,7 @@ public final class MatchTest {
                 MatchTest::respawnAndRewards, MatchTest::limitedLives, MatchTest::unlimitedLives,
                 MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn,
                 MatchTest::unlimitedChase, MatchTest::dragonCredit, MatchTest::rematch,
+                MatchTest::counterOpening, MatchTest::counterVictory, MatchTest::tracking, MatchTest::alerts,
                 MatchTest::botLobby, MatchTest::botCombat, MatchTest::botVictory);
         scenarios.forEach(Runnable::run);
         System.out.println("PASS MatchTest: " + scenarios.size() + " scenarios, " + checks + " checks");
@@ -482,9 +484,137 @@ public final class MatchTest {
     }
 
     private static View snapshot(Match m) {
-        return new View(false, false, m.phase, m.clockSeconds(), m.winner, "runner", "assault",
-                false, false, 0, 0, 0, 0, 0, 0, 0, 0, m.rules.get(DURATION), m.lead,
-                "", "", 0, 0, 0, List.of(), List.of(), "", false, false, 0, m.rules.values(), "");
+        return snapshot(m, "runner");
+    }
+
+    private static View snapshot(Match m, String role) {
+        Seat s = m.seats.values().stream().filter(player -> player.role.equals(role)).findFirst().orElse(null);
+        return new View(false, false, m.phase, m.clockSeconds(), m.winner, role, "assault",
+                false, s != null && s.eliminated, 0, 0, 0, 0, s == null ? 0 : Math.max(0, s.returnAt - m.now),
+                0, 0, 0, m.rules.get(DURATION), m.lead,
+                "", "", 0, 0, 0, List.of(), List.of(), "", false, false, 0, m.rules.values(), "", 0, -1);
+    }
+
+    private static void counterOpening() {
+        var draft = new ArrayList<>(DEFAULT.values());
+        draft.set(COUNTER.ordinal(), 1);
+        invalid(draft, "counter"); // Unlimited hunter lives.
+        draft.set(HUNTER_LIVES.ordinal(), 1);
+        draft.set(DURATION.ordinal(), 0);
+        invalid(draft, "counter"); // A counter hunt must have a deadline.
+
+        Match m = new Match();
+        Seat hunter = join(m, "hunter");
+        Seat runner = join(m, "runner");
+        join(m, "runner");
+        start(m, rules(Map.of(COUNTER, 1, HUNTER_LIVES, 2, RUNNER_LIVES, 2, LEAD, 5, EXTRA_LEAD, 3)));
+        check(m.rules.counter() && snapshot(m).counter() && m.pursuing(runner) && !m.pursuing(hunter),
+                "runner pursues in counter hunt");
+        check(m.lead == 8 && hunter.cp == 95 && runner.cp == 80, "outnumbered hunter gets time and CP");
+        advance(m, 7);
+        check(m.playing(hunter) && !m.playing(runner) && m.clockSeconds() == 1, "hunter leaves first");
+        check(snapshot(m, "hunter").released() && !snapshot(m).released(), "counter head start on client");
+        check(m.down(runner, hunter) == 0 && runner.deaths == 0, "waiting pursuer immune");
+        m.advance();
+        check(m.live() && m.playing(runner) && snapshot(m).released() && m.clockSeconds() == 1200,
+                "counter timer starts at release");
+        check(!m.dragonKilled(runner) && !m.dragonKilled(hunter) && m.live(), "counter ignores dragon victory");
+        m.down(hunter, runner);
+        check(hunter.cp == 95 && hunter.returnAt == m.now + RESPAWN.def && !snapshot(m, "hunter").released(),
+                "hunter pays no death fee and uses hunter respawn clock");
+        advance(m, RESPAWN.def);
+        check(snapshot(m, "hunter").released() && hunter.shieldUntil == m.now + SHIELD.def,
+                "hunter shield follows team");
+        m.down(runner, hunter);
+        check(runner.cp == 95 && runner.returnAt == m.now + RUNNER_RESPAWN.def && !snapshot(m).released(),
+                "pursuing runner pays capped fee on 115 CP and waits runner respawn time");
+        m.finish("draw");
+        start(m, rules(Map.of(COUNTER, 1, HUNTER_LIVES, 1, LOADOUT, 1)));
+        check(m.lead == 35 && hunter.cp == runner.cp, "fixed loadout retains only time compensation");
+        m.finish("draw");
+        start(m, DEFAULT);
+        check(!snapshot(m).counter() && snapshot(m).released() && !snapshot(m, "hunter").released()
+                && m.lead == 30 && hunter.cp == runner.cp, "regular rematch restores roles and bonuses");
+    }
+
+    private static void counterVictory() {
+        Rules shortRound = rules(Map.of(COUNTER, 1, DURATION, 30, LEAD, 0, HUNTER_LIVES, 2, RESPAWN, 3));
+        Duel survived = new Duel(shortRound);
+        advance(survived.game, 27);
+        survived.game.down(survived.hunter, survived.runner);
+        advance(survived.game, 3);
+        check(survived.game.winner.equals("hunter") && !snapshot(survived.game).released(),
+                "hunter respawn at deadline counts as survival");
+        Duel waiting = new Duel(shortRound);
+        advance(waiting.game, 28);
+        waiting.game.down(waiting.hunter, waiting.runner);
+        advance(waiting.game, 2);
+        check(waiting.game.winner.equals("runner"), "hunter cannot survive in respawn queue");
+        Duel offline = new Duel(shortRound);
+        advance(offline.game, 29);
+        offline.hunter.online = false;
+        offline.game.advance();
+        check(offline.game.winner.equals("runner"), "offline hunter cannot claim survival");
+        Duel stopped = new Duel(shortRound);
+        stopped.game.down(stopped.runner, stopped.hunter);
+        check(stopped.game.winner.equals("hunter"), "eliminating every runner ends counter hunt early");
+        Match m = new Match();
+        Seat a = join(m, "hunter");
+        Seat b = join(m, "hunter");
+        Seat runner = join(m, "runner");
+        start(m, rules(Map.of(COUNTER, 1, LEAD, 0, HUNTER_LIVES, 1)));
+        m.down(a, runner);
+        check(m.live() && a.eliminated && !snapshot(m, "hunter").released(), "another hunter survives");
+        m.down(b, runner);
+        check(m.winner.equals("runner") && runner.kills == 2, "eliminate every hunter to win");
+    }
+
+    private static void tracking() {
+        for (int reverse = 0; reverse < 4; reverse++) {
+            Rules r = rules(Map.of(REVERSE_TRACK, reverse, SIGNALS, 0, COMPASS, 1));
+            Match m = new Duel(r).game;
+            View runner = snapshot(m), hunter = snapshot(m, "hunter"), spectator = snapshot(m, "none");
+            check(r.signals(true) == (reverse == 1 || reverse == 3) && r.compass(true) == (reverse >= 2)
+                    && runner.signals() == r.signals(true) && runner.compass() == r.compass(true),
+                    "runner tracking option " + reverse);
+            check(!r.signals(false) && r.compass(false) && !hunter.signals() && hunter.compass()
+                    && r.untilPing(false, m.lead, m.now) == 0, "hunter compass independent of runner tracking");
+            check(!spectator.signals() && !spectator.compass() && !spectator.released(), "no spectator intel");
+        }
+        for (int counter = 0; counter <= 1; counter++) {
+            Rules r = rules(Map.of(COUNTER, counter, HUNTER_LIVES, 1, REVERSE_TRACK, 3, DELAY, 4, PING, 10));
+            boolean pursuer = counter == 1;
+            check(r.firstSample(pursuer, 15) == 11 && r.firstSample(!pursuer, 15) == 15,
+                    "never sample waiting pursuer before release");
+            check(r.untilPing(pursuer, 15, 14) == 1 && r.untilPing(pursuer, 15, 15) == 10
+                    && r.untilPing(pursuer, 15, 34) == 1, "pursuer signal delivered on release and each period");
+            check(r.untilPing(!pursuer, 15, 14) == 5 && r.untilPing(!pursuer, 15, 19) == 10,
+                    "prey receives first signal one delay after release");
+            check(r.firstSample(pursuer, 2) == 0 && r.untilPing(pursuer, 2, 2) == 2
+                    && r.untilPing(!pursuer, 2, 2) == 4, "short lead preserves signal delay");
+            check(r.untilPing(true, 0, 0) == 4 && r.untilPing(false, 0, 0) == 4,
+                    "no instant signal with zero lead");
+        }
+    }
+
+    private static void alerts() {
+        check(Alert.at(DEFAULT, 1, 0, 1).equals(Alert.NONE), "proximity alerts off by default");
+        Rules bands = rules(Map.of(ALERT, 1));
+        check(Alert.at(bands, 16, 0, 0).equals(new Alert(3, -1))
+                && Alert.at(bands, 16.01, 0, 0).equals(new Alert(2, -1)), "near boundary without bearing");
+        check(Alert.at(bands, 0, 32, 0).tier() == 2 && Alert.at(bands, 0, 32.01, 0).tier() == 1,
+                "middle boundary includes vertical distance");
+        check(Alert.at(bands, 0, 0, 48).tier() == 1 && Alert.at(bands, 0, 1, 48).equals(Alert.NONE),
+                "3D radius inclusive at outer edge");
+        Rules compass = rules(Map.of(ALERT, 2, ALERT_RADIUS, 12));
+        int[][] offsets = {{0,-1}, {1,-1}, {1,0}, {1,1}, {0,1}, {-1,1}, {-1,0}, {-1,-1}};
+        for (int i = 0; i < offsets.length; i++) {
+            check(Alert.at(compass, offsets[i][0], 0, offsets[i][1]).equals(new Alert(3, i)),
+                    "eight-way bearing clockwise from north " + i);
+        }
+        check(Alert.at(compass, 0.1, 6, 0).equals(new Alert(2, -1)), "no ambiguous overhead bearing");
+        check(Alert.at(compass, -12, 0, 0).equals(new Alert(1, 6))
+                && Alert.at(compass, -12.1, 0, 0).equals(Alert.NONE), "custom alert radius");
     }
 
     private static void unlimitedChase() {

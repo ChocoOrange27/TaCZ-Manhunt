@@ -70,7 +70,7 @@ final class Tracker {
     private static boolean update(ItemStack item, ServerPlayer hunter, Match.Seat runner, GlobalPos position) {
         boolean zh = hunter.clientInformation().language().startsWith("zh");
         boolean signal = position != null && position.dimension().equals(hunter.level().dimension())
-                && runner != null && !runner.id.equals(hunter.getUUID()) && runner.runner() && runner.alive();
+                && runner != null && !runner.id.equals(hunter.getUUID()) && runner.alive();
         String name = zh ? "追踪指南针" : "Tracker";
         if (runner != null) name += " · " + runner.name;
         if (!signal) name += zh ? " · 无信号" : " · No signal";

@@ -11,6 +11,7 @@ import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.util.DefaultGunAttachments;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /** Server-side bridge to TaCZ. Resolve the current gun pack at use time, including after a reload. */
@@ -41,6 +42,10 @@ public final class Arsenal {
     }
 
     public static ItemStack gun(ServerPlayer player, String id) {
+        return gun((LivingEntity) player, id);
+    }
+
+    static ItemStack gun(LivingEntity buyer, String id) {
         var key = key(id);
         if (key == null) return ItemStack.EMPTY;
         var index = TimelessAPI.getCommonGunIndex(key).orElse(null);
@@ -57,7 +62,7 @@ public final class Arsenal {
                 .setAmmoCount(data.getAmmoAmount() - (chambered ? 1 : 0))
                 .setAmmoInBarrel(chambered)
                 .putAllVirtualAttachment(DefaultGunAttachments.defaults(key))
-                .build(player.registryAccess());
+                .build(buyer.registryAccess());
     }
 
     /** Reject invalid or oversized purchases instead of silently clamping the order. */

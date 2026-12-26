@@ -9,7 +9,7 @@ param(
     [string]$Version = '1.21.1-NeoForge_21.1.268',
     [string]$JavaHome = $env:JAVA_HOME,
     [string[]]$Mods = @(),
-    [ValidateSet('Smoke','Match','Signals','Settings','Dragon','Market','SoloBots','Interactive','Remote','Bots')][string]$Mode = 'Smoke',
+    [ValidateSet('Smoke','Match','Signals','Settings','Dragon','Market','SoloBots','SoloTactics','Terrain','Interactive','Remote','Bots')][string]$Mode = 'Smoke',
     [ValidateSet('CheckRunner','CheckHunter')][string]$TestPlayer = 'CheckRunner',
     [ValidateRange(1,65535)][int]$LocalPort,
     [string]$SyncDirectory,
@@ -34,7 +34,7 @@ $json = Get-Content -LiteralPath "$versionBase.json" -Raw -Encoding utf8 | Conve
 if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {
     throw 'Expected a NeoForge 1.21.1 instance with merged version JSON.'
 }
-$scenario = $Mode -in @('Match', 'Signals', 'Settings', 'Dragon', 'Market', 'SoloBots')
+$scenario = $Mode -in @('Match', 'Signals', 'Settings', 'Dragon', 'Market', 'SoloBots', 'SoloTactics', 'Terrain')
 $remote = $Mode -in @('Remote', 'Bots')
 if ($Mode -eq 'Bots' -and $TestPlayer -ne 'CheckRunner') { throw 'Bots uses only the local OP test profile.' }
 if ($remote -and (!$LocalPort -or !$SyncDirectory -or $Mods.Count -ne 2)) {

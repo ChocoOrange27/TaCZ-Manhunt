@@ -118,17 +118,20 @@ final class FieldScreen extends Screen {
 
     private String roleHelp(boolean runner) {
         int lives = rule(runner ? Setting.RUNNER_LIVES : Setting.HUNTER_LIVES);
-        String goal = view.unlimited() ? tr(runner ? "runner.dragon" : "hunter.dragon")
+        String goal = view.counter() ? tr(runner ? "runner.counter" : "hunter.counter")
+                : view.unlimited() ? tr(runner ? "runner.dragon" : "hunter.dragon")
                 : runner ? tr(rule(Setting.DRAGON) == 1 ? "runner.help" : "runner.survival") : tr("hunter.help");
         String count = lives == 0 ? tr("settings.unlimited") : Integer.toString(lives);
         String respawn = lives == 1 ? tr("lives.once") :
                 tr("lives.respawn", count, rule(runner ? Setting.RUNNER_RESPAWN : Setting.RESPAWN));
         String drop = rule(runner ? Setting.RUNNER_DROP : Setting.HUNTER_DROP) == 1
                 ? tr(rule(Setting.REISSUE) == 1 && lives != 1 ? "drop.reissue" : "drop.on") : tr("drop.off");
-        String tracking = rule(Setting.SIGNALS) == 1 ? tr("tracking.signal") : "";
-        if (rule(Setting.COMPASS) == 1) tracking += "\n" + tr("tracking.compass", rule(Setting.COMPASS_INTERVAL));
-        if (tracking.isEmpty()) tracking = tr("tracking.off");
-        return goal + "\n" + respawn + "\n" + drop + "\n" + tracking.strip();
+        int own = tracking(view, runner), enemy = tracking(view, !runner);
+        String intel = tr("tracking.mine", tr("settings.reverse." + own))
+                + "\n" + tr("tracking.threat", tr("settings.reverse." + enemy));
+        if ((own & 2) != 0) intel += "\n" + tr("tracking.compass", rule(Setting.COMPASS_INTERVAL));
+        if (runner && rule(Setting.ALERT) != 0) intel += "\n" + tr("tracking.alert", rule(Setting.ALERT_RADIUS));
+        return goal + "\n" + respawn + "\n" + drop + "\n" + intel;
     }
 
     private void lobby() {
@@ -190,9 +193,7 @@ final class FieldScreen extends Screen {
     }
 
     private void shop() {
-        boolean available = !view.role().equals("none") && view.respawn() == 0 &&
-                (view.phase().equals("live") || view.role().equals("runner")) &&
-                !view.eliminated();
+        boolean available = view.released();
         int unit = (w - 16) / TABS.length;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
@@ -249,8 +250,7 @@ final class FieldScreen extends Screen {
         // Keep the server's order. It already prioritizes the held gun's ammunition.
         String group = groups.isEmpty() || category.equals("sell") ? "" : groups.get(section);
         offers = view.offers().stream().filter(o -> o.category().equals(category))
-                .filter(o -> group.isEmpty() || group.equals(o.group()))
-                .filter(o -> !o.key().equals("decoy") || view.role().equals("runner")).toList();
+                .filter(o -> group.isEmpty() || group.equals(o.group())).toList();
         int top = groups.isEmpty() ? 67 : 71;
         int room = h - top - 49;
         int rows = Math.min(Math.max(1, offers.size()), Math.max(1, room / 15));
@@ -343,6 +343,8 @@ final class FieldScreen extends Screen {
         reticle(g, x + 16, y + 12, TEAL);
         text(g, "MANHUNT", 30, 9, WHITE);
         String phase = view.unlimited() && view.phase().equals("live") ? "dragon" : view.phase();
+        if (view.counter() && !view.phase().equals("end"))
+            phase = view.phase().equals("headstart") ? "counterLead" : "counter";
         String meta = playing(view) ? matchClock(view) + "     " + view.cp() + " CP" :
                 tr("duration", view.unlimited() ? tr("settings.unlimited") : clock(view.duration()), view.lead());
         int right = w - 31 - font.width(meta);
@@ -367,7 +369,8 @@ final class FieldScreen extends Screen {
         boolean result = view.phase().equals("end");
         g.fill(x + 8, y + 30, x + w - 8, y + 49, PANEL);
         String winner = view.winner().isEmpty() ? "draw" : view.winner();
-        String objective = view.unlimited() ? "objective.dragon" : rule(Setting.DRAGON) == 1 ? "objective" : "objective.survival";
+        String objective = view.counter() ? "objective.counter" : view.unlimited() ? "objective.dragon"
+                : rule(Setting.DRAGON) == 1 ? "objective" : "objective.survival";
         String goal = result ? tr("win." + winner) + "   " + tr("stats", view.kills(), view.deaths(), view.mobs())
                 : tr(objective) + " " + hunterLives();
         text(g, fit(font, goal, w - 26), 13, 36, result ? GOLD : WHITE);

@@ -1,4 +1,4 @@
-# 追杀时长 · 从猎人出发起计时。点「无限」或填 0 进入屠龙局，显示已用时间。
+# 追杀时长 · 追击方出发后开始计时。普通局可点「无限」或填 0 进入屠龙局。反猎杀必须限时。
 # Default: 1200
 # Range: 0 ~ 14400
 durationSeconds = 1200
@@ -6,21 +6,23 @@ durationSeconds = 1200
 # Default: 100
 # Range: 20 ~ 500
 maxHP = 100
-# 先行时间 · 逃亡者先走的时间。设为 0 可同时出发，人数补偿另算。
+# 先行时间 · 普通局逃亡者先走，反猎杀则猎人先走。设为 0 可同时出发，人数补偿另算。
 # Default: 30
 # Range: 0 ~ 600
 headStartSeconds = 30
-# 屠龙提前获胜 · 逃亡者击杀末影龙即胜。无限时长下固定开启，切回限时后可关闭。
+# 屠龙提前获胜 · 逃亡者击杀末影龙即胜。无限时长下固定开启，反猎杀模式下无效。
 dragonVictory = true
+# 反猎杀模式 · 猎人先行，逃亡者须限时淘汰全部猎人。猎人存活到时限即胜，屠龙无效。开启时自动补齐限时、猎人命数和反追踪。
+counterHunt = false
 # 掉线宽限 · 掉线超过此时间视为淘汰。比赛计时不会暂停。
 # Default: 90
 # Range: 5 ~ 600
 disconnectSeconds = 90
-# 人数补偿时间 · 每多一名猎人增加的先行时间，最多按 4 人计算。
+# 人数补偿时间 · 追击方每多一人，被追方增加的先行时间，最多按 4 人计算。
 # Default: 5
 # Range: 0 ~ 60
 extraHeadStart = 5
-# 人数补偿点数 · 仅职业自选时生效。每多一名猎人，每位逃亡者多领的 CP，最多计 4 人且受钱包限制。
+# 人数补偿点数 · 仅职业自选时生效。追击方每多一人，被追方每人多领的 CP，最多计 4 人且受钱包限制。
 # Default: 15
 # Range: 0 ~ 500
 extraRunnerCP = 15
@@ -28,11 +30,11 @@ extraRunnerCP = 15
 # Default: 1
 # Range: 0 ~ 50
 runnerLives = 1
-# 猎人生命次数 · 每名猎人的总命数，含开局。0 表示无限，1 表示阵亡即淘汰。
+# 猎人生命次数 · 含开局。1 表示阵亡即淘汰，0 表示无限。反猎杀须设为 1–50。
 # Default: 0
 # Range: 0 ~ 50
 hunterLives = 0
-# 逃亡者复活等待 · 有剩余命数的逃亡者等待后从起点复活。
+# 逃亡者复活等待 · 逃亡者阵亡后，需等待多久才能重新出发。
 # Default: 20
 # Range: 1 ~ 300
 runnerRespawnSeconds = 20
@@ -44,13 +46,13 @@ respawnSeconds = 15
 # Default: 4
 # Range: 0 ~ 30
 protectionSeconds = 4
-# 就近增援 · 主世界目标远离起点时优先在外围安全处复活。关闭后从起点出发。
+# 就近增援 · 追击方复活时，若目标远离起点，优先选择其附近的主世界安全地表。关闭后从起点出发。
 nearbyRespawn = true
 # 逃亡者复活保护 · 逃亡者复活后的无敌时间，攻击对手将提前解除。0 关闭。
 # Default: 6
 # Range: 0 ~ 30
 runnerProtectionSeconds = 6
-# 逃亡者死亡掉落 · 逃亡者阵亡时掉落对局背包、护甲和副手。关闭则保留。
+# 逃亡者死亡掉落 · 逃亡者阵亡时掉落对局背包、护甲和副手。专用指南针不会掉落。
 runnerDrops = false
 # 猎人死亡掉落 · 猎人阵亡时掉落对局背包、护甲和副手。专用指南针不会掉落。
 hunterDrops = false
@@ -78,9 +80,9 @@ regenHPPerSecond = 2
 # Default: 6
 # Range: 0 ~ 20
 regenMinFood = 6
-# 延迟定位信号 · 周期性发送模糊坐标。关闭后同时停用诱饵和远距离追击加速。
+# 猎人延迟定位 · 猎人左上角显示指向旧信号点的箭头、距离和网格 X/Z。箭头朝上时向前走，到达后搜索周围。反追踪另设。
 delayedTracking = true
-# 传统追踪指南针 · 猎人获得指向同维度逃亡者的指南针，右键切换目标，不受诱饵影响。
+# 猎人追踪指南针 · 猎人获得指向同维度逃亡者的指南针，右键切换目标，不受诱饵影响。
 trackerCompass = false
 # 指南针刷新间隔 · 每隔多少秒更新目标实际位置。与延迟定位信号独立。
 # Default: 1
@@ -90,7 +92,7 @@ compassIntervalSeconds = 1
 # Default: 20
 # Range: 5 ~ 180
 signalIntervalSeconds = 20
-# 定位延迟 · 猎人看到的是多少秒前的位置。必须小于定位间隔。
+# 定位延迟 · 新信号中的位置距今多少秒。必须小于定位间隔。
 # Default: 6
 # Range: 1 ~ 60
 signalDelaySeconds = 6
@@ -98,7 +100,7 @@ signalDelaySeconds = 6
 # Default: 16
 # Range: 4 ~ 128
 signalGridBlocks = 16
-# 诱饵价格 · 把逃亡者购买时的位置作为下一次假信号。0 关闭诱饵。
+# 诱饵价格 · 被对方延迟定位时，可用购买地点替代下一次信号。0 关闭诱饵。
 # Default: 45
 # Range: 0 ~ 1000
 decoyCost = 45
@@ -106,7 +108,7 @@ decoyCost = 45
 # Default: 100
 # Range: 0 ~ 600
 decoyCooldownSeconds = 100
-# 提速触发距离 · 猎人与同维度最近信号的距离超过此值才会加速。0 关闭。
+# 提速触发距离 · 追击方距同维度最近信号超过此值时才会加速。0 关闭。
 # Default: 160
 # Range: 0 ~ 5000
 pursuitDistance = 160
@@ -114,7 +116,7 @@ pursuitDistance = 160
 # Default: 18
 # Range: 0 ~ 100
 pursuitSpeedPercent = 18
-# 提速脱战时间 · 猎人脱战多少秒后可以恢复远距离加速。
+# 提速脱战时间 · 追击方脱战多少秒后可以恢复远距离加速。
 # Default: 10
 # Range: 0 ~ 120
 pursuitRestSeconds = 10
@@ -146,11 +148,11 @@ mobCapPerMinute = 40
 # Default: 120
 # Range: 0 ~ 2000
 saleCapPerMinute = 120
-# 每半分钟收入 · 猎人出发后，每 30 秒为在场玩家发放的 CP。
+# 每半分钟收入 · 追击方出发后，每 30 秒为在场玩家发放的 CP。
 # Default: 6
 # Range: 0 ~ 100
 incomePer30Seconds = 6
-# 猎人阵亡扣款 · 猎人阵亡时按余额扣除的比例，向下取整。
+# 追击方阵亡扣款 · 追击方阵亡时按余额扣除的比例，向下取整。
 # Default: 20
 # Range: 0 ~ 100
 deathLossPercent = 20
@@ -191,7 +193,7 @@ allowReplacement = true
 # Default: 0
 # Range: 0 ~ 5
 startingLoadout = 0
-# 枪械解锁等待 · 手枪局从猎人出发后计时，等待期间禁止另购任何枪械。0 立即开售。限时局可设为不低于追杀时长，整局停售。
+# 枪械解锁等待 · 手枪局从追击方出发后计时，等待期间禁止另购任何枪械。0 立即开售。限时局可设为不低于追杀时长，整局停售。
 # Default: 60
 # Range: 0 ~ 14400
 pistolOnlySeconds = 60
@@ -212,3 +214,23 @@ botRunners = 0
 botSkill = 1
 # 自动采矿 · 空闲且看不到对手时，机器人会挖取附近裸露的煤矿和铁矿换取 CP。需要开启 mobGriefing。
 botMining = true
+# 挖掘开路 · 允许机器人挖开挡路的天然石土。可能破坏同材质建筑，赛后地形不会还原。
+botDig = false
+# 圆石搭桥 · 允许机器人用圆石跨越短缺口。放置的方块会保留在世界中。
+botBridge = true
+# 主动购物 · 允许机器人花费 CP 升级枪械、购买配件和道具。关闭后仍能补充弹药。
+botShop = true
+# 逃亡者反追踪 · 逃亡者可用延迟定位或指南针追踪猎人。与猎人共用追踪页的刷新间隔、延迟和网格。
+# 0 关闭，1 延迟定位，2 传统指南针，3 两者都开。
+# Default: 0
+# Range: 0 ~ 3
+runnerTracking = 0
+# 猎人接近提醒 · 向逃亡者提示同维度最近的猎人。分级提醒只显示远、中、近。方位模式还显示世界方位和距离段。
+# 0 关闭，1 分级提醒，2 方位与距离段。
+# Default: 0
+# Range: 0 ~ 2
+hunterAlert = 0
+# 提醒半径 · 按三维直线距离判断，半径等分为近、中、远三段。与定位和指南针独立。
+# Default: 48
+# Range: 8 ~ 128
+hunterAlertRadius = 48

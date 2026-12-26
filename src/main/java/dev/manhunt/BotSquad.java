@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import static dev.manhunt.Setting.*;
@@ -25,15 +26,15 @@ final class BotSquad {
     private BlockPos origin;
 
     private static final class Unit {
-        final ItemStack gun;
+        final BotLoadout loadout;
         BlockPos point;
         float hp;
         int nextRally;
         boolean knockedOut;
         BotBrain brain;
 
-        Unit(ItemStack gun, BlockPos point, int hp) {
-            this.gun = gun;
+        Unit(BotLoadout loadout, BlockPos point, int hp) {
+            this.loadout = loadout;
             this.point = point;
             this.hp = hp;
         }
@@ -59,7 +60,8 @@ final class BotSquad {
         this.origin = origin;
         for (Seat s : game.seats.values()) {
             if (!s.bot) continue;
-            Unit unit = new Unit(kits.get(s.id).getFirst(), positions.getOrDefault(s.id, origin), game.rules.get(HEALTH));
+            Unit unit = new Unit(new BotLoadout(game, s, kits.get(s.id).getFirst()),
+                    positions.getOrDefault(s.id, origin), game.rules.get(HEALTH));
             units.put(s, unit);
             if (game.playing(s)) deploy(s, unit);
         }
@@ -75,10 +77,10 @@ final class BotSquad {
         bot.setHealth(unit.hp);
         bot.moveTo(unit.point.getX() + .5, unit.point.getY() + .1, unit.point.getZ() + .5,
                 seat.runner() ? 0 : 180, 0);
-        bot.setItemSlot(EquipmentSlot.MAINHAND, unit.gun);
+        bot.setItemSlot(EquipmentSlot.MAINHAND, unit.loadout.gun());
         bot.setDropChance(EquipmentSlot.MAINHAND, 0);
         if (!level.addFreshEntity(bot)) throw new IllegalStateException("Cannot spawn " + seat.name);
-        unit.brain = new BotBrain(bot, game, seat, actor, origin);
+        unit.brain = new BotBrain(bot, game, seat, actor, origin, unit.loadout);
     }
 
     void knockout(Seat seat) {
@@ -100,7 +102,7 @@ final class BotSquad {
         origin = null;
     }
 
-    void tick(Function<BlockPos, BlockPos> signal) {
+    void tick(BiFunction<Seat, BlockPos, BlockPos> signal) {
         for (var entry : units.entrySet()) {
             Unit unit = entry.getValue();
             if (unit.brain == null || !game.playing(entry.getKey())) continue;
@@ -114,10 +116,10 @@ final class BotSquad {
 
     // No chunk tickets. A stranded hunter may re-enter the simulation from the outskirts
     // of an actual published signal, never from the runner's private live coordinates.
-    private void rally(Seat seat, Unit unit, Function<BlockPos, BlockPos> signal) {
-        if (seat.runner() || !game.rules.enabled(REINFORCE) || game.now < unit.nextRally
+    private void rally(Seat seat, Unit unit, BiFunction<Seat, BlockPos, BlockPos> signal) {
+        if (!game.pursuing(seat) || !game.rules.enabled(REINFORCE) || game.now < unit.nextRally
                 || game.now - seat.lastHit < 12 || game.now - game.lead < 10) return;
-        BlockPos fix = signal.apply(unit.point);
+        BlockPos fix = signal.apply(seat, unit.point);
         if (fix == null || Math.hypot(fix.getX() - unit.point.getX(), fix.getZ() - unit.point.getZ()) < 96) return;
         if (level.players().stream().anyMatch(p -> !p.isSpectator() && p.blockPosition().closerThan(unit.point, 96)))
             return;
@@ -138,7 +140,7 @@ final class BotSquad {
         }
     }
 
-    void second(Supplier<BlockPos> reinforcement, Function<BlockPos, BlockPos> signal) {
+    void second(Supplier<BlockPos> reinforcement, BiFunction<Seat, BlockPos, BlockPos> signal) {
         for (var entry : units.entrySet()) {
             Seat s = entry.getKey();
             Unit unit = entry.getValue();
@@ -152,7 +154,7 @@ final class BotSquad {
             if (unit.knockedOut) {
                 unit.knockedOut = false;
                 unit.hp = game.rules.get(HEALTH);
-                unit.point = !s.runner() && game.rules.enabled(REINFORCE) ? reinforcement.get()
+                unit.point = game.pursuing(s) && game.rules.enabled(REINFORCE) ? reinforcement.get()
                         : Objects.requireNonNullElse(PlayerState.safeSpot(level, origin, 12), origin);
             } else rally(s, unit, signal);
             if (bot == null) {

@@ -13,6 +13,7 @@ public enum Setting {
     HEALTH("maxHP", Group.MATCH, Unit.HP, 100, 20, 500, 10),
     LEAD("headStartSeconds", Group.MATCH, Unit.SECONDS, 30, 0, 600, 5),
     DRAGON("dragonVictory", Group.MATCH, Unit.TOGGLE, 1, 0, 1, 1),
+    COUNTER("counterHunt", Group.MATCH, Unit.TOGGLE, 0, 0, 1, 1),
     GRACE("disconnectSeconds", Group.MATCH, Unit.SECONDS, 90, 5, 600, 5),
     EXTRA_LEAD("extraHeadStart", Group.MATCH, Unit.SECONDS, 5, 0, 60, 1),
     EXTRA_CP("extraRunnerCP", Group.MATCH, Unit.CP, 15, 0, 500, 5),
@@ -73,10 +74,17 @@ public enum Setting {
     BOT_HUNTERS("botHunters", Group.BOTS, Unit.COUNT, 1, 0, 6, 1),
     BOT_RUNNERS("botRunners", Group.BOTS, Unit.COUNT, 0, 0, 6, 1),
     BOT_SKILL("botSkill", Group.BOTS, Unit.SKILL, 1, 0, 2, 1),
-    BOT_MINING("botMining", Group.BOTS, Unit.TOGGLE, 1, 0, 1, 1);
+    BOT_MINING("botMining", Group.BOTS, Unit.TOGGLE, 1, 0, 1, 1),
+    BOT_DIG("botDig", Group.BOTS, Unit.TOGGLE, 0, 0, 1, 1),
+    BOT_BRIDGE("botBridge", Group.BOTS, Unit.TOGGLE, 1, 0, 1, 1),
+    BOT_SHOP("botShop", Group.BOTS, Unit.TOGGLE, 1, 0, 1, 1),
 
-    public enum Group { MATCH, RESPAWN, COMBAT, TRACKING, ECONOMY, SUPPLY, BOTS }
-    public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT, SKILL }
+    REVERSE_TRACK("runnerTracking", Group.INTEL, Unit.REVERSE, 0, 0, 3, 1),
+    ALERT("hunterAlert", Group.INTEL, Unit.ALERT, 0, 0, 2, 1),
+    ALERT_RADIUS("hunterAlertRadius", Group.INTEL, Unit.BLOCKS, 48, 8, 128, 4);
+
+    public enum Group { MATCH, RESPAWN, COMBAT, TRACKING, INTEL, ECONOMY, SUPPLY, BOTS }
+    public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT, SKILL, REVERSE, ALERT }
     public enum Preset { STANDARD, BLITZ, ENDURANCE, HARDCORE }
 
     public static final int MIN_TIMED_SECONDS = 30;
@@ -114,6 +122,8 @@ public enum Setting {
             Integer v = values.get(rule.ordinal());
             if (v == null || !rule.accepts(v)) return "range";
         }
+        if (COUNTER.get(values) != 0 && (DURATION.get(values) == 0 || HUNTER_LIVES.get(values) == 0))
+            return "counter";
         if (DURATION.get(values) == 0 && DRAGON.get(values) == 0) return "dragon";
         if (START.get(values) > CAP.get(values)) return "wallet";
         if (DELAY.get(values) >= PING.get(values)) return "interval";

@@ -1,4 +1,4 @@
-# TaCZ Manhunt 0.4.0 · 枪械与配件手册
+# TaCZ Manhunt 0.5.0 · 枪械与配件手册
 
 按 **B → 枪械** 选 5 类共 20 把枪。买到的枪已经装填，备用弹药另购。按 **B → 弹药** 查看 10 种口径，主手持枪时对应弹药排在最前，没有持枪时优先显示开局枪的口径。关掉面板后按 **R** 装填。**B → 物资 → 配件** 有 6 件配件，买前悬停看适配枪型。持枪按 **Z** 进入 TaCZ 改装界面。按键均为默认值。
 
@@ -17,7 +17,19 @@
 
 ## 机器人的枪和补给
 
-在 **B → 对局设置 → 机器人** 开启补位。职业自选时，每队的机器人按 M4A1、MP5A5、AK-47 循环分配。统一配装时它们拿指定枪，包括手枪。机器人用 TaCZ 开枪和换弹，难度影响反应、点射节奏和精度。它们使用开局枪，不另购枪械或配件，阵亡不掉枪。
+在 **B → 对局设置 → 机器人** 开启补位。职业自选时，每队的机器人按 M4A1、MP5A5、AK-47 循环分配。统一配装时它们拿指定枪，包括手枪。机器人用 TaCZ 开枪和换弹，难度影响反应、点射节奏和精度。阵亡时保留枪械和备弹，不掉枪。
+
+「主动购物」默认开启。机器人会在脱战后按本服物价购买一次主武器升级，预留一包新口径弹药和一瓶急救瓶的钱。手枪禁售期内暂缓换枪、装配件。旧枪不会掉落，换枪只保留同口径备弹。
+
+| 开局武器 | 可选升级 | 备用弹药 |
+| --- | --- | --- |
+| Glock 17 | MP5A5 | 保留 9 mm |
+| M1911 | UMP45 | 保留 .45 ACP |
+| MP5A5 | P90 | 改用 5.7×28 |
+| M4A1 | M249 | 保留 5.56×45 |
+| AK-47 | RPK | 保留 7.62×39 |
+
+可选配件有轻型扩容弹匣 I、军用垂直握把、T2 红点和骑士快拆消音器，按适配与空槽购买。机器人受伤后可购买急救瓶，被追方脱离交火时可用冲刺瓶，搭桥缺方块时可买圆石。关闭「主动购物」后仍会补弹。
 
 机器人有独立钱包。枪内和备弹均耗尽时，优先按本服价格购买一包对应口径的弹药。例如默认花 15 CP 买 30 发 5.56×45。余额不足时按应急规则补弹，默认 15 发、冷却 90 秒，补完仍需换弹。开启自动采矿且世界允许时，机器人可将附近裸露的煤矿和铁矿直接折算为每块 3 和 10 CP，受个人出售额度及钱包上限约束，矿石不再额外掉落物品。
 
@@ -110,11 +122,11 @@
 
 ## 数据与核验方法
 
-**伤害是枪包数据估算。** 按 100 HP、无护甲、无额外配件、无回血、默认射击模式和默认伤害倍率计算。M700 在首段爆头为 24 × 2 = 48 HP。按一发弹药计算，表内最高理论头部伤害为 M1014 的 40 × 1.33 = 53.2 HP，要求 8 枚弹丸全部命中头部。连发、多名玩家集火、血量或伤害倍率变更都会影响实际击倒时间。商店未纳入爆炸武器与高爆弹改装件。实战复测方法见[战斗测试](https://github.com/ChocoOrange27/TaCZ-Manhunt/blob/v0.4.0/docs/BALANCE.md)。
+**伤害是枪包数据估算。** 按 100 HP、无护甲、无额外配件、无回血、默认射击模式和默认伤害倍率计算。M700 在首段爆头为 24 × 2 = 48 HP。按一发弹药计算，表内最高理论头部伤害为 M1014 的 40 × 1.33 = 53.2 HP，要求 8 枚弹丸全部命中头部。连发、多名玩家集火、血量或伤害倍率变更都会影响实际击倒时间。商店未纳入爆炸武器与高爆弹改装件。实战复测方法见[战斗测试](https://github.com/ChocoOrange27/TaCZ-Manhunt/blob/v0.5.0/docs/BALANCE.md)。
 
 核验使用 Minecraft 1.21.1、NeoForge 与官方 TaCZ 1.2.0-hotfix2。该版 `tacz-neoforge-1.21.1-1.2.0-hotfix2.jar` 的 SHA-256 为 `b7e1ce718ae38d62fa20d50708038265128350c1f9b363c21ca084613c8d6ce1`。可用压缩软件只读打开 JAR，进入 `assets/tacz/custom/tacz_default_gun/data/tacz/`，也可查看首次运行后游戏目录下的 `tacz/tacz_default_gun/data/tacz/`。
 
-1. 从 [ArmsMarket.java](https://github.com/ChocoOrange27/TaCZ-Manhunt/blob/v0.4.0/src/main/java/dev/manhunt/ArmsMarket.java) 取短 ID、分组和 CP。按 `index/guns/<ID>.json` 的 `data` 找到 `data/guns/<ID>_data.json`。用支持注释的 JSON 解析器读取 `ammo`、`ammo_amount`、`bolt` 和 `fire_mode`。对照 `index/ammo/<口径 ID>.json` 的 `stack_size`，保证整包不超过单格。
+1. 从 [ArmsMarket.java](https://github.com/ChocoOrange27/TaCZ-Manhunt/blob/v0.5.0/src/main/java/dev/manhunt/ArmsMarket.java) 取短 ID、分组和 CP。按 `index/guns/<ID>.json` 的 `data` 找到 `data/guns/<ID>_data.json`。用支持注释的 JSON 解析器读取 `ammo`、`ammo_amount`、`bolt` 和 `fire_mode`。对照 `index/ammo/<口径 ID>.json` 的 `stack_size`，保证整包不超过单格。
 2. 首段取 `bullet.extra_damage.damage_adjust[0]`，爆头倍率取同级 `head_shot_multiplier`。有伤害分段时优先按分段取值，例如 Glock 17 为 7，M249 为 7。霰弹的伤害已按整发给出，不再乘 `bullet_amount`。其他射击模式还应检查 `fire_mode_adjust`。逐枪确认 `bullet.explosion.explode` 为空或关闭。
 3. 读取 `index/attachments/<配件 ID>.json` 的 `type`，核对枪械的 `allow_attachment_types`。从 `tacz_tags/attachments/allow_attachments/<枪械 ID>.json` 递归展开所有 `#tacz:` 标签，再检查完整配件 ID。配件修正值可在 `data/attachments/<配件 ID>_data.json` 查看。
 4. 按默认枪包逐项核对 20 把枪、10 种弹药、6 件配件和 120 种枪械与配件组合，表内列出 60 种直接兼容组合。更换枪包后请重新核对，并在游戏内用 **Z** 检查安装、拆卸和更换瞄具，用 **R** 检查实际装填数。静态检查无法验证真人联机的命中延迟与击倒时间。

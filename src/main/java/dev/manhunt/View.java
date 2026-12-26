@@ -9,9 +9,22 @@ public record View(
         int respawn, int protection, int rescue, int nextPing, int duration, int lead,
         String target, String dimension, int x, int z, int age,
         List<Member> members, List<Offer> offers, String message, boolean sprint, boolean decoy,
-        long revision, List<Integer> settings, String saveStatus
+        long revision, List<Integer> settings, String saveStatus, int alertTier, int alertBearing
 ) {
     public boolean unlimited() { return duration == 0; }
+    public boolean counter() { return Setting.COUNTER.get(settings) != 0; }
+    public boolean released() {
+        return !role.equals("none") && !eliminated && respawn == 0 &&
+                (phase.equals("live") || phase.equals("headstart") && role.equals("runner") != counter());
+    }
+    public boolean signals() {
+        return role.equals("runner") ? (Setting.REVERSE_TRACK.get(settings) & 1) != 0 :
+                role.equals("hunter") && Setting.SIGNALS.get(settings) != 0;
+    }
+    public boolean compass() {
+        return role.equals("runner") ? (Setting.REVERSE_TRACK.get(settings) & 2) != 0 :
+                role.equals("hunter") && Setting.COMPASS.get(settings) != 0;
+    }
 
     /** Live snapshots count down in survival mode and up in dragon mode. */
     public int chaseElapsed() {

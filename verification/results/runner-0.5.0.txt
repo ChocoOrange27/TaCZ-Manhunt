@@ -1,0 +1,144 @@
+1 Remote test CheckRunner
+78 OK Joined dedicated server
+82 OK Loopback only
+93 OK B panel visible
+94 OK Lobby snapshot over TCP
+97 OK Permissions and initial inventory
+98 OK Ready for joined
+142 OK Both clients reached joined
+145 OK Give each client three pre-game markers
+146 OK Original items received
+153 OK Click runner
+154 OK Role runner
+155 OK Both clients visible
+156 OK Ready for lobby
+157 OK Both clients reached lobby
+170 OK Hunter removed without host input
+171 OK Confirm departure
+284 OK Lobby restored
+285 OK Ready for configured-lobby
+287 OK Both clients reached configured-lobby
+288 OK Ready for denied
+293 OK Both clients reached denied
+296 OK OP updates duration
+297 OK Both clients see the new duration
+298 OK Ready for settings
+299 OK Both clients reached settings
+306 OK Click ready
+307 OK Both ready on this client
+313 OK Capture 01-lobby
+314 OK Ready for checked
+321 OK Both clients reached checked
+328 OK Click start
+329 OK Both deployed at 80 CP
+409 OK Hunter released, 100 HP, full rifle
+415 OK Capture 02-live
+416 OK Ready for first-fix
+418 OK Both clients reached first-fix
+420 OK Install a temporary glass signal test lane
+425 OK Face hunter south
+430 OK Move tracked runner 48 blocks east
+432 OK Arrived on the signal lane
+433 OK Ready for verified-turn
+525 OK Both clients reached verified-turn
+536 OK B panel visible
+543 OK Click gear
+550 OK Click shop.group.survival
+556 OK Buy bread via panel
+557 OK Four bread delivered and eight CP debited
+563 OK Capture 03-trade
+567 OK Close shop
+568 OK Ready for traded
+569 OK Both clients reached traded
+589 OK Hunter offline in the live roster
+590 OK Confirm offline
+629 OK Hunter back in the same match
+630 OK Ready for returned
+751 OK Both clients reached returned
+755 OK Temporary glass range
+762 OK Place runner
+769 OK Place hunter
+772 OK Firing positions synchronized
+773 OK Ready for in-position
+774 OK Both clients reached in-position
+775 OK Server-side rifle before shot
+820 OK Remote gun impact
+821 Runner health after shot 93.0
+821 OK Log impact
+822 OK Server-side rifle after shot
+828 OK Capture 05-impact
+829 OK Ready for hit
+832 OK Both clients reached hit
+840 OK Knock out hunter using player-attributed command damage
+849 OK Hunter knockout registered
+850 OK Ready for respawned
+951 OK Both clients reached respawned
+957 OK Hunter credited with command damage
+958 OK Hunter victory and synchronized scoreboard
+959 OK Original inventory and HP restored
+960 OK B panel visible
+966 OK Capture 06-results
+967 OK Ready for settled
+968 OK Both clients reached settled
+974 OK Remove temporary glass
+979 OK Remove marker items
+980 OK Original marker count
+981 OK Ready for done
+982 OK Both clients reached done
+988 OK OP enables one teammate per side
+989 OK Two humans and two ready bots on this client
+990 OK Ready for mixed-roster
+991 OK Both clients reached mixed-roster
+998 OK Click ready
+999 OK Four participants ready
+1005 OK Capture 07-mixed-lobby
+1006 OK Ready for mixed-ready
+1007 OK Both clients reached mixed-ready
+1014 OK Click start
+1015 OK Both clients see only the runner bot during the head start
+1109 OK Both bot teammates physically present in the live match
+1120 OK B panel visible
+1127 OK Click team
+1133 OK Capture 08-mixed-team
+1134 OK Ready for mixed-live
+1135 OK Both clients reached mixed-live
+1140 OK OP stops mixed round
+1141 OK Draw, real player restore and both bot entities removed
+1142 OK Ready for mixed-settled
+1143 OK Both clients reached mixed-settled
+1148 OK OP restores pre-bot rules
+1149 OK Only two human seats after disabling bots
+1150 OK Ready for mixed-finished
+1151 OK Both clients reached mixed-finished
+1175 OK OP flips pursuit, only runners get both tracking channels
+1176 OK Counter-hunt rules synchronized
+1177 OK B panel visible
+1178 OK Ready for counter-lobby
+1179 OK Both clients reached counter-lobby
+1186 OK Click ready
+1187 OK Both ready for counter-hunt
+1188 OK Ready for counter-ready
+1189 OK Both clients reached counter-ready
+1196 OK Click start
+1197 OK Only hunter released, no coordinates or proximity leak
+1289 OK Both released for reverse tracking
+1292 OK Place temporary glass above spawn
+1298 OK Position runner
+1304 OK Position hunter twenty blocks east
+1305 OK Ready for counter-position
+1306 OK Both clients reached counter-position
+1389 OK Next delayed X/Z matches east grid, east proximity alert and compass
+1390 OK Ready for counter-ping
+1391 OK Both clients reached counter-ping
+1397 OK Capture 09-counter
+1398 OK Ready for counter-shot
+1400 OK Both clients reached counter-shot
+1404 OK Player-attributed knockout of last hunter
+1405 OK Runner victory and inventory restoration
+1406 OK Ready for counter-end
+1407 OK Both clients reached counter-end
+1410 OK Remove counter-hunt lane
+1416 OK OP restores previous settings
+1417 OK Counter-hunt disabled again
+1418 OK Ready for counter-finished
+1419 OK Both clients reached counter-finished

@@ -28,6 +28,8 @@ final class RulesConfig {
             if (s == Setting.LOADOUT)
                 builder.comment(" 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。");
             if (s == Setting.BOT_SKILL) builder.comment(" 0 简单，1 标准，2 困难。");
+            if (s == Setting.REVERSE_TRACK) builder.comment(" 0 关闭，1 延迟定位，2 传统指南针，3 两者都开。");
+            if (s == Setting.ALERT) builder.comment(" 0 关闭，1 分级提醒，2 方位与距离段。");
             if (s.unit == Setting.Unit.TOGGLE) {
                 FIELDS.put(s, builder.define(s.key, s.def != 0));
             } else if (s == Setting.COST || s == Setting.DAMAGE) {
@@ -62,8 +64,11 @@ final class RulesConfig {
         // Manual TOML edits may bypass the editor's linked controls. Keep 1..29 timed,
         // and never let an old dragonVictory=false turn unlimited into a stalemate.
         int duration = Setting.DURATION.get(values);
-        if (duration == 0) values.set(Setting.DRAGON.ordinal(), 1);
-        else if (!Setting.DURATION.accepts(duration)) values.set(Setting.DURATION.ordinal(), Setting.MIN_TIMED_SECONDS);
+        if (!Setting.DURATION.accepts(duration)) values.set(Setting.DURATION.ordinal(), Setting.MIN_TIMED_SECONDS);
+        if (Setting.COUNTER.get(values) == 1) {
+            if (duration == 0) values.set(Setting.DURATION.ordinal(), Setting.DURATION.def);
+            if (Setting.HUNTER_LIVES.get(values) == 0) values.set(Setting.HUNTER_LIVES.ordinal(), 1);
+        } else if (duration == 0) values.set(Setting.DRAGON.ordinal(), 1);
         // Preserve the effective limits of pre-0.2 files with inconsistent settings.
         values.set(Setting.START.ordinal(), Math.min(Setting.START.get(values), Setting.CAP.get(values)));
         values.set(Setting.PING.ordinal(), Math.max(Setting.PING.get(values), Setting.DELAY.get(values) + 1));

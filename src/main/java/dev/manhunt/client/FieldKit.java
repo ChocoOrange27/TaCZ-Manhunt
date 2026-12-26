@@ -1,5 +1,6 @@
 package dev.manhunt.client;
 
+import dev.manhunt.Setting;
 import dev.manhunt.View;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,6 +35,12 @@ final class FieldKit {
 
     static boolean pistol(int loadout) {
         return loadout == 1 || loadout == 2;
+    }
+
+    /** Tracking is configured by team, separately from who leaves first. */
+    static int tracking(View view, boolean runner) {
+        return runner ? Setting.REVERSE_TRACK.get(view.settings())
+                : Setting.SIGNALS.get(view.settings()) + 2 * Setting.COMPASS.get(view.settings());
     }
 
     static String clock(int seconds) {

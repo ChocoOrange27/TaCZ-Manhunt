@@ -2,6 +2,52 @@
 
 本目录包含独立的测试模组和脚本，不会打入发行包。所有游戏内操作都由 Java 测试代码触发。使用单独的测试目录，游戏实例只提供资源、依赖库和启动参数。
 
+## 0.5.0 追踪、战术机器人和本地方案
+
+Windows x64，Java 21，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。下列实机记录中的附属 JAR 均已和发行版核对，SHA-256 为 `db10510e1375a6c14eea2559bad7baad709ec79ebc8169c3d0333d316063077b`。
+
+| 场景 | 实测内容 |
+| --- | --- |
+| [独立服冷启动和重启](results/server-0.5.0.txt) | 从服务端 ZIP 全新解压，使用正式默认设置与正版验证，生成世界，两次读取大厅状态、正常保存停服。确认 66 项规则模板和注释没有被 NeoForge 改写。 |
+| [逃亡者](results/runner-0.5.0.txt)和[猎人](results/hunter-0.5.0.txt)各 142 步 | 两个独立客户端连接同一台专用服务器。普通局核对权限、首个信号、逃亡者向东移动 48 格后更新到正确网格、转向、买面包、断线重连、实射、复活、清理。第二局双方各加一个机器人。第三局切到反猎杀，先行时双方不收坐标，放行后仅逃亡者收到反向坐标、指南针与东方接近警报。猎人淘汰后恢复规则。 |
+| [内置服战术局](results/tactics-0.5.0.txt) 80 步 | 操作 B 面板保存、预览、载入、应用与删除客户端方案。保存方案不改房间规则。反猎杀先行、延迟定位、指南针、预警、手枪锁、购买枪械、装配、投药、胜负和赛后恢复。 |
+| [地形与交火](results/terrain-0.5.0.txt) 5 局 65 步 | 禁用 `mobGriefing` 后保护石墙，开启后挖掉两块石头穿墙，铺两块圆石过沟。检查真实 NeoForge 破坏与放置事件。轻伤后侧移，胸部和头部连续 5 tick 位于掩体后。平地重伤后主动拉开超过 4.5 格并落地。 |
+| [独立服补位](results/bots-0.5.0.txt) 83 步 | 同一玩家先后与不同阵营机器人对战。分级预警不含方位或坐标。石墙遮弹、绕墙、双方实射、猎人复活、换弹、击杀、采矿开关、煤矿收入、追踪和结算。 |
+| [单人世界](results/solo-0.5.0.txt) | 未开作弊的本地房主，在 B 面板开补位并与三个机器人进入比赛。指南针切换目标，停局后检查 HP、库存、游戏模式、实体与指南针清理。 |
+| [纯规则](logic/dev/manhunt/MatchTest.java)与[方案文件](logic/dev/manhunt/client/LocalPlansTest.java) | 25 组 1096 项规则检查 + 7 组 198 项文件检查。覆盖计时、复活、胜负、方位、隐私、重新打开方案、满槽覆盖、损坏与容量边界。 |
+
+### 如何读这些结果
+
+- 独立服联机使用仅绑定 127.0.0.1 的临时白名单和本地身份。测试客户端取用 MRPACK 里的两个模组。双客户端场景用 5 秒先行、5 秒定位间隔和 2 秒延迟，将两人移到临时玻璃平台，便于验证各方收到的位置。默认设置是 30、20、6 秒。查看[转向前](../docs/screens/66-signal-side.png)和[转向后](../docs/screens/67-signal-ahead.png)。射击时距离固定 3 格，弹量 30 → 29，另一端生命 100 → 93。淘汰、复活与结算另用带玩家归属的伤害命令触发。联机测试运行时配置模板的一处中文说明仍用旧文案，最终 ZIP 已同步文案并重跑默认启动与重启，JAR 和设置值相同。
+- [反向定位实测](../docs/screens/70-reverse.png)先观察猎人自主移动，再用临时玻璃围栏将目标先后固定在两个网格。延迟信号应保留旧位置，指南针和近距提醒反映较新的信息。模拟 350 CP 开局，12 秒手枪锁解除后购买 MP5、扩容弹匣和急救瓶。余额 350 → 255 → 225 → 207，检查到真实投掷物和 65 → 72 HP。地形场景的轻伤与重伤由服务端注入原版玩家归属伤害。
+- 独立服机器人交火用超平坦、困难 AI、30% 枪伤，关闭自然刷怪、自然回血与自主升级以控制变量。玩家射击环节短暂限制机器人的移动，另有不限制移动的绕墙追击、躲避和后撤场景。测试后恢复在线验证、移除临时 OP 和白名单。以上测试不能代替真人手感评估。
+- 首轮发现机器人临近墙角但身体仍暴露时提前放弃寻路，已修正并复测。另一次测试连续提交两次设置触发服务器 10 tick 保存限流，脚本现等待 24 tick 再提交。未降低服务器限制。
+- 未覆盖 PCL 实际拖放、两名真人正版账号、跨机器网络状况、Linux/NAS、全部地形与长时间多人平衡。独立服补位测试客户端有一次 Yggdrasil 公钥请求失败，本地临时身份仍可进服，外网认证链路未验证。另有 TaCZ 个别音效缺失警告，未听测音效。关服写盘可能持续几分钟，请等待正常保存。
+
+### 复现 0.5.0
+
+按照仓库根目录的开发说明准备安装实例、官方依赖和本地构建，使用 PowerShell 7，JDK 21 加入 PATH。仅在已阅读并接受 [Minecraft EULA](https://www.minecraft.net/eula) 后运行带 `-AcceptEula` 的命令。脚本在 `.work` 生成独立测试目录。使用 GitHub 附件复测时，将客户端和服务端文件名前缀 `TaCZ-Manhunt` 改回 `TaCZ Manhunt`，与 JAR 一起放入 `dist/0.5.0`。
+
+```powershell
+$instance = 'D:\Minecraft\MyInstance'
+$env:JAVA_HOME = 'C:\Java\jdk-21'
+$mods = @('libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar','dist/0.5.0/taczmanhunt-0.5.0.jar')
+./tools/Verify-Release.ps1
+foreach ($mode in 'SoloBots','SoloTactics','Terrain') {
+    ./verification/Run-Client.ps1 -Instance $instance -Mode $mode -Mods $mods -Width 960 -Height 720 -TimeoutSeconds 600
+}
+./verification/Run-Dedicated.ps1 -AcceptEula -ServerOnly
+./verification/Run-Dedicated.ps1 -Instance $instance -AcceptEula -ClientsOnly -LobbyCheck
+./verification/Run-Dedicated.ps1 -Instance $instance -AcceptEula -ClientsOnly -BotCheck
+$s = 'src/main/java/dev/manhunt'
+javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic $s/Setting.java $s/Match.java $s/View.java $s/ArmsMarket.java $s/Catalog.java $s/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
+java -cp build/logic dev.manhunt.MatchTest
+$gson = (Get-ChildItem "$instance/libraries/com/google/code/gson/gson" -Recurse -Filter 'gson-*.jar' -File | Select-Object -Last 1).FullName
+$cp = "dist/0.5.0/taczmanhunt-0.5.0.jar;$gson"
+javac --release 21 -proc:none -encoding UTF-8 -cp "$cp" -d build/plans-test verification/logic/dev/manhunt/client/LocalPlansTest.java
+java -cp "build/plans-test;$cp" dev.manhunt.client.LocalPlansTest
+```
+
 ## 0.4.0 机器人
 
 Windows x64，Java 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。独立服从 ZIP 解压，客户端从 MRPACK 的 `overrides/mods` 中取模组。实测附属 JAR 的 SHA-256 为 `fa4ecb58b4577e30404a069511db9860a065a3d38fa5a9a3327b7962df2f4330`。

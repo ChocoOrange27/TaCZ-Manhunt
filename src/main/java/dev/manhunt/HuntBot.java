@@ -61,6 +61,7 @@ public final class HuntBot extends PathfinderMob {
     }
 
     @Override protected void registerGoals() { goalSelector.addGoal(0, new FloatGoal(this)); }
+    @Override public int getMaxFallDistance() { return 2; }
     @Override public boolean canUsePortal(boolean passenger) { return false; }
     @Override public boolean canBeLeashed() { return false; }
     @Override protected boolean canRide(Entity vehicle) { return false; }

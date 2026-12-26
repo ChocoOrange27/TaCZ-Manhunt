@@ -1,0 +1,94 @@
+112 OK One human, one hunter bot, no other players
+121 OK Save settings through the host connection
+122 OK Server accepted the terrain rules
+131 OK Open the lobby
+140 OK Click runner
+141 OK Solo runner and ready hunter
+142 OK Protected stone rules
+151 OK Click ready
+160 OK Click start
+Protected stone hunter (0.5, -59.97840000152588, 12.5), runner (0.5, -59.9, -11.5)
+161 OK Protected stone initial geometry
+173 OK Frame 01-protected
+182 OK Capture 01-protected
+282 OK mobGriefing off, intact wall and no shots through cover
+291 OK Host stops the trial
+292 OK Bot retired and host restored
+294 OK Undo only the fixture's test area
+303 OK Reopen the lobby if needed
+304 OK Stone tunnel rules
+313 OK Click ready
+322 OK Click start
+Stone tunnel hunter (0.5, -59.97840000152588, 12.5), runner (0.5, -59.9, -11.5)
+323 OK Stone tunnel initial geometry
+LivingDestroyBlockEvent BlockPos{x=0, y=-59, z=9} Block{minecraft:stone}
+LivingDestroyBlockEvent BlockPos{x=0, y=-60, z=9} Block{minecraft:stone}
+412 OK Bot carved a two-high passage
+423 OK Hunter traversed its opening
+432 OK Frame 02-tunnel
+442 OK Capture 02-tunnel
+451 OK Host stops the trial
+452 OK Bot retired and host restored
+454 OK Undo only the fixture's test area
+463 OK Reopen the lobby if needed
+464 OK Two-block trench rules
+473 OK Click ready
+482 OK Click start
+Two-block trench hunter (0.5, -59.97840000152588, 12.5), runner (0.5, -59.97840000152588, -11.5)
+483 OK Two-block trench initial geometry
+EntityPlaceEvent BlockPos{x=0, y=-61, z=9}
+EntityPlaceEvent BlockPos{x=0, y=-61, z=8}
+541 OK Two actor placements formed a contiguous bridge
+553 OK Hunter stepped onto cobble and crossed without falling
+562 OK Frame 03-bridge
+571 OK Capture 03-bridge
+580 OK Host stops the trial
+581 OK Bot retired and host restored
+583 OK Undo only the fixture's test area
+592 OK Reopen the lobby if needed
+593 OK Cover response rules
+602 OK Click ready
+611 OK Click start
+Cover response hunter (0.5, -59.97840000152588, 12.5), runner (0.5, -59.97840000152588, -11.5)
+612 OK Cover response initial geometry
+Player-attributed test damage 12.0, hunter at (0.5, -60.0, 11.973008086282663), range 23.473007202148438
+628 OK Visible hunter advancing before attributed test damage
+Damage +1 ticks, position (0.5893891757045502, -59.639199994802475, 12.327873130476943), ground false, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +4 ticks, position (0.7559979355229877, -59.0636809209833, 12.859672187628398), ground false, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +7 ticks, position (0.924343544198174, -59.2135890479688, 13.239890433092512), ground false, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +10 ticks, position (1.0810762387970836, -60.0, 13.488597512481828), ground true, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +13 ticks, position (1.3012195528577817, -60.0, 13.238020718319058), ground true, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +16 ticks, position (1.5268619968851305, -60.0, 12.775329274261919), ground true, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +19 ticks, position (2.0223185636633145, -60.0, 12.558329178406728), ground true, occluded false, path BlockPos{x=2, y=-60, z=12}
+Damage +22 ticks, position (2.3670050040169213, -60.0, 12.484644803242015), ground true, occluded true, path stopped
+Sheltered behind the fixture at (2.4140402607301494, -60.0, 12.474589973414446)
+652 OK Lateral movement put both chest and head behind cover for five ticks
+662 OK Capture covered position
+671 OK Host stops the trial
+672 OK Bot retired and host restored
+674 OK Undo only the fixture's test area
+683 OK Reopen the lobby if needed
+684 OK Low HP in open terrain rules
+693 OK Click ready
+702 OK Click start
+Low HP in open terrain hunter (0.5, -59.97840000152588, 12.5), runner (0.5, -59.9, -11.5)
+703 OK Low HP in open terrain initial geometry
+Player-attributed test damage 72.0, hunter at (0.5, -60.0, 11.973008086282663), range 23.473007202148438
+719 OK Visible hunter advancing before attributed test damage
+Damage +1 ticks, position (0.4106108242954498, -59.639199994802475, 12.327873130476943), ground false, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +4 ticks, position (0.27990084976547236, -59.0636809209833, 12.891566112207355), ground false, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +7 ticks, position (0.19314901283704816, -59.2135890479688, 13.363384924730678), ground false, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +10 ticks, position (0.14079451866143994, -60.0, 13.765691873269713), ground true, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +13 ticks, position (0.2804352522169364, -60.0, 14.332739181479496), ground true, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +16 ticks, position (0.4019839236837116, -60.0, 14.90782380190546), ground true, occluded false, path BlockPos{x=0, y=-60, z=18}
+Damage +19 ticks, position (0.4754166295127547, -60.0, 15.4920485657049), ground true, occluded false, path BlockPos{x=0, y=-60, z=22}
+Damage +22 ticks, position (0.49844433142654554, -60.0, 16.081531753829317), ground true, occluded false, path BlockPos{x=0, y=-60, z=22}
+Hunter retreated to (0.4986585833756747, -60.0, 16.475146724316946), range 27.975147
+743 OK Uncovered weak hunter withdrew more than 4.5 blocks
+752 OK Frame 05-retreat
+761 OK Capture 05-retreat
+770 OK Host stops the trial
+771 OK Bot retired and host restored
+773 OK Undo only the fixture's test area
+782 OK Reopen the lobby if needed
+784 OK Restore world rules

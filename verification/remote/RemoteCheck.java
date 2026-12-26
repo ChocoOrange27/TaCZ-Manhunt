@@ -188,6 +188,33 @@ public final class RemoteCheck {
                 && !mc.player.isSpectator() && mc.player.getHealth() == 100 && loaded() == 30);
         if (!runner) until("Runner signal received", () -> view.target().equals("CheckRunner") && view.age() > 0);
         shot("02-live");
+        if (hasIntel() && Boolean.getBoolean("manhunt.lobbyCheck")) {
+            barrier("first-fix");
+            if (runner) {
+                after(2, "Install a temporary glass signal test lane", () -> {
+                    x = mc.player.getBlockX();
+                    z = mc.player.getBlockZ();
+                    command(range() + "glass replace air");
+                });
+                after(5, "Face hunter south", () -> command("tp CheckHunter " + x + " 304 " + z + " 0 0"));
+                after(5, "Move tracked runner 48 blocks east", () ->
+                        command("tp CheckRunner " + (x + 48) + " 304 " + z + " 90 0"));
+            }
+            until("Arrived on the signal lane", () -> mc.player.getBlockY() == 304 && mc.player.onGround());
+            if (!runner) {
+                until("Delayed signal renewed at shifted grid center with a fresh timer", () -> {
+                    int n = Setting.GRID.get(view.settings());
+                    return view.target().equals("CheckRunner") && view.age() >= Setting.DELAY.get(view.settings())
+                            && view.nextPing() > 0 && view.x() == Math.floorDiv(mc.player.getBlockX() + 48, n) * n + n / 2
+                            && view.z() == Math.floorDiv(mc.player.getBlockZ(), n) * n + n / 2;
+                });
+                shot("02-side");
+                after(2, "Turn toward the last published fix", () -> mc.player.setYRot((float) Math.toDegrees(
+                        Math.atan2(mc.player.getX() - view.x(), view.z() - mc.player.getZ()))));
+                shot("02-ahead");
+            }
+            barrier("verified-turn");
+        }
         open();
         click("gear");
         click("shop.group.survival");
@@ -227,8 +254,10 @@ public final class RemoteCheck {
         // On a fresh test world make a short range in clear air, above the loaded spawn area.
         if (runner) {
             after(4, "Temporary glass range", () -> {
-                x = mc.player.getBlockX();
-                z = mc.player.getBlockZ();
+                if (!hasIntel() || !Boolean.getBoolean("manhunt.lobbyCheck")) {
+                    x = mc.player.getBlockX();
+                    z = mc.player.getBlockZ();
+                }
                 command(range() + "glass replace air");
             });
             after(7, "Place runner", () -> command("tp CheckRunner " + x + " 304 " + z + " 0 0"));
@@ -355,6 +384,80 @@ public final class RemoteCheck {
                 && view.members().stream().allMatch(m -> m.name().startsWith("Check"))
                 && BotRules.BOTS.get(view.settings()) == 0 && (!runner || view.settings().equals(regularRules)));
         barrier("mixed-finished");
+        if (hasIntel()) counterLobby();
+    }
+
+    private boolean hasIntel() {
+        return Arrays.stream(Setting.values()).anyMatch(s -> s.key.equals("counterHunt"));
+    }
+
+    // Keep the earlier test modes compilable with pre-intel client packages.
+    private int intel(String key) {
+        try { return (int) View.class.getMethod(key).invoke(view); }
+        catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+
+    private void counterLobby() {
+        // The preceding restore was also a settings write. Respect the 10-server-tick debounce.
+        if (runner) after(24, "OP flips pursuit, only runners get both tracking channels", () -> {
+            var values = new ArrayList<>(regularRules);
+            values.set(Setting.valueOf("COUNTER").ordinal(), 1);
+            values.set(Setting.HUNTER_LIVES.ordinal(), 1);
+            values.set(Setting.valueOf("REVERSE_TRACK").ordinal(), 3);
+            values.set(Setting.valueOf("ALERT").ordinal(), 2);
+            values.set(Setting.valueOf("ALERT_RADIUS").ordinal(), 64);
+            values.set(Setting.SIGNALS.ordinal(), 0);
+            values.set(Setting.COMPASS.ordinal(), 0);
+            Wire.saveSettings(view.revision(), values);
+        });
+        until("Counter-hunt rules synchronized", () -> {
+            check(!runner || !"error".equals(view.saveStatus()), "Counter-hunt rejected: " + view.message());
+            return Setting.valueOf("COUNTER").get(view.settings()) == 1;
+        });
+        open();
+        barrier("counter-lobby");
+        click("ready");
+        until("Both ready for counter-hunt", () -> view.members().size() == 2
+                && view.members().stream().allMatch(View.Member::ready));
+        barrier("counter-ready");
+        if (runner) click("start");
+        until("Only hunter released, no coordinates or proximity leak", () -> view.phase().equals("headstart")
+                && mc.player.isSpectator() == runner && view.target().isEmpty() && intel("alertTier") == 0);
+        until("Both released for reverse tracking", () -> view.phase().equals("live") && !mc.player.isSpectator());
+        if (runner) {
+            after(3, "Place temporary glass above spawn", () -> command(range() + "glass replace air"));
+            after(6, "Position runner", () -> command("tp CheckRunner " + x + " 304 " + z + " 0 0"));
+            after(6, "Position hunter twenty blocks east", () ->
+                    command("tp CheckHunter " + (x + 20) + " 304 " + z + " 90 0"));
+        }
+        barrier("counter-position");
+        if (runner) {
+            until("Next delayed X/Z matches east grid, east proximity alert and compass", () -> {
+                int width = Setting.GRID.get(view.settings());
+                int expected = Math.floorDiv(mc.player.getBlockX() + 20, width) * width + width / 2;
+                return view.target().equals("CheckHunter") && view.age() >= Setting.DELAY.get(view.settings())
+                        && view.x() == expected && view.z() == Math.floorDiv(mc.player.getBlockZ(), width) * width + width / 2
+                        && intel("alertTier") > 0 && intel("alertBearing") == 2 && mc.player.getOffhandItem().is(Items.COMPASS);
+            });
+        }
+        barrier("counter-ping");
+        if (!runner) after(2, "No tracking data or compass for hunter", () -> check(view.target().isEmpty()
+                && view.x() == 0 && view.z() == 0 && intel("alertTier") == 0
+                && !mc.player.getOffhandItem().is(Items.COMPASS), "Reverse tracking leaked"));
+        shot("09-counter");
+        barrier("counter-shot");
+        if (runner) after(4, "Player-attributed knockout of last hunter", () ->
+                command("damage CheckHunter 500 minecraft:player_attack by @s"));
+        until("Runner victory and inventory restoration", () -> view.phase().equals("end")
+                && view.winner().equals("runner") && mc.player.getMaxHealth() == originalMax
+                && !mc.player.isSpectator() && !mc.player.getOffhandItem().is(Items.COMPASS));
+        barrier("counter-end");
+        if (runner) {
+            after(3, "Remove counter-hunt lane", () -> command(range() + "air replace glass"));
+            after(6, "OP restores previous settings", () -> Wire.saveSettings(view.revision(), regularRules));
+        }
+        until("Counter-hunt disabled again", () -> Setting.valueOf("COUNTER").get(view.settings()) == 0);
+        barrier("counter-finished");
     }
 
     // Bots mode has one real client. Observe the tracked entity, never the server's AI internals.
@@ -418,6 +521,10 @@ public final class RemoteCheck {
         values.set(Setting.LOADOUT.ordinal(), hunterBot ? 3 : 1);
         values.set(BotRules.HUNTERS.ordinal(), hunterBot ? 1 : 0);
         values.set(BotRules.RUNNERS.ordinal(), hunterBot ? 0 : 1);
+        if (hasIntel()) {
+            values.set(Setting.valueOf("BOT_SHOP").ordinal(), 0);
+            values.set(Setting.valueOf("ALERT").ordinal(), hunterBot ? 1 : 0);
+        }
         // Leave enough time to inspect damage packets before the test client is knocked out.
         values.set(Setting.DAMAGE.ordinal(), 30);
         values.set(Setting.REGEN.ordinal(), 0);
@@ -455,6 +562,8 @@ public final class RemoteCheck {
             log("Hunter pursued to " + bot().position());
             return true;
         });
+        if (hasIntel()) until("Tier-only alert has no bearing or reverse coordinates", () ->
+                intel("alertTier") > 0 && intel("alertBearing") == -1 && view.target().isEmpty());
         shot("03-bot-pursuit");
         after(1, "Remove test wall", () -> command("fill " + xyz(wall.west(2))
                 + " " + xyz(wall.east(2).above(2)) + " air replace stone"));
@@ -591,7 +700,7 @@ public final class RemoteCheck {
     }
 
     private String range() {
-        return "fill " + (x - 2) + " 303 " + (z - 2) + " " + (x + 2) + " 303 " + (z + 6) + " ";
+        return "fill " + (x - 2) + " 303 " + (z - 2) + " " + (x + 50) + " 303 " + (z + 6) + " ";
     }
     private boolean hunter(boolean online) {
         return view.members().stream().anyMatch(m -> m.name().equals("CheckHunter") && m.online() == online);

@@ -14,6 +14,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,7 +58,7 @@ final class Shop {
         return bottle;
     }
 
-    private static ItemStack make(ServerPlayer p, Entry e) {
+    static ItemStack make(LivingEntity p, Entry e) {
         return switch (e.category()) {
             case "gun" -> Arsenal.gun(p, e.key());
             case "ammo" -> Arsenal.ammo(e.key(), e.count());
@@ -118,7 +119,7 @@ final class Shop {
             if (e.gun() && game.primaryLocked()) continue;
             boolean decoy = e.key().equals("decoy");
             int cost = price(game, e);
-            if (decoy && (!s.runner() || !game.rules.enabled(Setting.SIGNALS) || cost <= 0)) continue;
+            if (decoy && (!game.rules.signals(!s.runner()) || cost <= 0)) continue;
             int quantity = e.sell() ? game.sellable(s, cost, stock(p, e.key())) : owned.getOrDefault(e.key(), 0);
             int cooldown = decoy ? decoyWait : e.control() ? Math.max(0, s.controlReadyAt - game.now) : 0;
             var offer = new View.Offer(e.key(), cost, quantity, cooldown);
