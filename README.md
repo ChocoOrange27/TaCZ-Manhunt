@@ -17,7 +17,9 @@ TaCZ Manhunt 是支持单人练习和 2–16 人好友局的独立枪械追杀�
 | 已有同版 NeoForge 和 TaCZ | [附属模组 JAR](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.5.1/taczmanhunt-0.5.1.jar) | 放到客户端和服务端各自的 `mods/`，使用上面两个成品包时无需再装。 |
 | 核对文件是否完整 | [SHA256SUMS.txt](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.5.1/SHA256SUMS.txt) | 以 Release 上的三个文件名为准。 |
 
-> **下载前**　仓库为私有，下载附件需要登录有仓库访问权限的 GitHub 账号。普通玩家只需客户端包。请将这套服务端用于自己的好友局，勿公开分发完整运行目录。GitHub 自动生成的 `Source code` 压缩包用于开发。**0.5.1 使用网络协议 7，客户端和服务端都需升级。**
+> **下载前**　仓库和 [Releases](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases) 已公开，无需登录 GitHub。普通玩家只需客户端包。GitHub 自动生成的 `Source code` 压缩包用于开发。**0.5.1 使用网络协议 7，客户端和服务端都需升级。**
+>
+> 本项目是非官方 Minecraft 附属模组，未经 Mojang 或 Microsoft 认可，也与其无关联。历史服务端 ZIP 含 Minecraft 服务端文件。使用和分发请遵守 [Minecraft EULA](https://www.minecraft.net/eula) 及[使用指南](https://www.minecraft.net/usage-guidelines)。项目许可证仅适用于本项目的原创内容。
 
 ![逃亡者手持 Glock 17，两名猎人在起点另一侧同时出发](docs/screens/33-glock-hud.png)
 
@@ -661,7 +663,7 @@ botShop = true
 
 | 现象 | 优先检查 |
 | --- | --- |
-| GitHub 下载返回 404 | 确认已登录且账号有该私有仓库读取权限，再从 [v0.5.1 附件](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.5.1) 下载。 |
+| GitHub 下载返回 404 | 打开 [Releases](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases)，展开对应版本的 Assets，重新点击附件名以获取有效链接。 |
 | PCL 拖入没有安装 | 确认选中的是 `.mrpack`。若启动器构建不支持导入或禁用了下载功能，展开[玩家安装](#玩家安装)里的手动步骤。 |
 | 服务器启动后立即关闭 | 先看启动窗口的 Java 版本、`eula.txt` 和 `logs/latest.log`。第一次停在 EULA 属正常行为。确认完整解压了 `libraries/`。 |
 | 朋友无法连接 | 确认已出现 `Done`、白名单包含对方、地址和端口正确。先测本机 `localhost`，再测局域网或私有组网。 |
