@@ -163,9 +163,30 @@ final class FieldScreen extends Screen {
     }
 
     private boolean canStart() {
-        return view.admin() && view.members().stream().allMatch(m -> m.online() && m.ready())
+        return view.admin() && !missingBotSeats() && view.members().stream().allMatch(m -> m.online() && m.ready())
+                && view.members().stream().anyMatch(m -> !m.bot() && (!view.unlimited() || m.role().equals("runner")))
                 && view.members().stream().anyMatch(m -> m.role().equals("runner"))
                 && view.members().stream().anyMatch(m -> m.role().equals("hunter"));
+    }
+
+    private boolean missingBotSeats() {
+        return rule(Setting.BOTS) == 1 && view.members().stream().filter(View.Member::bot).count()
+                < rule(Setting.BOT_HUNTERS) + rule(Setting.BOT_RUNNERS);
+    }
+
+    private String lobbyHint() {
+        if (canStart()) return "deploy";
+        if (view.admin() && rule(Setting.BOTS) == 0 && (view.members().isEmpty()
+                || (view.ready() && view.members().size() == 1))) return "bots.invite";
+        if (rule(Setting.BOTS) == 1) {
+            if (missingBotSeats()) return "settings.problem.capacity";
+            boolean humanRunner = view.members().stream().anyMatch(m -> !m.bot() && m.role().equals("runner"));
+            if (view.unlimited() && !humanRunner) return "bots.dragon";
+            if (view.members().stream().noneMatch(m -> m.role().equals("runner"))) return "bots.runner";
+            if (view.members().stream().noneMatch(m -> m.role().equals("hunter"))) return "bots.hunter";
+            if (view.members().stream().allMatch(View.Member::bot)) return "bots.either";
+        }
+        return view.role().equals("none") ? "pick" : view.ready() ? "wait" : "check";
     }
 
     private void shop() {
@@ -335,9 +356,9 @@ final class FieldScreen extends Screen {
         }
         int limit = w - (playing(view) && view.admin() ? 104 : 16);
         String message = view.message();
-        if (message.isEmpty()) {
-            message = playing(view) ? tr("stats", view.kills(), view.deaths(), view.mobs()) :
-                    tr(canStart() ? "deploy" : view.role().equals("none") ? "pick" : view.ready() ? "wait" : "check");
+        // The editor already confirmed the save. Show the next solo step when the host returns.
+        if (message.isEmpty() || (!playing(view) && rule(Setting.BOTS) == 1 && view.saveStatus().equals("saved"))) {
+            message = playing(view) ? tr("stats", view.kills(), view.deaths(), view.mobs()) : tr(lobbyHint());
         }
         text(g, fit(font, message, limit), 8, playing(view) ? h - 17 : h - 47, view.message().isEmpty() ? MUTED : GOLD);
     }
@@ -427,13 +448,14 @@ final class FieldScreen extends Screen {
             int hue = m.role().equals("runner") ? TEAL : RED;
             g.fill(x + left, y + line, x + w - 8, y + line + step - 1, (i % 2 == 0) ? PANEL : INK);
             g.fill(x + left, y + line, x + left + 2, y + line + step - 1, hue);
-            String status = !m.online() ? tr("offline") : m.ready() && !playing(view) ? tr("ready.short") :
+            boolean showReady = m.ready() && !playing(view) && !(stats && m.bot());
+            String status = !m.online() ? tr("offline") : showReady ? tr("ready.short") :
                     stats ? m.kills() + "/" + m.deaths() : tr("idle");
             int right = w - 11 - font.width(status);
             text(g, status, right, line + 2, m.online() && m.ready() ? TEAL : MUTED);
             String name = m.name();
+            if (playing(view) || m.bot()) name = tr(m.role()) + "   " + name;
             if (playing(view)) {
-                name = tr(m.role()) + "   " + name;
                 if (m.eliminated()) name += "   " + tr("out");
                 else {
                     int lives = rule(m.role().equals("hunter") ? Setting.HUNTER_LIVES : Setting.RUNNER_LIVES);

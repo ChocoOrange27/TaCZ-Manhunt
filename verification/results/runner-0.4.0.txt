@@ -1,0 +1,104 @@
+1 Remote test CheckRunner
+67 OK Joined dedicated server
+71 OK Loopback only
+82 OK B panel visible
+83 OK Lobby snapshot over TCP
+86 OK Permissions and initial inventory
+87 OK Ready for joined
+126 OK Both clients reached joined
+129 OK Give each client three pre-game markers
+130 OK Original items received
+137 OK Click runner
+138 OK Role runner
+139 OK Both clients visible
+140 OK Ready for lobby
+141 OK Both clients reached lobby
+156 OK Hunter removed without host input
+157 OK Confirm departure
+268 OK Lobby restored
+269 OK Ready for configured-lobby
+271 OK Both clients reached configured-lobby
+272 OK Ready for denied
+277 OK Both clients reached denied
+280 OK OP updates duration
+281 OK Both clients see the new duration
+282 OK Ready for settings
+283 OK Both clients reached settings
+290 OK Click ready
+291 OK Both ready on this client
+297 OK Capture 01-lobby
+298 OK Ready for checked
+304 OK Both clients reached checked
+311 OK Click start
+312 OK Both deployed at 80 CP
+397 OK Hunter released, 100 HP, full rifle
+403 OK Capture 02-live
+414 OK B panel visible
+421 OK Click gear
+428 OK Click shop.group.survival
+434 OK Buy bread via panel
+435 OK Four bread delivered and eight CP debited
+441 OK Capture 03-trade
+445 OK Close shop
+446 OK Ready for traded
+447 OK Both clients reached traded
+461 OK Hunter offline in the live roster
+462 OK Confirm offline
+517 OK Hunter back in the same match
+518 OK Ready for returned
+618 OK Both clients reached returned
+622 OK Temporary glass range
+629 OK Place runner
+636 OK Place hunter
+639 OK Firing positions synchronized
+640 OK Ready for in-position
+641 OK Both clients reached in-position
+642 OK Server-side rifle before shot
+688 OK Remote gun impact
+689 Runner health after shot 94.0
+689 OK Log impact
+690 OK Server-side rifle after shot
+696 OK Capture 05-impact
+697 OK Ready for hit
+699 OK Both clients reached hit
+707 OK Knock out hunter using player-attributed command damage
+717 OK Hunter knockout registered
+718 OK Ready for respawned
+818 OK Both clients reached respawned
+824 OK Hunter credited with command damage
+825 OK Hunter victory and synchronized scoreboard
+826 OK Original inventory and HP restored
+827 OK B panel visible
+833 OK Capture 06-results
+834 OK Ready for settled
+835 OK Both clients reached settled
+841 OK Remove temporary glass
+846 OK Remove marker items
+847 OK Original marker count
+848 OK Ready for done
+849 OK Both clients reached done
+855 OK OP enables one teammate per side
+856 OK Two humans and two ready bots on this client
+857 OK Ready for mixed-roster
+858 OK Both clients reached mixed-roster
+865 OK Click ready
+866 OK Four participants ready
+872 OK Capture 07-mixed-lobby
+873 OK Ready for mixed-ready
+874 OK Both clients reached mixed-ready
+881 OK Click start
+882 OK Both clients see only the runner bot during the head start
+977 OK Both bot teammates physically present in the live match
+988 OK B panel visible
+995 OK Click team
+1001 OK Capture 08-mixed-team
+1002 OK Ready for mixed-live
+1003 OK Both clients reached mixed-live
+1008 OK OP stops mixed round
+1009 OK Draw, real player restore and both bot entities removed
+1010 OK Ready for mixed-settled
+1011 OK Both clients reached mixed-settled
+1016 OK OP restores pre-bot rules
+1017 OK Only two human seats after disabling bots
+1018 OK Ready for mixed-finished
+1019 OK Both clients reached mixed-finished

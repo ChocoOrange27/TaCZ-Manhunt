@@ -67,13 +67,20 @@ public enum Setting {
     RESCUE_AMMO("rescueRounds", Group.SUPPLY, Unit.COUNT, 15, 1, 36, 1),
     REPLACEMENT("allowReplacement", Group.SUPPLY, Unit.TOGGLE, 1, 0, 1, 1),
     LOADOUT("startingLoadout", Group.SUPPLY, Unit.LOADOUT, 0, 0, 5, 1),
-    PISTOL_TIME("pistolOnlySeconds", Group.SUPPLY, Unit.SECONDS, 60, 0, 14400, 15);
+    PISTOL_TIME("pistolOnlySeconds", Group.SUPPLY, Unit.SECONDS, 60, 0, 14400, 15),
 
-    public enum Group { MATCH, RESPAWN, COMBAT, TRACKING, ECONOMY, SUPPLY }
-    public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT }
+    BOTS("botsEnabled", Group.BOTS, Unit.TOGGLE, 0, 0, 1, 1),
+    BOT_HUNTERS("botHunters", Group.BOTS, Unit.COUNT, 1, 0, 6, 1),
+    BOT_RUNNERS("botRunners", Group.BOTS, Unit.COUNT, 0, 0, 6, 1),
+    BOT_SKILL("botSkill", Group.BOTS, Unit.SKILL, 1, 0, 2, 1),
+    BOT_MINING("botMining", Group.BOTS, Unit.TOGGLE, 1, 0, 1, 1);
+
+    public enum Group { MATCH, RESPAWN, COMBAT, TRACKING, ECONOMY, SUPPLY, BOTS }
+    public enum Unit { SECONDS, HP, CP, BLOCKS, PERCENT, COUNT, TOGGLE, LOADOUT, SKILL }
     public enum Preset { STANDARD, BLITZ, ENDURANCE, HARDCORE }
 
     public static final int MIN_TIMED_SECONDS = 30;
+    public static final int MAX_BOTS = BOT_HUNTERS.max;
     public final String key;
     public final Group group;
     public final Unit unit;
@@ -96,6 +103,11 @@ public enum Setting {
         return value >= min && value <= max && (this != DURATION || value == 0 || value >= MIN_TIMED_SECONDS);
     }
 
+    public static boolean validBotCount(List<Integer> values) {
+        int total = BOT_HUNTERS.get(values) + BOT_RUNNERS.get(values);
+        return total <= MAX_BOTS && (total > 0 || BOTS.get(values) == 0);
+    }
+
     public static String problem(List<Integer> values) {
         if (values == null || values.size() != ALL.size()) return "range";
         for (Setting rule : ALL) {
@@ -105,6 +117,7 @@ public enum Setting {
         if (DURATION.get(values) == 0 && DRAGON.get(values) == 0) return "dragon";
         if (START.get(values) > CAP.get(values)) return "wallet";
         if (DELAY.get(values) >= PING.get(values)) return "interval";
+        if (!validBotCount(values)) return "bots";
         return "";
     }
 

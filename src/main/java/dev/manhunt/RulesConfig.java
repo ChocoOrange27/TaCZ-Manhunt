@@ -27,6 +27,7 @@ final class RulesConfig {
                     + language.get(key + ".help").getAsString().replace("%%", "%"));
             if (s == Setting.LOADOUT)
                 builder.comment(" 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。");
+            if (s == Setting.BOT_SKILL) builder.comment(" 0 简单，1 标准，2 困难。");
             if (s.unit == Setting.Unit.TOGGLE) {
                 FIELDS.put(s, builder.define(s.key, s.def != 0));
             } else if (s == Setting.COST || s == Setting.DAMAGE) {
@@ -66,6 +67,11 @@ final class RulesConfig {
         // Preserve the effective limits of pre-0.2 files with inconsistent settings.
         values.set(Setting.START.ordinal(), Math.min(Setting.START.get(values), Setting.CAP.get(values)));
         values.set(Setting.PING.ordinal(), Math.max(Setting.PING.get(values), Setting.DELAY.get(values) + 1));
+        // For hand-edited TOML, reserve hunter slots first. Never add bots to an empty roster.
+        int hunters = Setting.BOT_HUNTERS.get(values);
+        int runners = Math.min(Setting.BOT_RUNNERS.get(values), Setting.MAX_BOTS - hunters);
+        values.set(Setting.BOT_RUNNERS.ordinal(), runners);
+        if (hunters + runners == 0) values.set(Setting.BOTS.ordinal(), 0);
         return new Match.Rules(values);
     }
 

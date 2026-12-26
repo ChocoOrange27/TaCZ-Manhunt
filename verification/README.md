@@ -1,4 +1,37 @@
-# 客户端与内置服务器联测
+# 单人、独立服和多人联机测试
+
+本目录包含独立的测试模组和脚本，不会打入发行包。所有游戏内操作都由 Java 测试代码触发。使用单独的测试目录，游戏实例只提供资源、依赖库和启动参数。
+
+## 0.4.0 机器人
+
+Windows x64，Java 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。独立服从 ZIP 解压，客户端从 MRPACK 的 `overrides/mods` 中取模组。实测附属 JAR 的 SHA-256 为 `fa4ecb58b4577e30404a069511db9860a065a3d38fa5a9a3327b7962df2f4330`。
+
+| 环境 | 已验证 |
+| --- | --- |
+| [单人存档](results/solo-0.4.0.txt) | 39 步。未开作弊、未对局域网开放，仅 1 个玩家连接。B 键设置 1 名猎人机器人和 2 名逃亡者机器人，四人 100 HP、Glock 17。关信号只开指南针，确认服务端采样位置和客户端指向均从 R1 切换到 R2。房主从面板停局，背包、生命值及生存模式恢复。 |
+| [独立服与单个客户端](results/bots-0.4.0.txt) | 同一服务器先后测试猎人、逃亡者补位。玩家与猎人各用 M4A1 实射，机器人复活后打空弹匣，换弹并自行射杀玩家。第二局双方用 Glock 17，机器人采矿后作为信号目标被追踪。 |
+| 独立服与[逃亡者](results/runner-0.4.0.txt)、[猎人](results/hunter-0.4.0.txt)两个独立客户端 | 分别 102 和 109 步。先回归权限、商店、断线重连、实射与结算。再开启双方各一名机器人。两个客户端分别验证 4 个席位、先行期只出现逃亡者机器人、猎人放行后两名机器人都在场。停局后恢复背包并清理实体，关闭补位后只保留两名真人。 |
+| [纯 Java 规则](logic/dev/manhunt/MatchTest.java) | 21 组 996 项断言，含人数越界、纯机器人禁开、限时及屠龙胜负、掉线宽限、重复击杀限制和连续重开。 |
+
+**测试条件**　单客户端独立服测试使用一次性超平坦世界，禁止自然刷怪与自然回血，困难 AI、枪伤倍率 30%，便于观察双方开火。先用 5 格宽 3 格高的石墙挡住视线，确认没有隔墙开枪，等猎人绕过墙才拆墙。再让其暂时缓速并将双方距离固定为 3 格，玩家实射一发。用带玩家归属的伤害指令触发猎人首次倒地，复活后等待其自行换弹和击杀。次局用临时玻璃围栏固定采矿区域，先关闭 `mobGriefing` 保持矿石 100 tick，开启后观察石镐、矿石消失和结算时的 83 CP。最后用玩家归属的伤害指令淘汰逃亡者。两局原始生命值、库存标记和机器人移除均由脚本检查。独立服多人局的两名玩家由两个游戏进程操作，测试身份不代表真人账号。
+
+[设置界面](../docs/screens/61-bot-settings.png) · [交火](../docs/screens/62-bot-impact.png) · [采矿测试场](../docs/screens/63-bot-mining.png) · [双端队伍列表](../docs/screens/64-bot-team.png) · [单人指南针](../docs/screens/65-bot-compass.png)
+
+**复现**　准备下文所述的已安装实例和 JDK 21，用 PowerShell 7 在仓库根目录运行。使用本地打包结果 `dist/0.4.0`，若使用 GitHub 附件，请先将两个包文件名中的 `TaCZ-Manhunt` 改为 `TaCZ Manhunt`。仅在本人已阅读并同意 [Minecraft EULA](https://www.minecraft.net/eula) 后使用 `-AcceptEula`，它仅为新建的本机测试服写入授权。
+
+```powershell
+$instance = 'D:\Minecraft\MyInstance'
+$env:JAVA_HOME = 'C:\Java\jdk-21'
+$mods = @('libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar','dist/0.4.0/taczmanhunt-0.4.0.jar')
+./tools/Verify-Release.ps1
+./verification/Run-Client.ps1 -Instance $instance -Mode SoloBots -Mods $mods -Width 960 -Height 720 -TimeoutSeconds 600
+./verification/Run-Dedicated.ps1 -Instance $instance -AcceptEula -ClientsOnly -BotCheck
+./verification/Run-Dedicated.ps1 -Instance $instance -AcceptEula -ClientsOnly -LobbyCheck
+```
+
+**范围和限制**　客户端通过本机回环地址连接独立服，使用临时白名单和本地身份。赛后清空测试权限，恢复正版验证，重启同一世界。一次请求 Mojang 公钥超时，服务端仍完成启动。客户端日志有 TaCZ 部分音效资源警告，听感未测。日志中计时单位为 tick，控制台可能将准备标记显示为问号。关服写盘可能耗时数分钟，应等待正常保存结束。未验证跨机器延迟、实际正版登录、Linux/NAS、PCL 拖放、连续长局、远距离增援和全部地形。机器人不会跨维度，复杂洞穴或水域仍可能卡路。
+
+## 旧版测试方法
 
 这个目录只用于开发机测试，不会进发布 JAR。测试在 Windows x64 上启动一个真实的游戏客户端，使用全新的超平坦单人世界。在它的内置服务器里，`CheckRunner` 是本地客户端，`CheckHunter` 是通过 NeoForge 的模拟连接注册的 `ServerPlayer`。后者拥有正常的背包、属性和伤害判定，模拟确认传送、保活及区块批次，没有第二个画面。
 
@@ -25,6 +58,8 @@ Windows x64，Java 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1
 $test = @{
     Instance = 'D:\Minecraft\MyInstance'
     JavaHome = 'C:\Java\jdk-21'
+    Dist = 'dist/0.3.1'
+    Version = '0.3.1'
     AcceptEula = $true
 }
 ./verification/Run-Dedicated.ps1 @test -ServerOnly
@@ -116,7 +151,7 @@ $run = @{
     JavaHome = 'C:\Java\jdk-21'
 }
 $ta = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-$addon = 'build/libs/taczmanhunt-0.3.1.jar'
+$addon = 'build/libs/taczmanhunt-0.4.0.jar'
 
 # 商店、手枪限购、枪包检查、药瓶投掷与敌怪收益
 ./verification/Run-Client.ps1 @run -Mode Market -Mods @($ta, $addon) -Width 1280 -Height 720 -Scale 3 -TimeoutSeconds 650

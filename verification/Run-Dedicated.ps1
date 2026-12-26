@@ -1,19 +1,21 @@
 # Windows, PowerShell 7, Java 21. Uses only disposable directories and the IPv4 loopback interface.
 [CmdletBinding()]
 param(
-    [string]$Dist = 'dist/0.3.1',
-    [string]$Version = '0.3.1',
+    [string]$Dist = 'dist/0.4.0',
+    [string]$Version = '0.4.0',
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$Instance,
     [switch]$AcceptEula,
     [switch]$ServerOnly,
     [switch]$ClientsOnly,
-    [switch]$LobbyCheck
+    [switch]$LobbyCheck,
+    [switch]$BotCheck
 )
 $ErrorActionPreference = 'Stop'
 if (!$AcceptEula) { throw 'Read https://www.minecraft.net/eula and use -AcceptEula only if you accept it for this local test server.' }
 if ($ServerOnly -and $ClientsOnly) { throw 'Choose one scenario or omit both switches.' }
-if (!$ServerOnly -and !$Instance) { throw 'The two-client test requires -Instance.' }
+if ($BotCheck -and ($ServerOnly -or $LobbyCheck)) { throw 'Use -BotCheck separately from -ServerOnly and -LobbyCheck.' }
+if (!$ServerOnly -and !$Instance) { throw 'Client tests require -Instance.' }
 if (!(Test-Path -LiteralPath "$JavaHome/bin/java.exe")) { throw 'Set -JavaHome to a Java 21 JDK.' }
 $env:JAVA_HOME = (Resolve-Path -LiteralPath $JavaHome).Path
 $env:MANHUNT_NO_PAUSE = '1'
@@ -35,6 +37,12 @@ $listener.Start()
 try { $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
 $props = $props -replace '(?m)^server-ip=[^\r\n]*','server-ip=127.0.0.1' -replace '(?m)^server-port=\d+', "server-port=$port"
 if ($props -notmatch '(?m)^server-ip=127\.0\.0\.1\s*$' -or !$props.Contains("server-port=$port")) { throw 'Cannot isolate test server' }
+if ($BotCheck) {
+    # Keep both lanes visible and put ore in a known location on the disposable world.
+    $props = $props -replace '(?m)^view-distance=\d+', 'view-distance=4' -replace '(?m)^simulation-distance=\d+', 'simulation-distance=4'
+    $props += "`nlevel-type=minecraft:flat`ngenerate-structures=false`n"
+    $props += 'generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}]}' + "`n"
+}
 [IO.File]::WriteAllText("$server/server.properties", $props)
 
 function Invoke-TestServer([string]$Run, [scriptblock]$Action) {
@@ -82,14 +90,14 @@ if (!$ClientsOnly) {
     $original = [IO.File]::ReadAllText($template).Replace("`r`n","`n")
     Invoke-TestServer 'first' { param($process) Start-Sleep -Seconds 2 }
     Invoke-TestServer 'restart' { param($process) Start-Sleep -Seconds 2 }
-    if ($Version -eq '0.3.1' -and [IO.File]::ReadAllText($template).Replace("`r`n","`n") -cne $original) {
+    if ([version]$Version -ge [version]'0.3.1' -and [IO.File]::ReadAllText($template).Replace("`r`n","`n") -cne $original) {
         throw 'NeoForge rewrote the supplied rule template'
     }
     Write-Host 'PASS: dedicated server with online mode, save, restart, console and shutdown.'
 }
 if ($ServerOnly) { return }
 
-# No external accounts. Only these two offline test profiles are whitelisted, on loopback only.
+# No external accounts. Only the participating offline profiles are whitelisted on loopback.
 # UUIDs are Minecraft's UUID.nameUUIDFromBytes("OfflinePlayer:" + name), not user accounts.
 $sync = "$work/sync"
 [void](New-Item -ItemType Directory -Path $sync)
@@ -97,6 +105,7 @@ $players = @(
     @{name='CheckRunner'; uuid='399146a6-caeb-35e1-974a-fee89a091186'},
     @{name='CheckHunter'; uuid='858c4936-aaa6-360e-9464-8deaa68d6255'}
 )
+if ($BotCheck) { $players = @($players[0]) }
 [IO.File]::WriteAllText("$server/whitelist.json", (ConvertTo-Json -InputObject $players))
 [IO.File]::WriteAllText("$server/ops.json", (ConvertTo-Json -InputObject @($players[0] + @{level=4; bypassesPlayerLimit=$false})))
 $config = "$server/config/taczmanhunt-server.toml"
@@ -112,14 +121,22 @@ $mods = @(Get-ChildItem -LiteralPath "$client/overrides/mods" -Filter '*.jar' | 
 $sessions = [Collections.Generic.List[object]]::new()
 try {
     [IO.File]::WriteAllText($auth, ($props.Replace('online-mode=true','online-mode=false') + "`nenforce-secure-profile=false`n"))
-    Invoke-TestServer 'multiplayer' {
+    $runName = if ($BotCheck) { 'bots' } else { 'multiplayer' }
+    $mode = if ($BotCheck) { 'Bots' } else { 'Remote' }
+    Invoke-TestServer $runName {
         param($process)
         $process.StandardInput.WriteLine('gamerule doMobSpawning false')
         $process.StandardInput.WriteLine('gamerule doDaylightCycle false')
         $process.StandardInput.WriteLine('time set day')
         $process.StandardInput.WriteLine('difficulty peaceful')
+        if ($BotCheck) {
+            $process.StandardInput.WriteLine('gamerule mobGriefing true')
+            $process.StandardInput.WriteLine('gamerule announceAdvancements false')
+            $process.StandardInput.WriteLine('gamerule naturalRegeneration false')
+            $process.StandardInput.WriteLine('gamerule sendCommandFeedback false')
+        }
         foreach ($profile in $players) {
-            $session = & "$PSScriptRoot/Run-Client.ps1" -Instance $Instance -JavaHome $JavaHome -Mods $mods -Mode Remote `
+            $session = & "$PSScriptRoot/Run-Client.ps1" -Instance $Instance -JavaHome $JavaHome -Mods $mods -Mode $mode `
                 -TestPlayer $profile.name -SyncDirectory $sync -LocalPort $port -Width 960 -Height 720 -LobbyCheck:$LobbyCheck
             $sessions.Add($session)
         }
@@ -162,4 +179,13 @@ if (!(Select-String -LiteralPath "$work/after-match.log" -SimpleMatch 'TaCZ Manh
     !(Select-String -LiteralPath $auth -Pattern '^online-mode=true$' -Quiet)) {
     throw 'Unexpected lobby, config or authentication state after restart'
 }
-Write-Host 'PASS: two separate clients completed a dedicated loopback match.'
+if ($BotCheck) {
+    # Windows console encodings may replace the ready checkmark with a question mark.
+    if (!(Select-String -LiteralPath "$work/bots.log" -Pattern '\[BOT\] R1/runner\S* 83CP\]' -Quiet)) {
+        throw 'Expected 80 starting CP and exactly 3 CP for the coal ore'
+    }
+    if (!(Select-String -LiteralPath $config -Pattern '^botsEnabled = false$' -Quiet)) { throw 'Bots remained enabled after cleanup' }
+    Write-Host 'PASS: one client completed both bot roles on a dedicated loopback server.'
+} else {
+    Write-Host 'PASS: two separate clients completed a dedicated loopback match.'
+}

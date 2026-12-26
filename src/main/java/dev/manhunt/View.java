@@ -33,7 +33,7 @@ public record View(
     }
 
     public record Member(String name, String role, String kit, boolean online, boolean ready,
-                         boolean eliminated, int kills, int deaths) {}
+                         boolean eliminated, int kills, int deaths, boolean bot) {}
     /** The two language strings, purchase quantity and tooltip are static across clients. */
     public record Offer(String key, int price, int owned, int cooldown) {
         private Catalog.Entry entry() { return Catalog.get(key); }

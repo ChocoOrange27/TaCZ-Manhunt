@@ -1,0 +1,41 @@
+111 OK Single-player owner has panel access without commands
+120 OK Open B panel
+129 OK Click hunter
+138 OK Click settings
+147 OK Edit headStartSeconds = 0
+156 OK Click settings.group.combat
+165 OK Edit gunDamageScale = 10
+174 OK Click settings.group.tracking
+183 OK Click rule.delayedTracking
+192 OK Click rule.trackerCompass
+201 OK Edit compassIntervalSeconds = 15
+210 OK Click settings.group.supply
+219 OK Choose Glock on the supply page
+228 OK Click settings.group.bots
+237 OK Click rule.botsEnabled
+246 OK Edit botRunners = 2
+255 OK Capture solo settings
+264 OK Click settings.save
+265 OK One teammate and two runner bots ready in the lobby
+274 OK Click settings.back
+283 OK Click ready
+284 OK All ready, only one actual connection
+293 OK Capture 02-solo-lobby
+302 OK Click start
+303 OK Owner started a live match from B
+Spawn samples {[BOT] R2=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=4, y=64, z=-12}, [BOT] R1=ResourceKey[minecraft:dimension / minecraft:overworld] BlockPos{x=0, y=64, z=-12}}, initial target [BOT] R1
+304 OK Four Glock loadouts, 100 max HP and two distinct runner samples
+315 OK All three gunmen tracked on the client, compass matches the server
+324 OK Use the bound offhand compass
+Switched to [BOT] R2
+329 OK Server switched to the other runner's sampled position
+339 OK Second tracked bot synchronized to the client
+348 OK Reopen B panel
+357 OK Click team
+366 OK Capture 05-solo-team
+375 OK Click stop
+384 OK Click confirm
+385 OK Owner stopped the match without OP
+388 OK No surviving bot, restored HP, inventory and game mode
+397 OK No client-side bots or bound compass remain
+406 OK Capture 06-solo-results

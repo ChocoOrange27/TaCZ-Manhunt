@@ -195,3 +195,20 @@ startingLoadout = 0
 # Default: 60
 # Range: 0 ~ 14400
 pistolOnlySeconds = 60
+# 机器人补位 · 保存后机器人自动加入并准备。单人默认选逃亡者对抗一名猎人。两队最多共 6 个机器人。
+botsEnabled = false
+# 猎人机器人 · 加入猎人队的机器人数量。设为 0 时需要真人猎人。
+# Default: 1
+# Range: 0 ~ 6
+botHunters = 1
+# 逃亡者机器人 · 加入逃亡者队的机器人数量。无限屠龙需要至少一名真人逃亡者。
+# Default: 0
+# Range: 0 ~ 6
+botRunners = 0
+# 机器人难度 · 调整机器人的反应和射击精度。两队使用同一难度。
+# 0 简单，1 标准，2 困难。
+# Default: 1
+# Range: 0 ~ 2
+botSkill = 1
+# 自动采矿 · 空闲且看不到对手时，机器人会挖取附近裸露的煤矿和铁矿换取 CP。需要开启 mobGriefing。
+botMining = true

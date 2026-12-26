@@ -62,18 +62,17 @@ final class Tracker {
         return true;
     }
 
-    static void aim(ServerPlayer hunter, ServerPlayer runner, GlobalPos position) {
+    static void aim(ServerPlayer hunter, Match.Seat runner, GlobalPos position) {
         ItemStack item = find(hunter);
         if (!item.isEmpty() && update(item, hunter, runner, position)) sync(hunter);
     }
 
-    private static boolean update(ItemStack item, ServerPlayer hunter, ServerPlayer runner, GlobalPos position) {
+    private static boolean update(ItemStack item, ServerPlayer hunter, Match.Seat runner, GlobalPos position) {
         boolean zh = hunter.clientInformation().language().startsWith("zh");
         boolean signal = position != null && position.dimension().equals(hunter.level().dimension())
-                && runner != null && runner != hunter && runner.isAlive() && !runner.isSpectator()
-                && runner.level() == hunter.level();
+                && runner != null && !runner.id.equals(hunter.getUUID()) && runner.runner() && runner.alive();
         String name = zh ? "追踪指南针" : "Tracker";
-        if (runner != null) name += " · " + runner.getGameProfile().getName();
+        if (runner != null) name += " · " + runner.name;
         if (!signal) name += zh ? " · 无信号" : " · No signal";
         Component label = Component.literal(name).withStyle(signal ? ChatFormatting.AQUA : ChatFormatting.GRAY);
         LodestoneTracker target = NO_SIGNAL;

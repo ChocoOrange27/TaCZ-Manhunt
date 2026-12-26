@@ -31,7 +31,7 @@ public final class Match {
     public static final class Seat {
         final UUID id;
         String name, role, kit = "assault";
-        boolean ready, online = true, eliminated, replacementUsed;
+        boolean bot, ready, online = true, eliminated, replacementUsed;
         int cp, kills, deaths, mobs, returnAt, shieldUntil, rescueAt, lastHit, away;
         int sales, bounties, minute, controlReadyAt;
         private final Map<UUID, Integer> paid = new HashMap<>();
@@ -50,7 +50,8 @@ public final class Match {
             kills = deaths = mobs = returnAt = shieldUntil = rescueAt = away = sales = bounties = minute = 0;
             lastHit = -1000;
             controlReadyAt = 0;
-            eliminated = ready = replacementUsed = false;
+            eliminated = replacementUsed = false;
+            ready = bot;
             paid.clear();
         }
     }
@@ -77,6 +78,7 @@ public final class Match {
 
     boolean join(UUID id, String name, String role) {
         if (active() || !(role.equals("runner") || role.equals("hunter"))
+                || (seats.containsKey(id) && seats.get(id).bot)
                 || (!seats.containsKey(id) && seats.size() >= 16)) return false;
         Seat s = seats.computeIfAbsent(id, k -> new Seat(k, name, role));
         s.role = role;
@@ -85,14 +87,42 @@ public final class Match {
         return true;
     }
 
+    int botCount(Rules r) {
+        return r.enabled(BOTS) ? r.get(BOT_RUNNERS) + r.get(BOT_HUNTERS) : 0;
+    }
+
+    boolean fits(Rules r) {
+        return seats.values().stream().filter(s -> !s.bot).count() + botCount(r) <= 16;
+    }
+
+    /** A bot has a round identity, never a login, a PlayerList entry or a player save. */
+    void configureBots(Rules r) {
+        if (active()) throw new IllegalStateException("Cannot replace a live roster");
+        seats.values().removeIf(s -> s.bot);
+        for (int i = 0; i < botCount(r) && seats.size() < 16; i++) {
+            boolean runner = i < r.get(BOT_RUNNERS);
+            int slot = runner ? i : i - r.get(BOT_RUNNERS);
+            Seat s = new Seat(UUID.randomUUID(), "[BOT] " + (runner ? "R" : "H") + (slot + 1),
+                    runner ? "runner" : "hunter");
+            s.kit = switch (slot % 3) { case 1 -> "scout"; case 2 -> "support"; default -> "assault"; };
+            s.bot = s.ready = true;
+            seats.put(s.id, s);
+        }
+    }
+
+    boolean humanRunner() { return seats.values().stream().anyMatch(s -> !s.bot && s.runner()); }
+
     boolean canStart() {
-        return !active() && seats.values().stream().allMatch(s -> s.online && s.ready)
+        return !active() && seats.values().stream().anyMatch(s -> !s.bot)
+                && seats.values().stream().allMatch(s -> s.online && s.ready)
                 && seats.values().stream().anyMatch(Seat::runner)
                 && seats.values().stream().anyMatch(s -> !s.runner());
     }
 
     void start(Rules r) {
-        if (!canStart()) throw new IllegalStateException("Teams not ready");
+        if (!canStart() || !fits(r) || (r.unlimited() && !humanRunner())
+                || seats.values().stream().filter(s -> s.bot).count() != botCount(r))
+            throw new IllegalStateException("Teams not ready");
         rules = r;
         now = 0;
         winner = "";
@@ -109,7 +139,7 @@ public final class Match {
         winner = team;
         phase = "end";
         seats.values().forEach(s -> {
-            s.ready = false;
+            s.ready = s.bot;
             s.returnAt = s.shieldUntil = s.rescueAt = 0;
         });
     }
@@ -147,6 +177,10 @@ public final class Match {
             }
         }
         if (!runner || !hunter) finish(runner ? "runner" : hunter ? "hunter" : "draw");
+        else if (seats.values().stream().noneMatch(s -> !s.bot && !s.eliminated))
+            finish("draw");
+        else if (rules.unlimited() && seats.values().stream().noneMatch(s -> !s.bot && s.runner() && !s.eliminated))
+            finish("hunter");
         else if (!rules.unlimited() && now >= lead + rules.get(DURATION))
             finish(connectedRunner ? "runner" : connectedHunter ? "hunter" : "draw");
     }

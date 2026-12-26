@@ -108,6 +108,7 @@ final class SettingsScreen extends Screen {
             if (flagged(s)) invalidGroups.add(s.group);
         }
         String code = Setting.problem(draft);
+        if (code.isEmpty() && overCapacity()) code = "capacity";
         problem = switch (code) {
             case "" -> "";
             case "range" -> tr("settings.problem.range", RULES.stream().filter(this::invalid)
@@ -122,11 +123,18 @@ final class SettingsScreen extends Screen {
         return !s.accepts(s.get(draft));
     }
 
+    private boolean overCapacity() {
+        if (Setting.BOTS.get(draft) == 0) return false;
+        long humans = latest.members().stream().filter(m -> !m.bot()).count();
+        return humans + Setting.BOT_HUNTERS.get(draft) + Setting.BOT_RUNNERS.get(draft) > 16;
+    }
+
     private boolean flagged(Setting s) {
         if (invalid(s)) return true;
         return switch (s) {
             case START, CAP -> Setting.START.get(draft) > Setting.CAP.get(draft);
             case PING, DELAY -> Setting.DELAY.get(draft) >= Setting.PING.get(draft);
+            case BOT_HUNTERS, BOT_RUNNERS -> !Setting.validBotCount(draft) || overCapacity();
             default -> false;
         };
     }
@@ -162,6 +170,9 @@ final class SettingsScreen extends Screen {
             if (changed == 0) load();
             else mode = Mode.RULES;
             rebuildWidgets();
+        } else if (editable() && !previous.members().equals(next.members())) {
+            // A player can join or leave the lobby while the host edits team sizes.
+            validate();
         }
     }
 
@@ -186,15 +197,20 @@ final class SettingsScreen extends Screen {
         return tr("rule." + s.key);
     }
 
+    private static boolean cycle(Setting s) {
+        return s.unit == Setting.Unit.LOADOUT || s.unit == Setting.Unit.SKILL;
+    }
+
     private static String unit(Setting s) {
         if (s == Setting.AMMO || s == Setting.RESCUE_AMMO) return tr("settings.unit.rounds");
         if (lives(s)) return tr("settings.unit.lives");
-        if (s.unit == Setting.Unit.COUNT || s.unit == Setting.Unit.TOGGLE || s.unit == Setting.Unit.LOADOUT) return "";
+        if (s.unit == Setting.Unit.COUNT || s.unit == Setting.Unit.TOGGLE || cycle(s)) return "";
         return tr("settings.unit." + s.unit.name().toLowerCase(Locale.ROOT));
     }
 
     private static String value(Setting s, int v) {
         if (s.unit == Setting.Unit.LOADOUT) return loadoutName(v);
+        if (s.unit == Setting.Unit.SKILL) return tr("settings.bots.skill." + v);
         if (s.unit == Setting.Unit.TOGGLE) return tr(v == 1 ? "settings.on" : "settings.off");
         if ((lives(s) || s == Setting.DURATION) && v == 0) return tr("settings.unlimited");
         return v + " " + unit(s);
@@ -207,7 +223,7 @@ final class SettingsScreen extends Screen {
     private static String limits(Setting s) {
         if (lives(s)) return tr("settings.lives", s.max, s.def);
         if (s == Setting.DURATION) return tr("settings.duration", Setting.MIN_TIMED_SECONDS, s.max, s.def);
-        return s.unit == Setting.Unit.TOGGLE || s.unit == Setting.Unit.LOADOUT ? tr("settings.default", value(s, s.def))
+        return s.unit == Setting.Unit.TOGGLE || cycle(s) ? tr("settings.default", value(s, s.def))
                 : tr("settings.range", s.min, s.max, value(s, s.def));
     }
 
@@ -216,6 +232,7 @@ final class SettingsScreen extends Screen {
         return switch (s) {
             case EXTRA_CP, BONUS_KIT -> loadout != 0;
             case PISTOL_TIME -> !pistol(loadout);
+            case BOT_HUNTERS, BOT_RUNNERS, BOT_SKILL, BOT_MINING -> Setting.BOTS.get(draft) == 0;
             default -> false;
         };
     }
@@ -255,13 +272,21 @@ final class SettingsScreen extends Screen {
         for (Setting.Group category : Setting.Group.values()) {
             int left = 8 + (w - 14) * category.ordinal() / n;
             int right = 6 + (w - 14) * (category.ordinal() + 1) / n;
-            String label = tr("settings.group." + category.name().toLowerCase(Locale.ROOT));
-            button(left, 30, right - left, 19, label, TEAL, category == group, () -> {
+            String key = "settings.group." + category.name().toLowerCase(Locale.ROOT);
+            String label = tr(key);
+            Control tab = button(left, 30, right - left, 19, label, TEAL, category == group, () -> {
                 if (category == group) return;
                 group = category;
                 page = 0;
                 rebuildWidgets();
             });
+            if (font.width(label) > right - left - 6) {
+                tab.displayText = switch (category) {
+                    case RESPAWN, TRACKING, ECONOMY, SUPPLY -> tr(key + ".short");
+                    default -> label;
+                };
+                tab.setTooltip(Tooltip.create(Component.literal(label)));
+            }
         }
         var rules = RULES.stream().filter(s -> s.group == group).toList();
         int count = Math.max(1, (h - 126) / 20);
@@ -274,7 +299,7 @@ final class SettingsScreen extends Screen {
             EditBox field = null;
             if (editable()) {
                 int v = s.get(draft);
-                if (s.unit == Setting.Unit.LOADOUT) {
+                if (cycle(s)) {
                     var cycle = button(w - 136, top + 1, 85, 17, name(s), GOLD, false,
                             () -> change(s, v == s.max ? s.min : v + 1));
                     cycle.displayText = value(s, v) + "   >";
@@ -302,8 +327,10 @@ final class SettingsScreen extends Screen {
             rows.add(new Line(s, top, field));
         }
         updateDurationControls();
-        button(8, h - 71, 16, 16, "<", WHITE, false, () -> flip(-1)).active = page > 0;
-        button(56, h - 71, 16, 16, ">", WHITE, false, () -> flip(1)).active = page + 1 < pages;
+        if (!botSummary()) {
+            button(8, h - 71, 16, 16, "<", WHITE, false, () -> flip(-1)).active = page > 0;
+            button(56, h - 71, 16, 16, ">", WHITE, false, () -> flip(1)).active = page + 1 < pages;
+        }
     }
 
     // Keep the same EditBox (and caret) while the host types a duration.
@@ -474,10 +501,13 @@ final class SettingsScreen extends Screen {
                         tr("rule." + s.key + ".help") + "\n" + limits(s)), Math.min(210, width - 35)));
             }
         }
-        String pageNumber = (page + 1) + "/" + pages;
-        text(g, pageNumber, 40 - font.width(pageNumber) / 2, h - 67, MUTED);
-        String range = selected == Setting.LOADOUT && editable() ? tr("settings.cycle") : limits(selected);
-        text(g, fit(font, range, w - 92), 82, h - 67, MUTED);
+        if (botSummary()) drawBotSummary(g, selected);
+        else {
+            String pageNumber = (page + 1) + "/" + pages;
+            text(g, pageNumber, 40 - font.width(pageNumber) / 2, h - 67, MUTED);
+            String range = selected == Setting.LOADOUT && editable() ? tr("settings.cycle") : limits(selected);
+            text(g, fit(font, range, w - 92), 82, h - 67, MUTED);
+        }
         String hint;
         int color;
         if (conflict() && pending == 0) { hint = tr("settings.conflict"); color = RED; }
@@ -490,6 +520,38 @@ final class SettingsScreen extends Screen {
         }
         text(g, fit(font, hint, w - 16), 8, h - 46, color);
         if (!editor()) text(g, fit(font, tr("rule." + selected.key + ".help"), w - 16), 8, h - 23, WHITE);
+    }
+
+    private boolean botSummary() {
+        return group == Setting.Group.BOTS && pages == 1;
+    }
+
+    /** Six slots in the same team colors as the roster. Blank and out-of-range edits stay invalid. */
+    private void drawBotSummary(GuiGraphics g, Setting selected) {
+        // Wider panels have room for help without hovering over the rule label.
+        int top = rows.getLast().top() + 25;
+        if (editor() && top + 33 <= h - 74) {
+            var lines = font.split(Component.literal(tr("rule." + selected.key + ".help")), w - 34);
+            if (top + lines.size() * 11 + 8 <= h - 74) {
+                g.fill(x + 8, y + top, x + w - 8, y + top + lines.size() * 11 + 8, PANEL);
+                for (int i = 0; i < lines.size(); i++)
+                    g.drawString(font, lines.get(i), x + 16, y + top + 5 + 11 * i, MUTED, false);
+            }
+        }
+        boolean enabled = Setting.BOTS.get(draft) != 0;
+        int hunters = Setting.BOT_HUNTERS.get(draft);
+        int runners = Setting.BOT_RUNNERS.get(draft);
+        boolean valid = !invalidGroups.contains(Setting.Group.BOTS);
+        int total = hunters + runners;
+        for (int slot = 0; slot < Setting.MAX_BOTS; slot++) {
+            int color = !enabled || !valid || slot >= total ? LINE : slot < hunters ? RED : TEAL;
+            int left = x + 8 + slot * 10;
+            g.fill(left, y + h - 67, left + 8, y + h - 59, color);
+        }
+        String count = (valid ? Integer.toString(enabled ? total : 0) : "–") + "/" + Setting.MAX_BOTS;
+        text(g, count, 76, h - 67, valid ? WHITE : RED);
+        String summary = enabled ? tr("settings.bots.summary", hunters, runners) : tr("settings.bots.off");
+        if (valid) text(g, fit(font, summary, w - 118), 110, h - 67, MUTED);
     }
 
     private void text(GuiGraphics g, String text, int dx, int dy, int color) {

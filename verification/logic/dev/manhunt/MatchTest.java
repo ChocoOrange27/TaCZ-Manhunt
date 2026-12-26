@@ -26,7 +26,8 @@ public final class MatchTest {
                 MatchTest::market, MatchTest::bounties, MatchTest::fixedLoadout,
                 MatchTest::respawnAndRewards, MatchTest::limitedLives, MatchTest::unlimitedLives,
                 MatchTest::disconnects, MatchTest::victory, MatchTest::timeoutDuringRespawn,
-                MatchTest::unlimitedChase, MatchTest::dragonCredit, MatchTest::rematch);
+                MatchTest::unlimitedChase, MatchTest::dragonCredit, MatchTest::rematch,
+                MatchTest::botLobby, MatchTest::botCombat, MatchTest::botVictory);
         scenarios.forEach(Runnable::run);
         System.out.println("PASS MatchTest: " + scenarios.size() + " scenarios, " + checks + " checks");
     }
@@ -159,6 +160,84 @@ public final class MatchTest {
             start(game, rules);
             advance(game, game.lead);
         }
+    }
+
+    private static void botLobby() {
+        Match game = new Match();
+        game.configureBots(DEFAULT);
+        check(game.seats.isEmpty(), "no bots by default");
+        var values = new ArrayList<>(DEFAULT.values());
+        values.set(BOTS.ordinal(), 1);
+        values.set(BOT_HUNTERS.ordinal(), 0);
+        invalid(values, "bots");
+        values.set(BOT_RUNNERS.ordinal(), 6);
+        values.set(BOT_HUNTERS.ordinal(), 1);
+        invalid(values, "bots");
+        Rules fill = rules(Map.of(BOTS, 1, BOT_HUNTERS, 3, BOT_RUNNERS, 3));
+        game.configureBots(fill);
+        check(!game.canStart() && game.seats.size() == 6, "no unattended AI rounds");
+        check(game.seats.values().stream().allMatch(s -> s.bot && s.online && s.ready), "bot readiness");
+        Seat first = game.seats.values().iterator().next();
+        check(!game.join(first.id, "Imposter", "hunter") && first.runner(), "bot identity reserved");
+        for (int i = 0; i < 10; i++) join(game, "hunter");
+        check(!game.join(UUID.randomUUID(), "Overflow", "hunter"), "shared 16 slots");
+        game.configureBots(DEFAULT);
+        check(game.seats.size() == 10 && game.seats.values().stream().noneMatch(s -> s.bot), "keep humans");
+        check(game.join(UUID.randomUUID(), "Extra", "runner"), "one more human");
+        check(!game.fits(fill), "never crowd out a human");
+    }
+
+    private static void botCombat() {
+        Match game = new Match();
+        Rules r = rules(Map.of(BOTS, 1, LEAD, 5, RESPAWN, 2));
+        Seat player = join(game, "runner");
+        game.configureBots(r);
+        Seat bot = game.seats.values().stream().filter(s -> s.bot).findFirst().orElseThrow();
+        player.ready = true;
+        game.start(r);
+        check(game.playing(player) && !game.playing(bot), "hold bot during head start");
+        advance(game, 5);
+        check(game.playing(bot) && game.down(bot, player) == r.get(BOUNTY), "bot kill bounty");
+        check(!game.playing(bot) && bot.deaths == 1, "one knockout");
+        advance(game, 2);
+        check(game.playing(bot) && bot.shieldUntil > game.now, "bot respawn shield");
+        advance(game, r.get(SHIELD));
+        check(game.down(bot, player) == 0 && player.kills == 2, "no repeat bounty");
+        advance(game, 2);
+        game.down(player, bot);
+        check(game.winner.equals("hunter") && bot.kills == 1 && bot.ready && !player.ready, "bot victory");
+        player.ready = true;
+        game.start(r);
+        check(bot.kills == 0 && bot.deaths == 0 && !bot.eliminated, "bot rematch");
+    }
+
+    private static void botVictory() {
+        Match game = new Match();
+        join(game, "hunter");
+        Rules timed = rules(Map.of(BOTS, 1, BOT_RUNNERS, 1, BOT_HUNTERS, 0, LEAD, 0, DURATION, 30));
+        game.configureBots(timed);
+        try {
+            start(game, rules(Map.of(BOTS, 1, BOT_RUNNERS, 1, BOT_HUNTERS, 0, DURATION, 0)));
+            throw new AssertionError("dragon match without human runner");
+        } catch (IllegalStateException expected) {
+            check(!game.active(), "invalid dragon match didn't start");
+        }
+        start(game, timed);
+        advance(game, 30);
+        check(game.winner.equals("runner"), "bot victory on time");
+        Seat human = join(game, "runner");
+        start(game, rules(Map.of(BOTS, 1, BOT_RUNNERS, 1, BOT_HUNTERS, 0, DURATION, 0, LEAD, 0)));
+        game.down(human, null);
+        check(game.winner.equals("hunter"), "no unwinnable dragon round after human runner elimination");
+        game.seats.values().removeIf(s -> !s.runner());
+        Rules mixed = rules(Map.of(BOTS, 1, BOT_RUNNERS, 1, LEAD, 0, GRACE, 5));
+        game.configureBots(mixed);
+        start(game, mixed);
+        human.online = false;
+        advance(game, 4);
+        check(game.active(), "allow a reconnect");
+        game.advance();
+        check(game.winner.equals("draw"), "no endless unattended match");
     }
 
     private static void lobby() {

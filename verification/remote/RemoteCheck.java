@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.entity.ShootResult;
 import com.tacz.guns.api.item.IGun;
+import dev.manhunt.Arsenal;
 import dev.manhunt.Setting;
 import dev.manhunt.View;
 import dev.manhunt.Wire;
@@ -17,7 +18,12 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -32,15 +38,18 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
-/** Client-only fixture for two separate game processes on a disposable loopback server. */
+/** Client-only checks on a disposable loopback server. No access to its process or world state. */
 @Mod(value = "manhunt_check", dist = Dist.CLIENT)
 public final class RemoteCheck {
     private record Step(String name, int delay, BooleanSupplier done) {}
 
     private final ArrayDeque<Step> steps = new ArrayDeque<>();
     private final Path sync = Path.of(System.getProperty("manhunt.sync", ""));
+    private final boolean bots = "Bots".equals(System.getProperty("manhunt.check"));
     private Minecraft mc;
     private View view;
     private String role, peer, address;
@@ -49,7 +58,7 @@ public final class RemoteCheck {
     private float originalMax;
 
     public RemoteCheck() {
-        if ("Remote".equals(System.getProperty("manhunt.check")) && sync.isAbsolute() && Files.isDirectory(sync)) {
+        if ((bots || "Remote".equals(System.getProperty("manhunt.check"))) && sync.isAbsolute() && Files.isDirectory(sync)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
         }
     }
@@ -68,10 +77,18 @@ public final class RemoteCheck {
                 var production = Wire.receiver;
                 Wire.receiver = next -> { view = next; production.accept(next); };
                 log("Remote test " + user);
-                lobby();
-                shop();
-                reconnect();
-                battle();
+                if (bots) {
+                    botLobby();
+                    botHunter();
+                    botRunner();
+                } else {
+                    lobby();
+                    shop();
+                    reconnect();
+                    battle();
+                    if (Boolean.getBoolean("manhunt.lobbyCheck") &&
+                            Arrays.stream(Setting.values()).anyMatch(s -> s.key.equals("botsEnabled"))) mixedLobby();
+                }
             }
             if (mc.screen instanceof DisconnectedScreen disconnected) {
                 throw new AssertionError("Disconnected: " + disconnected.getNarrationMessage().getString());
@@ -84,7 +101,7 @@ public final class RemoteCheck {
             log("OK " + step.name());
             steps.removeFirst();
             wait = 0;
-            if (steps.isEmpty()) finish(true, "PASS - dedicated loopback " + role);
+            if (steps.isEmpty()) finish(true, "PASS - dedicated loopback " + (bots ? "bots" : role));
         } catch (Throwable error) {
             error.printStackTrace();
             String problem = "FAIL " + (steps.isEmpty() ? "init" : steps.getFirst().name()) + ": " + error;
@@ -95,6 +112,8 @@ public final class RemoteCheck {
                     + " " + mc.screen.getNarrationMessage().getString());
             if (mc.player != null) log("health " + mc.player.getHealth() + "/" + mc.player.getMaxHealth()
                     + " position " + mc.player.position() + " item " + mc.player.getMainHandItem());
+            if (bots && mc.level != null && bot() != null) log("Bot position " + bot().position()
+                    + " health " + bot().getHealth() + " ammo " + loaded(bot()));
             finish(false, problem);
         }
     }
@@ -271,8 +290,296 @@ public final class RemoteCheck {
         barrier("done");
     }
 
+    // Resolve added rules only for versions with bot support. Remote also compiles against protocol 5.
+    private static final class BotRules {
+        static final Setting BOTS = Setting.valueOf("BOTS");
+        static final Setting HUNTERS = Setting.valueOf("BOT_HUNTERS");
+        static final Setting RUNNERS = Setting.valueOf("BOT_RUNNERS");
+        static final Setting MINING = Setting.valueOf("BOT_MINING");
+        static final Setting SKILL = Setting.valueOf("BOT_SKILL");
+    }
+
+    private List<Integer> regularRules;
+
+    private boolean trackedTeammate(String team) {
+        var partner = view.members().stream().filter(m -> m.role().equals(team) && m.name().startsWith("[BOT] "))
+                .findFirst().orElse(null);
+        if (partner == null) return false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (entity instanceof LivingEntity living && living.isAlive()
+                    && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("taczmanhunt:bot")
+                    && living.getCustomName() != null && living.getCustomName().getString().equals(partner.name()))
+                return true;
+        }
+        return false;
+    }
+
+    /** Run only after the original dual-client scenario and all its inventory checks have passed. */
+    private void mixedLobby() {
+        if (runner) after(6, "OP enables one teammate per side", () -> {
+            regularRules = List.copyOf(view.settings());
+            var values = new ArrayList<>(regularRules);
+            values.set(BotRules.BOTS.ordinal(), 1);
+            values.set(BotRules.HUNTERS.ordinal(), 1);
+            values.set(BotRules.RUNNERS.ordinal(), 1);
+            values.set(BotRules.MINING.ordinal(), 0);
+            values.set(Setting.DAMAGE.ordinal(), 10);
+            Wire.saveSettings(view.revision(), values);
+        });
+        until("Two humans and two ready bots on this client", () -> view.members().size() == 4 && !view.ready()
+                && List.of("runner", "hunter").stream().allMatch(team -> view.members().stream()
+                .anyMatch(m -> m.online() && m.ready() && m.role().equals(team) && m.name().startsWith("[BOT] ")))
+                && view.members().stream().filter(m -> m.online() && m.name().startsWith("Check")).count() == 2);
+        barrier("mixed-roster");
+        click("ready");
+        until("Four participants ready", () -> view.members().size() == 4
+                && view.members().stream().allMatch(View.Member::ready));
+        shot("07-mixed-lobby");
+        barrier("mixed-ready");
+        if (runner) click("start");
+        until("Both clients see only the runner bot during the head start", () -> view.phase().equals("headstart")
+                && mc.player.isSpectator() != runner && trackedTeammate("runner") && !trackedTeammate("hunter"));
+        until("Both bot teammates physically present in the live match", () -> view.phase().equals("live")
+                && !mc.player.isSpectator() && trackedTeammate("runner") && trackedTeammate("hunter"));
+        open();
+        click("team");
+        shot("08-mixed-team");
+        barrier("mixed-live");
+        if (runner) after(5, "OP stops mixed round", () -> Wire.send("stop"));
+        until("Draw, real player restore and both bot entities removed", () -> view.phase().equals("end")
+                && view.winner().equals("draw") && bot() == null && !mc.player.isSpectator()
+                && mc.player.getMaxHealth() == originalMax && clay() == beforeClay && loaded() < 0);
+        barrier("mixed-settled");
+        if (runner) after(5, "OP restores pre-bot rules", () -> Wire.saveSettings(view.revision(), regularRules));
+        until("Only two human seats after disabling bots", () -> view.members().size() == 2
+                && view.members().stream().allMatch(m -> m.name().startsWith("Check"))
+                && BotRules.BOTS.get(view.settings()) == 0 && (!runner || view.settings().equals(regularRules)));
+        barrier("mixed-finished");
+    }
+
+    // Bots mode has one real client. Observe the tracked entity, never the server's AI internals.
+    private static final String BOT = "@e[type=taczmanhunt:bot,limit=1]";
+    private Vec3 firstPosition;
+    private BlockPos pen, wall;
+    private int coveredAmmo;
+    private int hunterId, previousAmmo;
+
+    private LivingEntity bot() {
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (entity instanceof LivingEntity living && !living.isRemoved()
+                    && BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("taczmanhunt:bot"))
+                return living;
+        }
+        return null;
+    }
+
+    private boolean roster(String team) {
+        return view.members().size() == 2 && view.members().stream().anyMatch(m ->
+                m.role().equals(team) && m.name().startsWith("[BOT] ") && m.ready() && m.online());
+    }
+
+    private void botLobby() {
+        connected();
+        open();
+        until("OP in a solo lobby with bots off by default", () -> view != null && view.admin()
+                && view.phase().equals("lobby") && BotRules.BOTS.get(view.settings()) == 0 && view.members().isEmpty());
+        after(1, "Save original player state", () -> {
+            beforeClay = clay();
+            originalMax = mc.player.getMaxHealth();
+            command("give @s clay_ball 3");
+        });
+        until("Marker items delivered", () -> clay() == beforeClay + 3);
+        after(240, "Wait for first-login and recipe notifications to expire", () -> {});
+        click("runner");
+        click("settings");
+        click("settings.group.bots");
+        click("rule." + BotRules.BOTS.key);
+        click("rule." + BotRules.SKILL.key);
+        shot("01-bot-settings");
+        click("settings.save");
+        until("Hunter bot auto-joined on hard", () -> roster("hunter") && view.saveStatus().equals("saved")
+                && BotRules.BOTS.get(view.settings()) == 1 && BotRules.SKILL.get(view.settings()) == 2
+                && BotRules.MINING.get(view.settings()) == 1);
+        click("settings.back");
+        after(16, "Configure timed simultaneous start and M4A1 on both teams", () -> botRules(true));
+        until("Rules applied and ready bot retained", () -> view.duration() == 660 && roster("hunter")
+                && !view.ready() && Setting.LEAD.get(view.settings()) == 0);
+        click("ready");
+        until("Solo player and bot are ready", () -> view.ready() && roster("hunter"));
+        shot("02-bot-lobby");
+        click("start");
+    }
+
+    private void botRules(boolean hunterBot) {
+        var values = new ArrayList<>(view.settings());
+        values.set(Setting.DURATION.ordinal(), 660);
+        values.set(Setting.LEAD.ordinal(), hunterBot ? 0 : 20);
+        values.set(Setting.GRID.ordinal(), 4);
+        values.set(Setting.LOADOUT.ordinal(), hunterBot ? 3 : 1);
+        values.set(BotRules.HUNTERS.ordinal(), hunterBot ? 1 : 0);
+        values.set(BotRules.RUNNERS.ordinal(), hunterBot ? 0 : 1);
+        // Leave enough time to inspect damage packets before the test client is knocked out.
+        values.set(Setting.DAMAGE.ordinal(), 30);
+        values.set(Setting.REGEN.ordinal(), 0);
+        Wire.saveSettings(view.revision(), values);
+    }
+
+    private void botHunter() {
+        until("Physical 100 HP rifle bot and player deployed", () -> view.phase().equals("live")
+                && bot() != null && bot().getHealth() == 100 && loaded(bot()) > 0 && loaded() == 30
+                && Arsenal.heldGun(bot().getMainHandItem()).equals("m4a1") && clay() == 0
+                && mc.player.getMaxHealth() == 100 && !mc.player.isSpectator());
+        after(1, "Record bot starting position", () -> {
+            hunterId = bot().getId();
+            firstPosition = bot().position();
+            log("Hunter position " + firstPosition);
+            wall = bot().blockPosition().north(6);
+            check(mc.level.getBlockState(wall.below()).is(Blocks.GRASS_BLOCK), "Unexpected floor");
+            command("fill " + xyz(wall.west(2)) + " " + xyz(wall.east(2).above(2)) + " stone replace air");
+        });
+        until("Solid wall blocks line of sight", () -> mc.level.getBlockState(wall).is(Blocks.STONE)
+                && !bot().hasLineOfSight(mc.player));
+        after(3, "Record magazine while covered", () -> coveredAmmo = loaded(bot()));
+        after(12, "No shots fired through opaque cover", () -> {
+            check(!bot().hasLineOfSight(mc.player) && loaded(bot()) == coveredAmmo, "Shot through cover");
+        });
+        until("Hunter navigated past the three-high wall", () -> {
+            check(wait < 360, "Bot did not route around cover");
+            return bot() != null && bot().getZ() < wall.getZ() - 0.35
+                    && bot().hasLineOfSight(mc.player) && mc.level.getBlockState(wall).is(Blocks.STONE);
+        });
+        until("Hunter closed more than 1.5 blocks without a teleport", () -> {
+            check(wait < 200, "Hunter did not pursue");
+            if (bot() == null || bot().distanceTo(mc.player) + 1.5 >= firstPosition.distanceTo(mc.player.position()))
+                return false;
+            log("Hunter pursued to " + bot().position());
+            return true;
+        });
+        shot("03-bot-pursuit");
+        after(1, "Remove test wall", () -> command("fill " + xyz(wall.west(2))
+                + " " + xyz(wall.east(2).above(2)) + " air replace stone"));
+        after(1, "Stop lateral movement for a reproducible shot", () -> command("effect give " + BOT + " slowness 15 10 true"));
+        after(4, "Position the target at three blocks", () -> command("tp " + BOT + " ~ ~ ~3 180 0"));
+        until("Synchronized firing positions", () -> bot() != null && Math.abs(bot().distanceTo(mc.player) - 3) < 0.15);
+        after(5, "Aim at the hunter", () -> {
+            mc.player.setYRot(0);
+            mc.player.setXRot(10);
+            IClientPlayerGunOperator.fromLocalPlayer(mc.player).aim(true);
+        });
+        after(22, "Fire one real TaCZ round", () -> {
+            rounds = loaded();
+            fire();
+        });
+        until("One round consumed and bot took gun damage", () -> {
+            check(wait < 100, "No bot impact");
+            if (loaded() != rounds - 1 || bot() == null || bot().getHealth() >= 100) return false;
+            log("Player ammunition " + rounds + " -> " + loaded() + ", hunter HP " + bot().getHealth());
+            return true;
+        });
+        after(2, "Release aim", () -> IClientPlayerGunOperator.fromLocalPlayer(mc.player).aim(false));
+        until("Hunter fired and damaged the player before any command damage", () -> {
+            check(wait < 200, "No incoming bot shot");
+            if (mc.player.getHealth() >= 100 || mc.player.getHealth() <= 0 || bot() == null) return false;
+            log("Player HP " + mc.player.getHealth() + ", hunter ammunition " + loaded(bot()));
+            return true;
+        });
+        shot("04-bot-impact");
+        after(1, "Knock out hunter with credited damage", () ->
+                command("damage " + BOT + " 500 minecraft:player_attack by @s"));
+        until("Bot knockout recorded on scoreboard", () -> view.kills() == 1 && view.members().stream()
+                .anyMatch(m -> m.role().equals("hunter") && m.deaths() == 1));
+        until("New hunter body at full HP after respawn delay", () -> bot() != null
+                && bot().getId() != hunterId && bot().getHealth() == 100 && loaded(bot()) > 0);
+        after(1, "Record the remaining magazine after respawn", () -> previousAmmo = loaded(bot()));
+        until("Observed an actual bot magazine refill", () -> {
+            if (bot() == null) throw new AssertionError("Bot disappeared before reload");
+            int ammo = loaded(bot());
+            boolean refilled = previousAmmo >= 0 && ammo > previousAmmo;
+            if (refilled) log("Bot ammunition " + previousAmmo + " -> " + ammo);
+            previousAmmo = ammo;
+            return refilled;
+        });
+        until("Hunter bot won with one elimination", () -> view.phase().equals("end")
+                && view.winner().equals("hunter") && view.deaths() == 1 && view.members().stream()
+                .anyMatch(m -> m.role().equals("hunter") && m.kills() == 1));
+        restored();
+        open();
+        shot("05-bot-victory");
+    }
+
+    private void restored() {
+        until("Restored inventory, attributes and no tracked bot entity", () -> bot() == null
+                && mc.player.getMaxHealth() == originalMax && !mc.player.isSpectator() && clay() == beforeClay + 3);
+    }
+
+    private static String xyz(BlockPos pos) { return pos.getX() + " " + pos.getY() + " " + pos.getZ(); }
+    private String enclosure(int radius) {
+        return "fill " + xyz(pen.offset(-radius, 0, -radius)) + " " + xyz(pen.offset(radius, radius, radius)) + " ";
+    }
+
+    private void botRunner() {
+        click("hunter");
+        until("Player switched teams", () -> view.role().equals("hunter"));
+        after(6, "Swap bot team and start both sides with pistols", () -> botRules(false));
+        until("One runner bot ready", () -> roster("runner") && !view.ready() && Setting.LEAD.get(view.settings()) == 20);
+        click("ready");
+        until("Human hunter ready", () -> view.ready());
+        click("start");
+        until("Runner released while human hunter waits", () -> view.phase().equals("headstart")
+                && mc.player.isSpectator() && clay() == 0 && bot() != null
+                && Arsenal.heldGun(bot().getMainHandItem()).equals("glock_17"));
+        // The three-by-three interior limits wandering without obstructing sight to the ore.
+        after(5, "Temporary glass enclosure on superflat ground", () -> {
+            mc.player.setYRot(0);
+            mc.player.setXRot(8);
+            pen = mc.player.blockPosition().south(5);
+            if (mc.level.getBlockState(pen.below()).isAir()) pen = pen.below();
+            check(mc.level.getBlockState(pen.below()).is(Blocks.GRASS_BLOCK), "Expected superflat grass");
+            command(enclosure(2) + "glass replace air");
+        });
+        after(2, "Clear interior", () -> command(enclosure(1) + "air replace glass"));
+        after(2, "Protect blocks from mobs", () -> command("gamerule mobGriefing false"));
+        after(2, "Place one exposed ore block", () -> command("setblock " + xyz(pen.east()) + " coal_ore"));
+        until("Coal ore placement received", () -> mc.level.getBlockState(pen.east()).is(Blocks.COAL_ORE));
+        after(2, "Position bot next to ore", () -> command("tp " + BOT + " " + xyz(pen) + " -90 25"));
+        until("Runner inside enclosure", () -> bot() != null && bot().blockPosition().closerThan(pen, 2));
+        after(100, "Coal preserved while mobGriefing is off", () -> {
+            check(mc.level.getBlockState(pen.east()).is(Blocks.COAL_ORE), "Protected coal was removed");
+            command("gamerule mobGriefing true");
+        });
+        until("Visible stone pickaxe while mining", () -> bot() != null && bot().getOffhandItem().is(Items.STONE_PICKAXE));
+        shot("06-bot-mining");
+        until("Server removed coal ore during autonomous mining", () -> {
+            check(view.phase().equals("headstart"), "No mining before hunter release");
+            return mc.level.getBlockState(pen.east()).isAir();
+        });
+        shot("07-bot-mined");
+        after(2, "Remove temporary enclosure", () -> command(enclosure(2) + "air replace glass"));
+        until("Glass removed", () -> mc.level.getBlockState(pen.north(2)).isAir());
+        until("Live runner signal received and hunter deployed with Glock", () -> view.phase().equals("live")
+                && !mc.player.isSpectator() && view.target().startsWith("[BOT] ") && view.age() > 0
+                && Arsenal.heldGun(mc.player.getMainHandItem()).equals("glock_17"));
+        shot("08-bot-tracking");
+        after(2, "Knock out runner with player attribution", () ->
+                command("damage " + BOT + " 500 minecraft:player_attack by @s"));
+        until("Human hunter won by eliminating the only bot runner", () -> view.phase().equals("end")
+                && view.winner().equals("hunter") && view.kills() == 1);
+        restored();
+        open();
+        shot("09-bot-results");
+        after(5, "Disable bots", () -> {
+            var values = new ArrayList<>(view.settings());
+            values.set(BotRules.BOTS.ordinal(), 0);
+            Wire.saveSettings(view.revision(), values);
+        });
+        until("Bot seats removed after disabling", () -> BotRules.BOTS.get(view.settings()) == 0
+                && view.members().size() == 1 && view.members().getFirst().name().equals("CheckRunner"));
+        after(2, "Remove markers", () -> command("clear @s clay_ball 3"));
+        until("Original marker count", () -> clay() == beforeClay);
+    }
+
     private void fire() {
-        mc.player.setYRot(180);
+        mc.player.setYRot(bots ? 0 : 180);
         mc.player.setXRot(10);
         var item = mc.player.getMainHandItem();
         var gun = (IGun) item.getItem();
@@ -291,8 +598,9 @@ public final class RemoteCheck {
     }
     private int clay() { return mc.player.getInventory().countItem(Items.CLAY_BALL); }
     private int bread() { return mc.player.getInventory().countItem(Items.BREAD); }
-    private int loaded() {
-        var stack = mc.player.getMainHandItem();
+    private int loaded() { return loaded(mc.player); }
+    private int loaded(LivingEntity shooter) {
+        var stack = shooter.getMainHandItem();
         if (!(stack.getItem() instanceof IGun gun)) return -1;
         return gun.getCurrentAmmoCount(stack) + (gun.hasBulletInBarrel(stack) ? 1 : 0);
     }

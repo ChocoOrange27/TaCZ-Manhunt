@@ -29,7 +29,8 @@ public final class LocalCheck {
     private volatile String result;
     private int elapsed;
     private int exitDelay;
-    private final SimulatedHunter bot = new SimulatedHunter();
+    private final boolean solo = mode.equals("SoloBots");
+    private final SimulatedHunter bot = solo ? null : new SimulatedHunter();
     private Scenario scenario;
 
     interface Scenario {
@@ -50,7 +51,7 @@ public final class LocalCheck {
             var rules = new GameRules();
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_SPAWN_CHUNK_RADIUS).set(0, null);
-            var settings = new LevelSettings("Check", GameType.SURVIVAL, false, Difficulty.NORMAL, true,
+            var settings = new LevelSettings("Check", GameType.SURVIVAL, false, Difficulty.NORMAL, !solo,
                     rules, WorldDataConfiguration.DEFAULT);
             mc.createWorldOpenFlows().createFreshLevel("Check", settings, new WorldOptions(417L, false, false),
                     access -> access.registryOrThrow(Registries.WORLD_PRESET)
@@ -76,9 +77,12 @@ public final class LocalCheck {
         MinecraftServer server = event.getServer();
         if (!started || result != null || server.isDedicatedServer() || server.getPlayerCount() == 0) return;
         try {
-            if (++elapsed == 40) bot.join(server);
-            bot.tick();
-            if (elapsed == 90 && (mode.equals("Match") || mode.equals("Signals") ||
+            elapsed++;
+            if (bot != null) {
+                if (elapsed == 40) bot.join(server);
+                bot.tick();
+            }
+            if (elapsed == 90 && (solo || mode.equals("Match") || mode.equals("Signals") ||
                     mode.equals("Settings") || mode.equals("Dragon") || mode.equals("Market"))) {
                 // The optional scenario is compiled only when both production mods are supplied.
                 String name = mode.equals("Signals") ? "Match" : mode;

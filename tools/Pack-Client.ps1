@@ -1,8 +1,8 @@
 [CmdletBinding()]
 param(
-    [string] $Mod = 'build/libs/taczmanhunt-0.3.1.jar',
+    [string] $Mod = 'build/libs/taczmanhunt-0.4.0.jar',
     [string] $Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar',
-    [string] $Output = 'dist/0.3.1/TaCZ Manhunt-0.3.1.mrpack',
+    [string] $Output = 'dist/0.4.0/TaCZ Manhunt-0.4.0.mrpack',
     [switch] $VerifyOnly
 )
 
@@ -24,7 +24,7 @@ if ([IO.Path]::GetExtension($target) -ne '.mrpack' -or $target -in @($modPath, $
     [IO.Directory]::Exists($target)) { throw 'Choose a separate .mrpack output file.' }
 $legacyDir = [IO.Path]::Combine((Split-Path $PSScriptRoot -Parent), 'dist')
 if (!$VerifyOnly -and [IO.Path]::GetDirectoryName($target) -eq $legacyDir) {
-    throw 'The dist root contains the 0.1.0 release. Choose dist/0.3.1/ for new builds.'
+    throw 'The dist root contains the 0.1.0 release. Choose dist/0.4.0/ for new builds.'
 }
 
 function Read-PackText($Archive, [string] $Name) {
@@ -54,9 +54,9 @@ try {
         throw 'Expected a built TaCZ Manhunt JAR with a declared version.'
     }
     $version = $Matches[1]
-    if (!$VerifyOnly -and $version -cne '0.3.1') { throw 'Expected TaCZ Manhunt 0.3.1.' }
-    if ($version -eq '0.3.1' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
-        throw 'Missing the 0.3.1 settings screen.'
+    if (!$VerifyOnly -and $version -cne '0.4.0') { throw 'Expected TaCZ Manhunt 0.4.0.' }
+    if ($version -eq '0.4.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
+        throw 'Missing the 0.4.0 settings screen.'
     }
     $ranges = @{ minecraft = "[$mc]"; neoforge = "[$neo,21.2)"; tacz = "[$taczVersion]" }
     foreach ($id in $ranges.Keys) {
@@ -71,7 +71,7 @@ try {
         if (!$addon.GetEntry($name)) { throw "Incomplete Manhunt JAR. Missing $name" }
     }
     foreach ($entry in $addon.Entries) {
-        if ($entry.Name -and $entry.FullName -cnotmatch '^(META-INF/(MANIFEST\.MF|neoforge\.mods\.toml)|pack\.mcmeta|dev/manhunt/(client/)?[\w$]+\.class|assets/taczmanhunt/lang/(zh_cn|en_us)\.json)$') {
+        if ($entry.Name -and $entry.FullName -cnotmatch '^(META-INF/(MANIFEST\.MF|neoforge\.mods\.toml)|pack\.mcmeta|dev/manhunt/(client/)?[\w$]+\.class|assets/taczmanhunt/lang/(zh_cn|en_us)\.json|assets/taczmanhunt/textures/entity/(hunter|runner)\.png)$') {
             throw "Unexpected file in the addon JAR. Review before packaging: $($entry.FullName)"
         }
     }

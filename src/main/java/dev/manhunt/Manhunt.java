@@ -2,6 +2,7 @@ package dev.manhunt;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
+import com.tacz.guns.entity.EntityKineticBullet;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class Manhunt {
     public Manhunt(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, RulesConfig.SPEC);
+        HuntBot.register(modBus);
         modBus.addListener(Wire::register);
         var events = NeoForge.EVENT_BUS;
         events.addListener(Manhunt::commands);
@@ -35,6 +38,7 @@ public final class Manhunt {
         events.addListener(Manhunt::tick);
         events.addListener(Manhunt::stop);
         events.addListener(Manhunt::gun);
+        events.addListener(Manhunt::projectile);
         events.addListener(Manhunt::compass);
         events.addListener(Manhunt::lodestone);
         events.addListener(Manhunt::toss);
@@ -87,9 +91,18 @@ public final class Manhunt {
     private static void tick(ServerTickEvent.Post e) { HuntServer.get(e.getServer()).tick(); }
     private static void stop(ServerStoppedEvent e) { HuntServer.unload(); }
 
+    private static void projectile(EntityJoinLevelEvent e) {
+        if (!e.getLevel().isClientSide() && e.getEntity() instanceof EntityKineticBullet bullet
+                && bullet.getOwner() instanceof HuntBot bot) {
+            if (bot.isRemoved()) e.setCanceled(true);
+            else bot.fired(bullet);
+        }
+    }
+
     private static void gun(EntityHurtByGunEvent.Pre e) {
-        if (e.getLogicalSide().isClient() || !(e.getHurtEntity() instanceof ServerPlayer p)) return;
-        var game = HuntServer.get(p.server);
+        if (e.getLogicalSide().isClient() || !(e.getHurtEntity() instanceof LivingEntity p)
+                || !(p instanceof ServerPlayer || p instanceof HuntBot)) return;
+        var game = HuntServer.get(p.getServer());
         if (game.blocked(p, e.getAttacker())) e.setCanceled(true);
         else if (game.inRound(p)) {
             var rules = game.rules();
@@ -118,8 +131,9 @@ public final class Manhunt {
     }
 
     private static void damage(LivingIncomingDamageEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        var game = HuntServer.get(p.server);
+        LivingEntity p = e.getEntity();
+        if (p.level().isClientSide() || !(p instanceof ServerPlayer || p instanceof HuntBot)) return;
+        var game = HuntServer.get(p.getServer());
         if (game.blocked(p, e.getSource().getEntity() instanceof LivingEntity src ? src : null)) e.setCanceled(true);
         else if (e.getAmount() > 0) game.hurt(p);
     }

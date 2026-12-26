@@ -37,6 +37,7 @@ public final class HuntServer {
     private record Signal(UUID id, String name, String dimension, int x, int z, int time) {}
     private final MinecraftServer server;
     private final Match game = new Match();
+    private final BotSquad bots = new BotSquad(game, this::actor);
     private final Map<UUID, Note> notes = new HashMap<>();
     private final Map<UUID, Integer> cooldown = new HashMap<>();
     private final Set<UUID> awaitingWorld = new HashSet<>();
@@ -57,10 +58,14 @@ public final class HuntServer {
     private final Set<UUID> pendingTrackers = new HashSet<>();
     private BlockPos origin;
 
-    private HuntServer(MinecraftServer server) { this.server = server; }
-    private Seat seat(ServerPlayer p) { return game.seats.get(p.getUUID()); }
-    boolean inRound(ServerPlayer p) { return game.playing(seat(p)); }
+    private HuntServer(MinecraftServer server) {
+        this.server = server;
+        game.configureBots(lobby);
+    }
+    private Seat seat(LivingEntity p) { return p == null ? null : game.seats.get(p.getUUID()); }
+    boolean inRound(LivingEntity p) { return game.playing(seat(p)); }
     private ServerPlayer player(Seat s) { return server.getPlayerList().getPlayer(s.id); }
+    private LivingEntity actor(Seat s) { return s.bot ? bots.get(s) : player(s); }
     private boolean admin(ServerPlayer p) {
         return server.isSingleplayerOwner(p.getGameProfile()) || p.createCommandSourceStack().hasPermission(2);
     }
@@ -71,6 +76,7 @@ public final class HuntServer {
         lobby = next;
         revision++;
         game.seats.values().forEach(s -> s.ready = false);
+        game.configureBots(next);
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
             String message = say(viewer, "追杀规则已更新，请重新准备", "Match rules changed. Ready up again.");
             notes.put(viewer.getUUID(), new Note(message, server.getTickCount() + 80));
@@ -103,6 +109,10 @@ public final class HuntServer {
                 message = say(p, "参数范围或组合无效", "Invalid setting or combination");
             else {
                 Match.Rules next = new Match.Rules(values);
+                if (!game.fits(next)) {
+                    reject(p, say(p, "真人和机器人合计最多 16 人", "16 slots total, including bots"));
+                    return;
+                }
                 if (next.equals(lobby)) {
                     Wire.sync(p, view(p, false, "saved"));
                     return;
@@ -144,7 +154,7 @@ public final class HuntServer {
             }
         }
         var roster = game.seats.values().stream().map(t -> new View.Member(t.name, t.role, t.kit, t.online,
-                t.ready, t.eliminated, t.kills, t.deaths)).toList();
+                t.ready, t.eliminated, t.kills, t.deaths, t.bot)).toList();
         return new View(open, admin(p), game.phase, game.clockSeconds(), game.winner,
                 s == null ? "none" : s.role, s == null ? "assault" : s.kit, s != null && s.ready, s != null && s.eliminated,
                 s == null ? 0 : s.cp, s == null ? 0 : s.kills, s == null ? 0 : s.deaths, s == null ? 0 : s.mobs,
@@ -200,13 +210,19 @@ public final class HuntServer {
             s.online = false;
             offlineHealth.put(s.id, p.getHealth());
         } else {
-            game.seats.remove(s.id);
+            leaveLobby(s.id);
             // NeoForge fires logout before removing this connection from PlayerList.
             // Lobbies have no periodic snapshots, so notify the remaining viewers now.
             for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
                 if (viewer != p) sync(viewer, false);
             }
         }
+    }
+
+    private void leaveLobby(UUID id) {
+        game.seats.remove(id);
+        if (game.seats.values().stream().filter(s -> s.bot).count() < game.botCount(lobby))
+            game.configureBots(lobby);
     }
 
     void copyPlayer(ServerPlayer old, ServerPlayer p) {
@@ -275,7 +291,7 @@ public final class HuntServer {
             return "";
         }
         if (s == null) return say(p, "请先选择阵营", "Select a team first");
-        if (action.equals("leave")) game.seats.remove(id);
+        if (action.equals("leave")) leaveLobby(id);
         else if (action.equals("ready")) s.ready = !s.ready;
         else if (Set.of("kit assault", "kit scout", "kit support").contains(action)) {
             s.kit = action.substring(4);
@@ -301,16 +317,27 @@ public final class HuntServer {
         refreshRules();
         if (!action.equals("start") || deployed || !game.canStart())
             return local(op, "请在大厅两方各至少一人，全部准备后开始", "Both teams must join and ready up");
-        ServerPlayer first = player(game.seats.values().iterator().next());
+        if (!game.fits(lobby)) return local(op, "请减少机器人数量", "Reduce the bot count");
+        if (lobby.unlimited() && !game.humanRunner())
+            return local(op, "无限屠龙需要至少一名真人逃亡者", "Dragon mode needs a human runner");
+        ServerPlayer first = game.seats.values().stream().filter(s -> !s.bot).map(this::player)
+                .filter(Objects::nonNull).findFirst().orElse(null);
+        if (first == null) return local(op, "需要真人玩家", "Join a team first");
         var level = server.overworld();
         BlockPos spawn = level.getSharedSpawnPos();
         level.getChunkAt(spawn);
         origin = PlayerState.safeSpot(level, spawn, 24);
-        if (origin == null && first != null && first.level() == level)
+        if (origin == null && first.level() == level)
             origin = PlayerState.safeSpot(level, first.blockPosition(), 16);
         if (origin == null) return local(op, "找不到安全起点，请设置主世界出生点", "Set a safe overworld spawn");
         Map<UUID, List<ItemStack>> kits = new HashMap<>();
         for (Seat s : game.seats.values()) {
+            if (s.bot) {
+                var gun = Arsenal.gun(first, Arsenal.starter(s.kit, lobby));
+                if (gun.isEmpty()) return local(op, "请核对 TaCZ 默认枪包", "Check the TaCZ default gun pack");
+                kits.put(s.id, List.of(gun));
+                continue;
+            }
             ServerPlayer p = player(s);
             if (p == null || !p.isAlive() || p.isSleeping() || p.getPersistentData().contains(PlayerState.BACKUP))
                 return local(op, "有玩家未就绪", "A player is unavailable");
@@ -345,6 +372,7 @@ public final class HuntServer {
                 if (!game.playing(s)) benched.add(s.id);
                 if (!s.runner() && game.rules.enabled(COMPASS)) Tracker.issue(p);
             }
+            bots.begin(server.overworld(), origin, positions, kits);
             sample();
             if (game.live()) updateTrackers();
             broadcast(false);
@@ -392,7 +420,7 @@ public final class HuntServer {
         return say(p, "已留下假信号，立即转移", "Decoy placed. Move now!");
     }
 
-    private Signal position(Seat s, ServerPlayer p, int time) {
+    private Signal position(Seat s, LivingEntity p, int time) {
         return new Signal(s.id, s.name, p.level().dimension().location().toString(),
                 game.rules.gridCenter(p.getBlockX()), game.rules.gridCenter(p.getBlockZ()), time);
     }
@@ -401,9 +429,19 @@ public final class HuntServer {
         if (!game.rules.enabled(SIGNALS) || game.now != sampleAt) return;
         pending.clear();
         for (Seat s : game.seats.values()) {
-            ServerPlayer p = player(s);
-            if (p != null && s.runner() && game.playing(s)) pending.add(position(s, p, game.now));
+            if (!s.runner() || !game.playing(s)) continue;
+            GlobalPos fix = locate(s);
+            if (fix != null) pending.add(new Signal(s.id, s.name, fix.dimension().location().toString(),
+                    game.rules.gridCenter(fix.pos().getX()), game.rules.gridCenter(fix.pos().getZ()), game.now));
         }
+    }
+
+    private GlobalPos locate(Seat s) {
+        LivingEntity entity = actor(s);
+        BlockPos pos = s.bot ? bots.location(s) : entity == null ? null : entity.blockPosition();
+        if (pos == null) return null;
+        var dimension = s.bot ? server.overworld().dimension() : entity.level().dimension();
+        return GlobalPos.of(dimension, new BlockPos(pos.getX(), 64, pos.getZ()));
     }
 
     private boolean pursuit(Seat s, ServerPlayer p) {
@@ -426,9 +464,8 @@ public final class HuntServer {
             compassFixes.clear();
             for (Seat s : game.seats.values()) {
                 if (!s.runner() || !game.playing(s)) continue;
-                ServerPlayer p = player(s);
-                if (p != null) compassFixes.put(s.id, GlobalPos.of(p.level().dimension(),
-                        new BlockPos(p.getBlockX(), 64, p.getBlockZ())));
+                GlobalPos fix = locate(s);
+                if (fix != null) compassFixes.put(s.id, fix);
             }
         }
         for (Seat s : game.seats.values()) {
@@ -468,11 +505,11 @@ public final class HuntServer {
         aim(p, true);
     }
 
-    void loseFix(ServerPlayer p) {
+    void loseFix(LivingEntity p) {
         if (!game.live() || !game.rules.enabled(COMPASS)) return;
         UUID id = p.getUUID();
         compassFixes.remove(id);
-        if (tracked.remove(id) != null) Tracker.aim(p, null, null);
+        if (tracked.remove(id) != null && p instanceof ServerPlayer player) Tracker.aim(player, null, null);
         for (Seat hunter : game.seats.values()) {
             if (hunter.runner() || !id.equals(tracked.get(hunter.id))) continue;
             tracked.remove(hunter.id);
@@ -485,32 +522,53 @@ public final class HuntServer {
         var targets = game.seats.values().stream().filter(s -> s.runner() && game.playing(s))
                 .filter(s -> compassFixes.containsKey(s.id)
                         && compassFixes.get(s.id).dimension().equals(hunter.level().dimension()))
-                .map(this::player).filter(p -> p != null && p.level() == hunter.level())
                 .toList();
         UUID owner = hunter.getUUID();
         UUID previous = tracked.get(owner);
-        ServerPlayer target = targets.stream().filter(p -> p.getUUID().equals(previous)).findFirst().orElse(null);
+        Seat target = targets.stream().filter(s -> s.id.equals(previous)).findFirst().orElse(null);
         if (target == null) {
             target = targets.stream().min(Comparator.comparingDouble(p -> {
-                BlockPos pos = compassFixes.get(p.getUUID()).pos();
+                BlockPos pos = compassFixes.get(p.id).pos();
                 return Math.hypot(hunter.getX() - pos.getX(), hunter.getZ() - pos.getZ());
             })).orElse(null);
         } else if (cycle && targets.size() > 1) {
             target = targets.get((targets.indexOf(target) + 1) % targets.size());
         }
         if (target == null) tracked.remove(owner);
-        else tracked.put(owner, target.getUUID());
-        Tracker.aim(hunter, target, target == null ? null : compassFixes.get(target.getUUID()));
+        else tracked.put(owner, target.id);
+        Tracker.aim(hunter, target, target == null ? null : compassFixes.get(target.id));
         if (cycle) hunter.displayClientMessage(Component.literal(target == null
                 ? say(hunter, "当前维度无目标", "No target in this dimension")
-                : say(hunter, "正在追踪  ·  ", "Tracking  ·  ") + target.getGameProfile().getName()), true);
+                : say(hunter, "正在追踪  ·  ", "Tracking  ·  ") + target.name), true);
+    }
+
+    /** Bots can navigate to the same delayed ping (including decoys) or sampled compass as a human. */
+    private BlockPos botSignal(BlockPos hunter) {
+        if (!game.live()) return null;
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        for (Seat target : game.seats.values()) {
+            if (!target.runner() || !game.playing(target)) continue;
+            GlobalPos fix = compassFixes.get(target.id);
+            if (fix == null || !fix.dimension().equals(server.overworld().dimension())) continue;
+            double d = Math.hypot(hunter.getX() - fix.pos().getX(), hunter.getZ() - fix.pos().getZ());
+            if (d < best) { best = d; nearest = fix.pos(); }
+        }
+        if (nearest != null) return nearest;
+        for (Signal ping : signals) {
+            if (!game.playing(game.seats.get(ping.id)) ||
+                    !ping.dimension.equals(server.overworld().dimension().location().toString())) continue;
+            double d = Math.hypot(hunter.getX() - ping.x, hunter.getZ() - ping.z);
+            if (d < best) { best = d; nearest = new BlockPos(ping.x, 64, ping.z); }
+        }
+        return nearest;
     }
 
     private BlockPos reinforcement() {
         // Avoid forcing the generation of remote chunks on a server tick.
         var level = server.overworld();
         for (Seat s : game.seats.values()) {
-            ServerPlayer target = player(s);
+            LivingEntity target = actor(s);
             if (!s.runner() || !s.alive() || target == null || target.level() != level ||
                     target.blockPosition().closerThan(origin, 150)) continue;
             double angle = level.random.nextDouble() * Math.PI * 2;
@@ -518,7 +576,7 @@ public final class HuntServer {
                 BlockPos point = target.blockPosition().offset((int)(88*Math.cos(angle)), 0, (int)(88*Math.sin(angle)));
                 BlockPos safe = PlayerState.safeSpot(level, point, 10);
                 if (safe != null && game.seats.values().stream().filter(o -> o.runner() && o.alive())
-                        .map(this::player).filter(Objects::nonNull).noneMatch(r -> r.blockPosition().closerThan(safe, 64)))
+                        .map(this::actor).filter(Objects::nonNull).noneMatch(r -> r.blockPosition().closerThan(safe, 64)))
                     return safe;
             }
         }
@@ -528,6 +586,14 @@ public final class HuntServer {
     void tick() {
         if (deployed && !game.active()) { settle(); return; }
         if (game.active()) {
+            if (game.rules.enabled(BOTS)) {
+                try {
+                    bots.tick(this::botSignal);
+                } catch (RuntimeException ex) {
+                    abortBots(ex);
+                    return;
+                }
+            }
             if (!pendingTrackers.isEmpty()) deliverTrackers();
             for (UUID id : benched) {
                 Seat s = game.seats.get(id);
@@ -540,6 +606,14 @@ public final class HuntServer {
         if (!game.active()) { refreshRules(); return; }
         game.advance();
         if (!game.active()) { settle(); return; }
+        if (game.rules.enabled(BOTS)) {
+            try {
+                bots.second(this::reinforcement, this::botSignal);
+            } catch (RuntimeException ex) {
+                abortBots(ex);
+                return;
+            }
+        }
         sample();
         if (game.now == publishAt) {
             signals = pending.stream().map(q -> decoys.getOrDefault(q.id, q)).toList();
@@ -569,9 +643,16 @@ public final class HuntServer {
         broadcast(false);
     }
 
+    private void abortBots(RuntimeException ex) {
+        LogUtils.getLogger().error("Bot update failed. Ending round to restore players", ex);
+        game.finish("draw");
+        settle();
+    }
+
     private void settle() {
         if (!deployed) return;
         deployed = false;
+        bots.clear();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) PlayerState.restore(p);
         revision++;
         tracked.clear();
@@ -591,41 +672,41 @@ public final class HuntServer {
         broadcast(true);
     }
 
-    boolean blocked(ServerPlayer victim, LivingEntity source) {
+    boolean blocked(LivingEntity victim, LivingEntity source) {
         if (!game.active()) return false;
         Seat target = seat(victim);
         if (!game.playing(target) || target.shieldUntil > game.now) return true;
-        if (source instanceof ServerPlayer p && p != victim) {
-            Seat attacker = seat(p);
+        if ((source instanceof ServerPlayer || source instanceof HuntBot) && source != victim) {
+            Seat attacker = seat(source);
             if (!game.playing(attacker)) return true;
             if (!game.rules.enabled(FRIENDLY) && attacker.runner() == target.runner()) return true;
             attacker.shieldUntil = 0;
             attacker.lastHit = game.now;
-            PlayerState.boost(p, 0);
+            if (source instanceof ServerPlayer p) PlayerState.boost(p, 0);
         }
         return false;
     }
 
-    void hurt(ServerPlayer victim) {
+    void hurt(LivingEntity victim) {
         Seat target = seat(victim);
         if (game.playing(target)) {
             target.lastHit = game.now;
-            PlayerState.boost(victim, 0);
+            if (victim instanceof ServerPlayer p) PlayerState.boost(p, 0);
         }
     }
 
     boolean death(LivingEntity entity, LivingEntity source) {
         if (!game.active()) return false;
-        Seat killer = source instanceof ServerPlayer p ? seat(p) : null;
-        if (entity instanceof ServerPlayer p) {
-            Seat victim = seat(p);
+        Seat killer = seat(source);
+        if (entity instanceof ServerPlayer || entity instanceof HuntBot) {
+            Seat victim = seat(entity);
             if (victim == null) return false;
             // Vanilla menu cleanup drops carried/crafting stacks for dead players. This is
             // a round knockout, so close menus as a living player before applying our drop rule.
-            p.setHealth(p.getMaxHealth());
+            entity.setHealth(entity.getMaxHealth());
             if (game.playing(victim)) {
-                if (drops(victim)) PlayerState.dropGear(p);
-                loseFix(p);
+                if (drops(victim) && entity instanceof ServerPlayer p) PlayerState.dropGear(p);
+                loseFix(entity);
                 decoys.remove(victim.id);
                 pending.removeIf(q -> q.id.equals(victim.id));
                 signals = signals.stream().filter(q -> !q.id.equals(victim.id)).toList();
@@ -637,8 +718,10 @@ public final class HuntServer {
                     watcher.sendSystemMessage(Component.literal(text));
                 }
             }
-            bench(p);
-            if (game.active()) sync(p, false);
+            if (entity instanceof ServerPlayer p) {
+                bench(p);
+                if (game.active()) sync(p, false);
+            } else bots.knockout(victim);
             return true;
         }
         if (game.playing(killer)) {

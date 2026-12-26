@@ -1,33 +1,33 @@
 # TaCZ Manhunt · 枪械追杀
 
-**Minecraft Java 1.21.1 · NeoForge 21.1.268 · TaCZ 1.2.0-hotfix2 · TaCZ Manhunt 0.3.1 · Java 21**
+**Minecraft Java 1.21.1 · NeoForge 21.1.268 · TaCZ 1.2.0-hotfix2 · TaCZ Manhunt 0.4.0 · Java 21**
 
-TaCZ Manhunt 是面向 2–16 人好友局的独立枪械追杀模组，支持简体中文和英文。**按 B** 即可选队、调整规则或购买物资。
+TaCZ Manhunt 是支持单人练习和 2–16 人好友局的独立枪械追杀模组，支持简体中文和英文。**按 B** 即可选队、调整规则或购买物资。
 
 标准局中，逃亡者有 30 秒基础先行时间，随后要活过 20 分钟，或亲手击杀末影龙提前获胜。猎人能反复复活，靠有延迟的信号追踪。双方开局就有满弹枪、备弹和生存工具。默认 **100 HP**，沿用 TaCZ 的枪械伤害、爆头和护甲判定。
 
-**[下载 v0.3.1](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.3.1)** · [玩家安装](#玩家安装) · [独立服部署](#独立服部署) · [第一局](#第一局) · [无限时屠龙](#无限时屠龙) · [商店价目表](#补给商店) · [打怪收益](#打怪收益) · [54 项设置](#全部设置) · [管理和换图](#管理和换图) · [常见问题](#常见问题)
+**[下载 v0.4.0](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.4.0)** · [玩家安装](#玩家安装) · [独立服部署](#独立服部署) · [机器人补位](#机器人补位) · [第一局](#第一局) · [无限时屠龙](#无限时屠龙) · [商店价目表](#补给商店) · [打怪收益](#打怪收益) · [59 项设置](#全部设置) · [管理和换图](#管理和换图) · [常见问题](#常见问题)
 
 | 我需要什么 | 下载 | 怎么用 |
 | --- | --- | --- |
-| 加入朋友的服务器 | [客户端整合包 · 65.5 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.1/TaCZ-Manhunt-0.3.1.mrpack) | 将 `.mrpack` 直接拖入支持整合包安装的 PCL。 |
-| 自己开服 | [独立服务端 · 138.9 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.1/TaCZ-Manhunt-Server-0.3.1.zip) | 解压到空目录。Windows 双击 `Start.bat`，Linux 执行 `sh start.sh`。服主本人也玩时还需装客户端。 |
-| 已有同版 NeoForge 和 TaCZ | [附属模组 JAR](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.1/taczmanhunt-0.3.1.jar) | 放到客户端和服务端各自的 `mods/`，使用上面两个成品包时无需再装。 |
-| 核对文件是否完整 | [SHA256SUMS.txt](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.3.1/SHA256SUMS.txt) | 以 Release 上的三个文件名为准。 |
+| 加入朋友的服务器 | [客户端整合包 · 65.5 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.4.0/TaCZ-Manhunt-0.4.0.mrpack) | 将 `.mrpack` 直接拖入支持整合包安装的 PCL。 |
+| 自己开服 | [独立服务端 · 138.9 MiB](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.4.0/TaCZ-Manhunt-Server-0.4.0.zip) | 解压到空目录。Windows 双击 `Start.bat`，Linux 执行 `sh start.sh`。服主本人也玩时还需装客户端。 |
+| 已有同版 NeoForge 和 TaCZ | [附属模组 JAR](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.4.0/taczmanhunt-0.4.0.jar) | 放到客户端和服务端各自的 `mods/`，使用上面两个成品包时无需再装。 |
+| 核对文件是否完整 | [SHA256SUMS.txt](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/download/v0.4.0/SHA256SUMS.txt) | 以 Release 上的三个文件名为准。 |
 
-> **下载前**　仓库为私有，下载附件需要登录有仓库访问权限的 GitHub 账号。普通玩家只需客户端包。请将这套服务端用于自己的好友局，勿公开分发完整运行目录。GitHub 自动生成的 `Source code` 压缩包用于开发。0.3.1 使用网络协议 5，客户端和服务端都需升级。0.2.x 配置可以沿用，其中「击杀怪物奖励」改为僵尸的基准价。
+> **下载前**　仓库为私有，下载附件需要登录有仓库访问权限的 GitHub 账号。普通玩家只需客户端包。请将这套服务端用于自己的好友局，勿公开分发完整运行目录。GitHub 自动生成的 `Source code` 压缩包用于开发。0.4.0 使用网络协议 6，客户端和服务端都需升级。0.2.x 配置可以沿用，其中「击杀怪物奖励」改为僵尸的基准价。
 
 ![逃亡者手持 Glock 17，两名猎人在起点另一侧同时出发](docs/screens/33-glock-hud.png)
 
 *三人统一手枪开局的实机画面。为验证公平开局，测试局取消先行时间，并将每人的初始 CP 设为 200。标准预设为职业自选、80 CP。*
 
-**0.3.1 联机修复**　修复猎人重连后第一枪可能不扣弹、也不造成伤害的问题。选队玩家在大厅掉线后，其他人的名单会立即刷新。独立服首次启动保留 54 项规则的中文注释。0.3.0 服主请在结束对局后用 `stop` 停服并备份，两端均更新附属模组即可，无需更换 TaCZ 或协议配置。
+**0.4.0 新增机器人补位。** 在 B 键「对局设置」内开启。默认补一名猎人，自己选逃亡者就能开局。0.3.x 玩家请先结束比赛、正常停服并备份，然后在两端同时更新附属模组。旧配置会补齐新增的 5 项规则。
 
 ## 玩家安装
 
-1. 下载 `TaCZ-Manhunt-0.3.1.mrpack`。用普通用户权限启动 PCL，保持文件扩展名不变，将整个文件拖到主窗口。
+1. 下载 `TaCZ-Manhunt-0.4.0.mrpack`。用普通用户权限启动 PCL，保持文件扩展名不变，将整个文件拖到主窗口。
 2. 新建独立实例，选择 64 位 Java 21。包内已含两个模组，启动器可能还需联网下载 Minecraft、NeoForge 和运行库。
-3. 启动后在模组列表核对 **TaCZ 1.2.0-hotfix2** 和 **TaCZ Manhunt 0.3.1**。请先使用 TaCZ 自带的默认枪包。
+3. 启动后在模组列表核对 **TaCZ 1.2.0-hotfix2** 和 **TaCZ Manhunt 0.4.0**。请先使用 TaCZ 自带的默认枪包。
 4. 将自己的 Minecraft Java 版游戏名发给服主加白名单。进入「多人游戏 → 添加服务器」，填写服主提供的地址。进服后按 **B**，或输入 `/mh`。
 
 <details>
@@ -38,7 +38,7 @@ TaCZ Manhunt 是面向 2–16 人好友局的独立枪械追杀模组，支持�
 ```text
 mods/
 ├── tacz-neoforge-1.21.1-1.2.0-hotfix2.jar
-└── taczmanhunt-0.3.1.jar
+└── taczmanhunt-0.4.0.jar
 ```
 
 移走同模组的旧版本，别把 `.mrpack`、源码 ZIP 或整个 `overrides/` 放进 `mods/`。更多细节见[客户端手册](docs/CLIENT.md)。
@@ -47,7 +47,7 @@ mods/
 
 ## 独立服部署
 
-**请使用单独的小游戏目录和世界。** 服主解压 `TaCZ-Manhunt-Server-0.3.1.zip` 后，目录内应直接看到 `Start.bat`、`start.sh`、`libraries/`、`mods/`、`config/`、`server.properties`、`user_jvm_args.txt` 和 `Arena.java`。包内已准备好 NeoForge、运行库、两个模组与默认规则。Java、账号、世界及 EULA 授权由服主自行准备。
+**请使用单独的小游戏目录和世界。** 服主解压 `TaCZ-Manhunt-Server-0.4.0.zip` 后，目录内应直接看到 `Start.bat`、`start.sh`、`libraries/`、`mods/`、`config/`、`server.properties`、`user_jvm_args.txt` 和 `Arena.java`。包内已准备好 NeoForge、运行库、两个模组与默认规则。Java、账号、世界及 EULA 授权由服主自行准备。
 
 ### Windows
 
@@ -100,7 +100,30 @@ mh status
 | 同上 | `max-players=16`、`pvp=true` | 模组最多允许 16 人报名，服务器人数上限不改变比赛名额。保持 PvP 开启。 |
 | 同上 | `view-distance=8`、`simulation-distance=6` | 小型服务器可根据实际负载调整。 |
 | 同上 | `difficulty=normal`、`hardcore=false` | 硬核玩法请用 B 键预设，保留世界的正常重生机制。 |
-| `config/taczmanhunt-server.toml` | [标准预设](server/config/taczmanhunt-server.toml) | 54 个比赛选项。界面保存后写入服务端实际加载的配置。 |
+| `config/taczmanhunt-server.toml` | [标准预设](server/config/taczmanhunt-server.toml) | 59 个比赛选项。界面保存后写入服务端实际加载的配置。 |
+
+## 机器人补位
+
+单人直接创建一个新的主世界。多人由房主操作。按 **B → 对局设置 → 机器人 → 机器人补位**，开启后选人数、难度，点「保存设置」。回大厅选择自己的阵营和配装，点「准备」，再点「开始追杀」。机器人以 `[BOT] H1`、`[BOT] R1` 等名字自动加入并准备。
+
+| 想怎么玩 | 真人选队 | 猎人机器人 | 逃亡者机器人 | 推荐调整 |
+| --- | --- | ---: | ---: | --- |
+| 单人逃生 | 逃亡者 | 1 | 0 | 先试简单或标准难度，先行 30 秒 |
+| 单人练枪 | 猎人 | 0 | 1 | 限时 5 分钟，先行 0 秒，打开指南针 |
+| 双人合作 | 两人都逃 | 2 | 0 | 先行 20 秒，逃亡者 2 命 |
+| 双方各带一位队友 | 一逃一追 | 1 | 1 | 统一 Glock 17，先行 10 秒 |
+
+![B 键机器人设置，按阵营配置人数和难度](docs/screens/61-bot-settings.png)
+
+**交战**　机器人使用 TaCZ 枪械、有限弹匣和备弹。它们先瞄准再分组射击，空枪需要换弹。备弹耗尽后，按当局商店价格购买同口径子弹，余额不足时尝试领取有冷却的应急弹药。难度控制反应、视距、准度和点射节奏。双方使用同一套血量、枪伤、友伤、命数、复活保护和重复击杀奖励规则。机器人的内部枪械和备弹不会掉落，复活保留剩余弹量。
+
+[查看交火截图](docs/screens/62-bot-impact.png) · [查看混合对局名单](docs/screens/64-bot-team.png) · [单人指南针实测](docs/screens/65-bot-compass.png)
+
+**追击和摆脱**　猎人会沿可走路面接近目标。脱离视野后，机器人短暂记住最后看到的位置，之后靠已发布的延迟信号或指南针采样搜索。关掉指南针时可以用诱饵误导它。逃亡者会巡游、远离威胁，也会回击。打开「就近增援」后，远离所有参赛玩家的猎人机器人可以在已发布信号外围重新入场，间隔至少 45 秒，不强制加载远处区块。
+
+**采矿会改变地形。** 空闲时，机器人寻找附近裸露的煤矿或铁矿，走近后用石镐开采。煤矿每块 3 CP，铁矿每块 10 CP，直接计入个人钱包和收购上限。石头、木屋、箱子不会被当作矿石。要保留矿脉请关闭「自动采矿」或禁用 `mobGriefing`。
+
+**目前的限制**　最多 6 个机器人，真人和机器人合计最多 16 席。服务器登录名额只由真人占用。机器人只在主世界活动，无法独立寻找要塞、穿越维度或屠龙，面对深谷、洞穴、高墙和水域可能会绕路或停下。建议先玩限时局。无限局必须有真人逃亡者，最后一名真人逃亡者被淘汰时若仍有真人猎人，猎人获胜。两边都只剩机器人时平局。结算时机器人实体移除，下一局沿用人数设置。
 
 ## 第一局
 
@@ -366,7 +389,7 @@ CP（Combat Points）是个人对局货币，每局重新发放。标准预设�
 
 优先在游戏中保存。手工编辑时请先停服备份，查看 [默认配置文件](server/config/taczmanhunt-server.toml)。随包路径为 `config/taczmanhunt-server.toml`，若世界已有 `serverconfig/taczmanhunt-server.toml`，请核对 NeoForge 实际加载的文件。
 
-下表是 **54 项界面选项**，时间按游戏秒计算。开关在 TOML 里写 `true` 或 `false`。**只有** `gunDamageScale` 和 `shopPriceScale` 写成小数倍率，例如界面 125% 对应 `1.25`。其余百分比为整数，如 20% 阵亡扣款写成 `deathLossPercent = 20`。
+下表是 **59 项界面选项**，时间按游戏秒计算。开关在 TOML 里写 `true` 或 `false`。**只有** `gunDamageScale` 和 `shopPriceScale` 写成小数倍率，例如界面 125% 对应 `1.25`。其余百分比为整数，如 20% 阵亡扣款写成 `deathLossPercent = 20`。
 
 <details>
 <summary>示例配置 · 20 分钟、100 HP、统一手枪、逃亡者两条命、传统指南针</summary>
@@ -479,6 +502,16 @@ shopPriceScale = 1.0
 | 开局配装 | 职业自选 | 0–5 | `startingLoadout` | 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。 |
 | 枪械解锁等待 | 60 秒 | 0–14400 | `pistolOnlySeconds` | 手枪开局从猎人出发起计时。0 可立即买。仅限时局可设为不短于追杀时长，整局停售。 |
 
+### 机器人
+
+| 游戏内选项 | 默认 | 可设范围 | 配置键 | 作用 |
+| --- | --- | --- | --- | --- |
+| 机器人补位 | 关 | 开关 | `botsEnabled` | 由房主开启，保存后出现在大厅。 |
+| 猎人机器人 | 1 | 0–6 | `botHunters` | 主动追击，按猎人规则复活。 |
+| 逃亡者机器人 | 0 | 0–6 | `botRunners` | 拉开交战距离，能被信号和指南针追踪。 |
+| 机器人难度 | 标准 | 0–2 | `botSkill` | 0 简单、1 标准、2 困难，不改变枪械伤害。 |
+| 自动采矿 | 开 | 开关 | `botMining` | 采集 6 格内看得见的煤矿或铁矿。 |
+
 ## 管理和换图
 
 ### 指令速查
@@ -521,7 +554,7 @@ shopPriceScale = 1.0
 
 | 现象 | 优先检查 |
 | --- | --- |
-| GitHub 下载返回 404 | 确认已登录且账号有该私有仓库读取权限，再从 [v0.3.1 附件](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.3.1) 下载。 |
+| GitHub 下载返回 404 | 确认已登录且账号有该私有仓库读取权限，再从 [v0.4.0 附件](https://github.com/ChocoOrange27/TaCZ-Manhunt/releases/tag/v0.4.0) 下载。 |
 | PCL 拖入没有安装 | 确认选中的是 `.mrpack`。若启动器构建不支持导入或禁用了下载功能，展开[玩家安装](#玩家安装)里的手动步骤。 |
 | 服务器启动后立即关闭 | 先看启动窗口的 Java 版本、`eula.txt` 和 `logs/latest.log`。第一次停在 EULA 属正常行为。确认完整解压了 `libraries/`。 |
 | 朋友无法连接 | 确认已出现 `Done`、白名单包含对方、地址和端口正确。先测本机 `localhost`，再测局域网或私有组网。 |
@@ -535,15 +568,15 @@ shopPriceScale = 1.0
 <details>
 <summary>手动校验下载文件的 SHA-256</summary>
 
-把要验证的附件和 `SHA256SUMS.txt` 放在同一目录，比较完整的 64 位十六进制校验值。下例核对服务端，校验客户端时将文件名替换为 `TaCZ-Manhunt-0.3.1.mrpack`。
+把要验证的附件和 `SHA256SUMS.txt` 放在同一目录，比较完整的 64 位十六进制校验值。下例核对服务端，校验客户端时将文件名替换为 `TaCZ-Manhunt-0.4.0.mrpack`。
 
 ```powershell
-Get-FileHash .\TaCZ-Manhunt-Server-0.3.1.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\TaCZ-Manhunt-Server-0.4.0.zip -Algorithm SHA256 | Format-List
 Get-Content .\SHA256SUMS.txt
 ```
 
 ```sh
-sha256sum TaCZ-Manhunt-Server-0.3.1.zip
+sha256sum TaCZ-Manhunt-Server-0.4.0.zip
 cat SHA256SUMS.txt
 ```
 
@@ -553,8 +586,11 @@ cat SHA256SUMS.txt
 
 | 已验证 | 结果 |
 | --- | --- |
-| [规则测试](verification/logic/dev/manhunt/MatchTest.java) | 18 组 942 项断言，涵盖无限局模拟推进超过 24 小时、击龙归属、限时重开、命数、补偿、经济和手枪限购。 |
-| [独立服](verification/results/server-0.3.1.txt) | Windows + Java 21。生成世界、控制台、保存、重启，确认默认配置未被改写。 |
+| 0.4.0 的[单人世界](verification/results/solo-0.4.0.txt) | 39 步。未开作弊，1 名玩家带 3 个机器人，统一 Glock，切换指南针目标，房主停局和清理。 |
+| 0.4.0 的[独立服单人补位](verification/results/bots-0.4.0.txt) | 82 步。石墙遮挡、绕路追击、实弹命中、复活、换弹、机器人射杀玩家、采矿开关、信号和结算。 |
+| 0.4.0 的[逃亡者](verification/results/runner-0.4.0.txt)和[猎人](verification/results/hunter-0.4.0.txt)客户端 | 两个独立客户端共 211 步。权限、重连、商店、射击回归和双方各带一个机器人开局。 |
+| [规则测试](verification/logic/dev/manhunt/MatchTest.java) | 21 组 996 项断言，涵盖机器人补位、席位上限、重开与掉线、无限局模拟推进超过 24 小时、击龙归属、限时重开、命数、补偿、经济和手枪限购。 |
+| 0.3.1 的[独立服](verification/results/server-0.3.1.txt) | Windows + Java 21。生成世界、控制台、保存、重启，确认默认配置未被改写。 |
 | [逃亡者客户端](verification/results/runner-0.3.1.txt) 与[猎人客户端](verification/results/hunter-0.3.1.txt) | 独立服务器和两个客户端进程。验证大厅离线更新、管理员与普通玩家权限、规则同步、交易、战中重连、M4A1 首枪命中、复活保护、双方结算和背包恢复。 |
 | 0.3.0 的[中文商店](verification/results/market-0.3.0.txt) 与[英文商店](verification/results/market-en-0.3.0.txt) | 各 156 步。55 项成交，20 把枪限购、满弹与口径，120 种配件搭配，5 种投掷瓶实际效果，击杀分档、封顶与重开。 |
 | 0.3.0 的[常规对局](verification/results/match-0.3.0.txt) | 78 步。真实 TaCZ 射击与换弹、交易、复活、奖励冷却、胜负与重开。 |
@@ -568,9 +604,9 @@ cat SHA256SUMS.txt
 
 ## 开发与构建
 
-[下载 v0.3.1 源码 ZIP](https://github.com/ChocoOrange27/TaCZ-Manhunt/archive/refs/tags/v0.3.1.zip)。仓库不跟踪 `dist/`、游戏运行库和第三方 JAR，本地构建产生的文件名可含空格，Release 的下载文件名统一使用连字符。
+[下载 v0.4.0 源码 ZIP](https://github.com/ChocoOrange27/TaCZ-Manhunt/archive/refs/tags/v0.4.0.zip)。仓库不跟踪 `dist/`、游戏运行库和第三方 JAR，本地构建产生的文件名可含空格，Release 的下载文件名统一使用连字符。
 
-- 发行 JAR 来自 [Build.ps1](tools/Build.ps1)。准备 JDK 21 和仅装有上述版本的完整 NeoForge 客户端游戏根目录，其中应包含 `libraries/`。从客户端包的 `overrides/mods/` 提取官方 TaCZ JAR 放到 `libs/official/`。脚本直接使用指定实例中的 NeoForge 和 Minecraft 映射库，不会向实例写文件。构建输出为 `build/libs/taczmanhunt-0.3.1.jar`。
+- 发行 JAR 来自 [Build.ps1](tools/Build.ps1)。准备 JDK 21 和仅装有上述版本的完整 NeoForge 客户端游戏根目录，其中应包含 `libraries/`。从客户端包的 `overrides/mods/` 提取官方 TaCZ JAR 放到 `libs/official/`。脚本直接使用指定实例中的 NeoForge 和 Minecraft 映射库，不会向实例写文件。构建输出为 `build/libs/taczmanhunt-0.4.0.jar`。
 - 另附 [1.21.1 ModDevGradle MDK](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle) 的 Wrapper 和开发配置。可在 JDK 21 下尝试 `./gradlew build`，Windows 使用 `gradlew.bat build`。优先使用本地 TaCZ，否则从 Modrinth Maven 解析。开发机访问 Gradle 分发站点超时，尚未验证这条构建路径。不要将两种方式产出的 JAR 同时安装。
 - `tools/Pack-Server.ps1` 的 Runtime 参数指向由 [NeoForge 安装器](https://neoforged.net/) 的 `--installServer` 生成的根目录。可直接使用本地服务端包解压后的目录。仅打包 Win/Linux 参数中需要的库、服务端补丁、配置、脚本、说明及两个指定模组，不收集任何存档或账号文件。
 
@@ -578,8 +614,8 @@ cat SHA256SUMS.txt
 # 在项目根目录用 PowerShell 7 执行，按实际安装位置修改路径。
 $env:JAVA_HOME = 'C:\Java\jdk-21'
 ./tools/Build.ps1 -Instance 'D:\Minecraft\Manhunt'
-New-Item -ItemType Directory -Force dist/0.3.1 | Out-Null
-Copy-Item build/libs/taczmanhunt-0.3.1.jar dist/0.3.1/
+New-Item -ItemType Directory -Force dist/0.4.0 | Out-Null
+Copy-Item build/libs/taczmanhunt-0.4.0.jar dist/0.4.0/
 ./tools/Pack-Client.ps1
 ./tools/Pack-Client.ps1 -VerifyOnly
 ./tools/Pack-Server.ps1 -Runtime 'D:\Minecraft\Server'
@@ -594,6 +630,8 @@ Copy-Item build/libs/taczmanhunt-0.3.1.jar dist/0.3.1/
 | [Tracker](src/main/java/dev/manhunt/Tracker.java) | 给普通指南针添加持有者标记与水平目标 |
 | [Match](src/main/java/dev/manhunt/Match.java) | 单局状态、时间、阵营、击杀结算与经济上限，独立于游戏运行库 |
 | [HuntServer](src/main/java/dev/manhunt/HuntServer.java) | 服务器线程上的权限、动作校验、追踪、重连、复活和结算 |
+| [BotSquad](src/main/java/dev/manhunt/BotSquad.java) 与 [HuntBot](src/main/java/dev/manhunt/HuntBot.java) | 匹配席位、临时实体、重生与清理 |
+| [BotBrain](src/main/java/dev/manhunt/BotBrain.java)、[BotGun](src/main/java/dev/manhunt/BotGun.java)、[BotMiner](src/main/java/dev/manhunt/BotMiner.java) | 视线、目标记忆、导航、TaCZ 射击与换弹、开采和结算 |
 | [PlayerState](src/main/java/dev/manhunt/PlayerState.java) | 玩家赛前快照、配装、位置与属性恢复 |
 | [Arsenal](src/main/java/dev/manhunt/Arsenal.java) 与 [Shop](src/main/java/dev/manhunt/Shop.java) | TaCZ API、按枪包构建物品、库存预检、价格和交易 |
 | [ArmsMarket](src/main/java/dev/manhunt/ArmsMarket.java) 与 [Catalog](src/main/java/dev/manhunt/Catalog.java) | 枪械、弹药、配件、道具和回收目录 |

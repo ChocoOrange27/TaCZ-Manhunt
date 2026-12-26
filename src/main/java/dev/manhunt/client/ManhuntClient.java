@@ -31,6 +31,7 @@ public final class ManhuntClient {
 
     public ManhuntClient(IEventBus modBus) {
         Wire.receiver = ManhuntClient::accept;
+        modBus.addListener(BotRenderer::register);
         modBus.addListener(ManhuntClient::keys);
         modBus.addListener(ManhuntClient::layers);
         NeoForge.EVENT_BUS.addListener(ManhuntClient::tick);
