@@ -1,161 +1,197 @@
-# 追杀时长 · 0 为无限屠龙局，限时局为 30–14400 秒。猎人出发后开始计时。
+# 追杀时长 · 从猎人出发起计时。点「无限」或填 0 进入屠龙局，显示已用时间。
+# Default: 1200
+# Range: 0 ~ 14400
 durationSeconds = 1200
-
 # 基础生命值 · 双方开局与复活时的生命上限，赛后恢复。
+# Default: 100
+# Range: 20 ~ 500
 maxHP = 100
-
 # 先行时间 · 逃亡者先走的时间。设为 0 可同时出发，人数补偿另算。
+# Default: 30
+# Range: 0 ~ 600
 headStartSeconds = 30
-
-# 屠龙提前获胜 · 逃亡者击杀末影龙即可胜利。无限局始终开启。
+# 屠龙提前获胜 · 逃亡者击杀末影龙即胜。无限时长下固定开启，切回限时后可关闭。
 dragonVictory = true
-
 # 掉线宽限 · 掉线超过此时间视为淘汰。比赛计时不会暂停。
+# Default: 90
+# Range: 5 ~ 600
 disconnectSeconds = 90
-
 # 人数补偿时间 · 每多一名猎人增加的先行时间，最多按 4 人计算。
+# Default: 5
+# Range: 0 ~ 60
 extraHeadStart = 5
-
-# 人数补偿点数 · 每多一名猎人，每位逃亡者多领的 CP，最多计 4 人且受钱包限制。
+# 人数补偿点数 · 仅职业自选时生效。每多一名猎人，每位逃亡者多领的 CP，最多计 4 人且受钱包限制。
+# Default: 15
+# Range: 0 ~ 500
 extraRunnerCP = 15
-
 # 逃亡者生命次数 · 1 为单命，2 为可重生一次，0 为无限。含开局这一条命。
+# Default: 1
+# Range: 0 ~ 50
 runnerLives = 1
-
 # 猎人生命次数 · 每名猎人的总命数，含开局。0 表示无限，1 表示阵亡即淘汰。
+# Default: 0
+# Range: 0 ~ 50
 hunterLives = 0
-
 # 逃亡者复活等待 · 有剩余命数的逃亡者等待后从起点复活。
+# Default: 20
+# Range: 1 ~ 300
 runnerRespawnSeconds = 20
-
 # 猎人复活等待 · 猎人阵亡后，需等待多久才能重新出发。
+# Default: 15
+# Range: 1 ~ 300
 respawnSeconds = 15
-
 # 猎人复活保护 · 复活后的无敌时间。攻击对手将提前解除，0 关闭。
+# Default: 4
+# Range: 0 ~ 30
 protectionSeconds = 4
-
 # 就近增援 · 主世界目标远离起点时优先在外围安全处复活。关闭后从起点出发。
 nearbyRespawn = true
-
 # 逃亡者复活保护 · 逃亡者复活后的无敌时间，攻击对手将提前解除。0 关闭。
+# Default: 6
+# Range: 0 ~ 30
 runnerProtectionSeconds = 6
-
 # 逃亡者死亡掉落 · 逃亡者阵亡时掉落对局背包、护甲和副手。关闭则保留。
 runnerDrops = false
-
 # 猎人死亡掉落 · 猎人阵亡时掉落对局背包、护甲和副手。专用指南针不会掉落。
 hunterDrops = false
-
 # 掉落后补发装备 · 开启死亡掉落的队伍复活时补发初始枪、至多 30 发备弹和 2 份牛排。
 respawnKit = true
-
 # 枪械伤害 · 仅调整参赛者受到的枪弹伤害。100% 沿用 TaCZ。
+# Default: 1.0
+# Range: 0.1 ~ 5.0
 gunDamageScale = 1.0
-
 # 爆头额外伤害 · 只缩放爆头增量。原本 1.5 倍时，50% 变为 1.25 倍，0 取消增量。
+# Default: 100
+# Range: 0 ~ 300
 headshotBonusPercent = 100
-
 # 友军伤害 · 允许队友之间互相造成伤害。击倒队友没有奖励。
 friendlyFire = false
-
 # 脱战恢复延迟 · 受伤或命中对手后，重新开始额外回血所需时间。
+# Default: 10
+# Range: 1 ~ 180
 regenDelaySeconds = 10
-
 # 每秒额外回血 · 满足饥饿值条件后每秒回复的 HP。0 仅保留原版回血。
+# Default: 2
+# Range: 0 ~ 20
 regenHPPerSecond = 2
-
 # 回血饥饿门槛 · 触发额外回血所需的最低饥饿值。满格 20，0 不限制。
+# Default: 6
+# Range: 0 ~ 20
 regenMinFood = 6
-
 # 延迟定位信号 · 周期性发送模糊坐标。关闭后同时停用诱饵和远距离追击加速。
 delayedTracking = true
-
 # 传统追踪指南针 · 猎人获得指向同维度逃亡者的指南针，右键切换目标，不受诱饵影响。
 trackerCompass = false
-
 # 指南针刷新间隔 · 每隔多少秒更新目标实际位置。与延迟定位信号独立。
+# Default: 1
+# Range: 1 ~ 60
 compassIntervalSeconds = 1
-
 # 定位间隔 · 两次信号之间的时间。必须大于定位延迟。
+# Default: 20
+# Range: 5 ~ 180
 signalIntervalSeconds = 20
-
 # 定位延迟 · 猎人看到的是多少秒前的位置。必须小于定位间隔。
+# Default: 6
+# Range: 1 ~ 60
 signalDelaySeconds = 6
-
 # 定位网格边长 · 公开网格中心而非精确位置。越大越模糊，不传高度。
+# Default: 16
+# Range: 4 ~ 128
 signalGridBlocks = 16
-
 # 诱饵价格 · 把逃亡者购买时的位置作为下一次假信号。0 关闭诱饵。
+# Default: 45
+# Range: 0 ~ 1000
 decoyCost = 45
-
 # 诱饵冷却 · 使用后等待多久可再次部署。每次定位只允许一个诱饵。
+# Default: 100
+# Range: 0 ~ 600
 decoyCooldownSeconds = 100
-
 # 提速触发距离 · 猎人与同维度最近信号的距离超过此值才会加速。0 关闭。
+# Default: 160
+# Range: 0 ~ 5000
 pursuitDistance = 160
-
 # 追击移速加成 · 增加的基础移动速度。受击或命中对手后立即取消。
+# Default: 18
+# Range: 0 ~ 100
 pursuitSpeedPercent = 18
-
 # 提速脱战时间 · 猎人脱战多少秒后可以恢复远距离加速。
+# Default: 10
+# Range: 0 ~ 120
 pursuitRestSeconds = 10
-
 # 初始点数 · 开局给每位玩家的 CP，不含人数补偿。不能高于钱包上限。
+# Default: 80
+# Range: 0 ~ 10000
 startingCP = 80
-
 # 钱包上限 · 单人最多持有的 CP。卖出时超出部分会留在背包。
+# Default: 450
+# Range: 50 ~ 10000
 walletCap = 450
-
 # 击杀玩家奖励 · 击倒敌方玩家获得的 CP。0 关闭。
+# Default: 35
+# Range: 0 ~ 500
 playerReward = 35
-
 # 重复击杀冷却 · 对同一对手重复击杀的奖励间隔。0 不限制。
+# Default: 120
+# Range: 0 ~ 1800
 sameVictimCooldownSeconds = 120
-
-# 击杀怪物奖励 · 僵尸的基准 CP，其他怪物按危险程度折算。0 关闭，受每分钟上限约束。
+# 击杀怪物奖励 · 以击杀僵尸的 CP 为基准，其他敌怪按比例结算。0 关闭打怪收益。打怪有独立的每分钟上限。
+# Default: 5
+# Range: 0 ~ 100
 monsterReward = 5
-
 # 每分钟打怪上限 · 每名玩家每个比赛分钟最多获得的打怪 CP。0 关闭打怪收益。
+# Default: 40
+# Range: 0 ~ 500
 mobCapPerMinute = 40
-
 # 每分钟出售上限 · 每名玩家每个比赛分钟的出售收入上限。0 禁止出售。
+# Default: 120
+# Range: 0 ~ 2000
 saleCapPerMinute = 120
-
 # 每半分钟收入 · 猎人出发后，每 30 秒为在场玩家发放的 CP。
+# Default: 6
+# Range: 0 ~ 100
 incomePer30Seconds = 6
-
 # 猎人阵亡扣款 · 猎人阵亡时按余额扣除的比例，向下取整。
+# Default: 20
+# Range: 0 ~ 100
 deathLossPercent = 20
-
 # 单次扣款上限 · 阵亡一次最多扣多少 CP。0 不扣款。
+# Default: 20
+# Range: 0 ~ 10000
 deathLossCap = 20
-
 # 开局备弹 · 发给每人的备用弹药总数，不包含枪内已装填弹药。
+# Default: 60
+# Range: 0 ~ 180
 startingAmmo = 60
-
 # 开局牛排 · 每人开局牛排数。0 不发。
+# Default: 8
+# Range: 0 ~ 64
 startingFood = 8
-
 # 开局圆石 · 用于搭桥和掩体的圆石数量。0 不发。
+# Default: 24
+# Range: 0 ~ 64
 startingBlocks = 24
-
-# 配装赠品 · 突击水桶、侦察末影珍珠、支援金苹果。关闭后仅使用通用物资。
+# 配装赠品 · 仅职业自选时生效。突击水桶、侦察末影珍珠、支援金苹果。关闭后仅使用通用物资。
 kitBonusItem = true
-
 # 商店价格 · 武器、弹药和物资价格倍率。诱饵与收购价独立。
+# Default: 1.0
+# Range: 0.1 ~ 10.0
 shopPriceScale = 1.0
-
 # 应急补给冷却 · 免费补弹与丢枪补发共享这段冷却。
+# Default: 90
+# Range: 10 ~ 600
 rescueCooldownSeconds = 90
-
 # 应急补弹量 · 弹尽时可免费获得的子弹数，依手持枪械决定口径。
+# Default: 15
+# Range: 1 ~ 36
 rescueRounds = 15
-
 # 丢枪补发 · 丢失所有枪械后每局可免费补领一次初始枪。
 allowReplacement = true
-
-# 统一开局配装 · 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。统一时无职业赠品与额外开局 CP。
+# 开局配装 · 职业自选或指定双方的开局枪械。统一配装时双方同枪、同物资、同 CP，取消职业赠品与人数补偿点数，保留先行时间补偿。
+# 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。
+# Default: 0
+# Range: 0 ~ 5
 startingLoadout = 0
-
-# 主武器解锁等待 · 手枪开局时从猎人出发起计时，等待期间禁止另购任何枪械。0 不限制。
+# 枪械解锁等待 · 手枪局从猎人出发后计时，等待期间禁止另购任何枪械。0 立即开售。限时局可设为不低于追杀时长，整局停售。
+# Default: 60
+# Range: 0 ~ 14400
 pistolOnlySeconds = 60

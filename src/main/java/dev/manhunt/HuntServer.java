@@ -1,6 +1,8 @@
 package dev.manhunt;
 
 import com.mojang.logging.LogUtils;
+import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.network.message.ServerMessageSyncBaseTimestamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,6 +16,7 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.*;
 
@@ -36,6 +39,7 @@ public final class HuntServer {
     private final Match game = new Match();
     private final Map<UUID, Note> notes = new HashMap<>();
     private final Map<UUID, Integer> cooldown = new HashMap<>();
+    private final Set<UUID> awaitingWorld = new HashSet<>();
     private final Map<UUID, Float> offlineHealth = new HashMap<>();
     private final Set<UUID> benched = new HashSet<>();
     private final Map<UUID, Signal> decoys = new HashMap<>();
@@ -162,6 +166,7 @@ public final class HuntServer {
     }
 
     void login(ServerPlayer p) {
+        if (server.isDedicatedServer()) awaitingWorld.add(p.getUUID());
         Seat s = seat(p);
         if (s != null) {
             s.online = true;
@@ -184,6 +189,7 @@ public final class HuntServer {
 
     void logout(ServerPlayer p) {
         Seat s = seat(p);
+        awaitingWorld.remove(p.getUUID());
         notes.remove(p.getUUID());
         cooldown.remove(p.getUUID());
         nextUpdate.remove(p.getUUID());
@@ -193,7 +199,14 @@ public final class HuntServer {
         if (game.active()) {
             s.online = false;
             offlineHealth.put(s.id, p.getHealth());
-        } else game.seats.remove(s.id);
+        } else {
+            game.seats.remove(s.id);
+            // NeoForge fires logout before removing this connection from PlayerList.
+            // Lobbies have no periodic snapshots, so notify the remaining viewers now.
+            for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+                if (viewer != p) sync(viewer, false);
+            }
+        }
     }
 
     void copyPlayer(ServerPlayer old, ServerPlayer p) {
@@ -217,6 +230,15 @@ public final class HuntServer {
 
     /** Commands and UI share the same validation and seller accounting. */
     void intent(ServerPlayer p, String action) {
+        if (action.equals("world_ready")) {
+            // TaCZ's initial timestamp exchange can span the client's gun pack reload.
+            // Repeat its normal handshake once, never after firing or on a shop action.
+            if (awaitingWorld.remove(p.getUUID()) && p.tickCount < 2400
+                    && IGunOperator.fromLivingEntity(p).getDataHolder().shootTimestamp < 0) {
+                PacketDistributor.sendToPlayer(p, ServerMessageSyncBaseTimestamp.INSTANCE);
+            }
+            return;
+        }
         if (action.length() > 48 || !action.matches("[a-z0-9_]+( [a-z0-9_]+)?")) return;
         int tick = server.getTickCount();
         if (cooldown.getOrDefault(p.getUUID(), -1) > tick) return;

@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $Runtime,
-    [string] $Mod = 'build/libs/taczmanhunt-0.3.0.jar',
+    [string] $Mod = 'build/libs/taczmanhunt-0.3.1.jar',
     [string] $Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar',
-    [string] $Output = 'dist/0.3.0/TaCZ Manhunt-Server-0.3.0.zip'
+    [string] $Output = 'dist/0.3.1/TaCZ Manhunt-Server-0.3.1.zip'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -14,7 +14,7 @@ $runtimeRoot = (Resolve-Path -LiteralPath $Runtime).Path
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 if ([IO.Path]::GetExtension($target) -ne '.zip') { throw 'Expected .zip output' }
 if ([IO.Path]::GetDirectoryName($target) -eq [IO.Path]::Combine($root, 'dist')) {
-    throw 'The dist root contains the 0.1.0 release. Choose dist/0.3.0/ for new builds.'
+    throw 'The dist root contains the 0.1.0 release. Choose dist/0.3.1/ for new builds.'
 }
 $modPath = (Resolve-Path -LiteralPath $Mod).Path
 $addon = [IO.Compression.ZipFile]::OpenRead($modPath)
@@ -22,8 +22,8 @@ try {
     $reader = [IO.StreamReader]::new($addon.GetEntry('META-INF/neoforge.mods.toml').Open())
     try { $metadata = $reader.ReadToEnd() } finally { $reader.Dispose() }
     if ($metadata -cnotmatch '(?m)^modId\s*=\s*"taczmanhunt"\s*$' -or
-        $metadata -cnotmatch '(?m)^version\s*=\s*"0\.3\.0"\s*$' -or !$addon.GetEntry('dev/manhunt/Manhunt.class')) {
-        throw 'Expected TaCZ Manhunt 0.3.0.'
+        $metadata -cnotmatch '(?m)^version\s*=\s*"0\.3\.1"\s*$' -or !$addon.GetEntry('dev/manhunt/Manhunt.class')) {
+        throw 'Expected TaCZ Manhunt 0.3.1.'
     }
 } finally { $addon.Dispose() }
 if ((Get-FileHash -Algorithm SHA512 -LiteralPath $Tacz).Hash -ne 'f234fc10d5b36f32a0b3aabbfeb0d3e0e749cebf558e5115356d009622274d6a558933e3d386005cb251ac637eb103a0c072a952dec5399ed1a1d554ada1bf40') { throw 'Mismatched TaCZ' }
@@ -51,7 +51,7 @@ foreach ($entryName in @('Start.bat','start.sh','Arena.java','user_jvm_args.txt'
 $entries['README.md'] = "$root/docs/SERVER.md"
 $entries['SETTINGS.md'] = "$root/docs/SETTINGS.md"
 $entries['ARSENAL.md'] = "$root/docs/ARSENAL.md"
-$entries['mods/taczmanhunt-0.3.0.jar'] = $modPath
+$entries['mods/taczmanhunt-0.3.1.jar'] = $modPath
 $entries['mods/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'] = (Resolve-Path -LiteralPath $Tacz).Path
 New-Item -ItemType Directory -Force -Path (Split-Path $target -Parent) | Out-Null
 $staged = $target + '.' + [guid]::NewGuid().ToString('N') + '.partial'

@@ -27,6 +27,7 @@ import org.lwjgl.glfw.GLFW;
 public final class ManhuntClient {
     private static KeyMapping open;
     private static View state;
+    private static boolean worldReady;
 
     public ManhuntClient(IEventBus modBus) {
         Wire.receiver = ManhuntClient::accept;
@@ -51,6 +52,11 @@ public final class ManhuntClient {
 
     private static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        if (!worldReady && state != null && mc.player != null && mc.level != null
+                && mc.screen == null && mc.getOverlay() == null && !mc.isLocalServer()) {
+            worldReady = true;
+            Wire.send("world_ready");
+        }
         while (open.consumeClick()) {
             if (mc.player != null && mc.screen == null) Wire.send("open");
         }
@@ -70,6 +76,7 @@ public final class ManhuntClient {
 
     private static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         state = null;
+        worldReady = false;
     }
 
     static boolean playing(View view) {

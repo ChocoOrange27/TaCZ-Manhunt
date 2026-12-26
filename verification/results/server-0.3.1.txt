@@ -1,0 +1,67 @@
+[Online mode - first boot]
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.268 (neoforge)
+		TaCZ Manhunt 0.3.1 (taczmanhunt)
+		Timeless & Classics Guns: Zero 1.2.0-hotfix2 (tacz)
+[10:31:29] [Yggdrasil Key Fetcher/ERROR] [mojang/YggdrasilServicesKeyInfo]: Failed to request yggdrasil public key
+[10:31:36] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on 127.0.0.1:4031
+[10:31:43] [Server thread/INFO] [minecraft/DedicatedServer]: Done (6.793s)! For help, type "help"
+[10:31:44] [Server thread/INFO] [minecraft/MinecraftServer]: TaCZ Manhunt | lobby | 0s |  []
+[10:31:44] [Server thread/INFO] [minecraft/MinecraftServer]: There are 0 of a max of 16 players online:
+[10:31:48] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+[10:31:48] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[10:32:42] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+openjdk version "21.0.7" 2025-04-15 LTS
+
+[Online mode - restart]
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.268 (neoforge)
+		TaCZ Manhunt 0.3.1 (taczmanhunt)
+		Timeless & Classics Guns: Zero 1.2.0-hotfix2 (tacz)
+[10:33:06] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on 127.0.0.1:4031
+[10:33:08] [Server thread/INFO] [minecraft/DedicatedServer]: Done (1.493s)! For help, type "help"
+[10:33:08] [Server thread/INFO] [minecraft/MinecraftServer]: TaCZ Manhunt | lobby | 0s |  []
+[10:33:08] [Server thread/INFO] [minecraft/MinecraftServer]: There are 0 of a max of 16 players online:
+[10:33:11] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+[10:33:11] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[10:33:12] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+openjdk version "21.0.7" 2025-04-15 LTS
+
+[Two loopback clients - local test identities]
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.268 (neoforge)
+		TaCZ Manhunt 0.3.1 (taczmanhunt)
+		Timeless & Classics Guns: Zero 1.2.0-hotfix2 (tacz)
+[10:33:15] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on 127.0.0.1:6303
+[10:33:20] [Server thread/INFO] [minecraft/DedicatedServer]: Done (5.057s)! For help, type "help"
+[10:33:20] [Server thread/INFO] [minecraft/MinecraftServer]: TaCZ Manhunt | lobby | 0s |  []
+[10:33:20] [Server thread/INFO] [minecraft/MinecraftServer]: There are 0 of a max of 16 players online:
+[10:33:56] [Server thread/INFO] [minecraft/MinecraftServer]: CheckRunner joined the game
+[10:33:58] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter joined the game
+[10:34:04] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter left the game
+[10:34:06] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter joined the game
+[10:34:19] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter left the game
+[10:34:21] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter joined the game
+[10:34:32] [Server thread/INFO] [minecraft/MinecraftServer]: [CheckRunner: Applied 500.0 damage to CheckHunter]
+[10:34:37] [Server thread/INFO] [minecraft/MinecraftServer]: [CheckRunner: Applied 500.0 damage to CheckRunner]
+[10:34:37] [Server thread/INFO] [de.ma.HuntServer/]: TaCZ Manhunt result: TaCZ Manhunt | end | 0s | hunter [CheckRunner/runner 107CP, CheckHunter/hunter 93CP]
+[10:34:39] [Server thread/INFO] [minecraft/MinecraftServer]: CheckRunner left the game
+[10:34:39] [Server thread/INFO] [minecraft/MinecraftServer]: CheckHunter left the game
+[10:34:40] [Server thread/INFO] [minecraft/MinecraftServer]: TaCZ Manhunt | end | 0s | hunter []
+[10:34:41] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[10:38:11] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+openjdk version "21.0.7" 2025-04-15 LTS
+
+[Online mode - same world after match]
+		Minecraft 1.21.1 (minecraft)
+		NeoForge 21.1.268 (neoforge)
+		TaCZ Manhunt 0.3.1 (taczmanhunt)
+		Timeless & Classics Guns: Zero 1.2.0-hotfix2 (tacz)
+[10:38:31] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on 127.0.0.1:6303
+[10:38:32] [Server thread/INFO] [minecraft/DedicatedServer]: Done (0.986s)! For help, type "help"
+[10:38:33] [Server thread/INFO] [minecraft/MinecraftServer]: TaCZ Manhunt | lobby | 0s |  []
+[10:38:33] [Server thread/INFO] [minecraft/MinecraftServer]: There are 0 of a max of 16 players online:
+[10:38:33] [Server thread/INFO] [minecraft/MinecraftServer]: There are no whitelisted players
+[10:38:35] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[10:38:37] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+openjdk version "21.0.7" 2025-04-15 LTS

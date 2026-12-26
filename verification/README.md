@@ -4,6 +4,42 @@
 
 测试不读取启动器账号，不需要登录信息，不开放局域网，不变更独立服 EULA。单人内置服务器覆盖不了独立服的类加载、跨机器握手、正版认证、实际网络时延和两名真人的操作感。
 
+## 0.3.1 本地独立服联机
+
+Windows x64，Java 21.0.7，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。测试 JAR 的 SHA-256 为 `45803B99D39C68FAA93616922D2E7734858ECBA77BF2CBB2E09BA46590A2D1D7`。服务端从 ZIP 解压，客户端从 .mrpack 提取模组，两个游戏进程分别加载[仅用于测试的客户端模组](remote/RemoteCheck.java)，服务端仅装两个发行模组。客户端操作由游戏内测试代码触发，两个角色都有各自的渲染、背包、连接与网络消息。
+
+| 实测范围 | 结果 |
+| --- | --- |
+| [独立服启动和管理](results/server-0.3.1.txt) | 开启正版验证与白名单，生成新世界，执行 `mh status`、`list`，保存并重启。默认 54 项配置及中文注释未被改写。 |
+| [逃亡者 77 步](results/runner-0.3.1.txt) | OP 加入、等待猎人在大厅断线、确认名单即时更新、修改 600 秒为 660 秒、开局、商店购买、观察对方重连及实际命中，参与结算。 |
+| [猎人 88 步](results/hunter-0.3.1.txt) | 普通玩家修改规则与越权开局均被拒绝。实测先行、100 HP 与满弹枪、延迟信号、购买面包、断线重连保留背包及 72 CP、复活保护、胜利和背包恢复。 |
+| 首枪与结算 | 测试在出生点上空临时放置玻璃平台，3 格处用 TaCZ 的 `IClientPlayerGunOperator.shoot()` 只射一发，M4A1 弹量 30 → 29，对方 100 → 93 HP。随后另用两条带玩家归属的原版 `damage` 指令触发淘汰和胜负。两名角色赛前各有 3 个黏土球标记，比赛中为 0，结算后都恢复到 3，再清除标记和平台。 |
+| 停服恢复 | 通过 `stop` 正常保存，撤销离线测试身份和临时 OP，恢复正版验证，同一世界重启后检查大厅、白名单和磁盘中的 660 秒规则。 |
+| 纯 Java 测试 | 18 组 942 项断言，脚本见下文。 |
+
+[猎人实射截图](../docs/screens/59-dedicated-impact.png) · [结算截图](../docs/screens/60-dedicated-results.png)
+
+**复现**　需要 Windows、PowerShell 7 和 JDK 21，两个客户端同时运行需预留足够内存。准备好下文所述游戏实例和本地打包结果 `dist/0.3.1`，在仓库根目录运行。GitHub Release 文件名中的 `TaCZ-Manhunt` 如用于本地校验脚本，先改为 `TaCZ Manhunt`。执行前请阅读 [Minecraft EULA](https://www.minecraft.net/eula)。仅在同意为本机测试服接受协议时使用 `-AcceptEula`，该参数只写入新建的测试目录。脚本不修改日常开服目录和客户端实例。
+
+```powershell
+$test = @{
+    Instance = 'D:\Minecraft\MyInstance'
+    JavaHome = 'C:\Java\jdk-21'
+    AcceptEula = $true
+}
+./verification/Run-Dedicated.ps1 @test -ServerOnly
+./verification/Run-Dedicated.ps1 @test -ClientsOnly -LobbyCheck
+```
+
+[脚本](Run-Dedicated.ps1)为每次运行新建 `.work/dedicated-<随机值>`，全程只绑定 `127.0.0.1` 和临时端口。`-ServerOnly` 采用发行包的验证与白名单设置。`-ClientsOnly` 为两个无账号脚本角色分别使用独立客户端，在白名单内临时启用离线身份。服务端临时关闭刷怪、日夜变化和被动收入，启用和平难度，先行 5 秒、信号间隔 5 秒、信号延迟 2 秒、猎人复活 4 秒、保护 2 秒。日志和截图在终端打印的独立目录内。等服务器完整停服、脚本通过且退出码为 0 后再检查结果。请勿向其他机器开放这些临时服。
+
+**回归与排错**
+
+- 0.3.0 重连后客户端有开火反馈，服务端枪内弹量与对方 HP 不变。对照实验中第二枪才生效，TaCZ 调试日志显示首枪触发重新校时。修复版在世界就绪后请求一次官方校时，每次登录最多处理一次，服务端已开火则跳过。修复后的两轮实射都只用首枪。
+- 首次开服时 NeoForge 曾认为默认配置需要修正，替换中文注释但未改 54 个值。修复后用相同规范生成随包模板，启动、重启后比对完整文本。
+- 早期测试在玩家离开后执行 `save-all flush`，两次在区块写入期间触发 60 秒看门狗。线程栈显示主线程等待 `ChunkStorage.flushWorker`，磁盘工作线程正在写入 `RegionFile`。现按日常流程直接 `stop`，由正常停服逻辑等待区块写完。保留看门狗和同步写入。慢盘下在线强制刷盘仍有风险。本机最终双端测试于 10:34:41 开始停服，10:38:11 报告所有维度保存完成，耗时约 210 秒。随后相同存档于 10:38:32 再次启动，控制台显示大厅和空白名单，验证脚本退出码为 0。
+- 个别联网启动时请求 Mojang 公钥超时，另有启动完成时未出现该错误。登录测试使用本机测试身份，截图可能出现“无法验证聊天消息”。测试未使用任何正版账号，未覆盖正版登录、跨机器延迟、PCL 实际拖放、Linux/NAS 或长期运行。
+
 ## 0.3.0 战术商店与敌怪悬赏
 
 Windows x64，Java 21，Minecraft 1.21.1，NeoForge 21.1.268，官方 TaCZ 1.2.0-hotfix2。发布 JAR 的 SHA-256 为 `8247B563E24F6FD105C9D94798CF70A0F3FB8A9CA7239113F1B575416C3A2CD2`。下方的 0.2.x 记录保留作历史对照。
@@ -80,7 +116,7 @@ $run = @{
     JavaHome = 'C:\Java\jdk-21'
 }
 $ta = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-$addon = 'build/libs/taczmanhunt-0.3.0.jar'
+$addon = 'build/libs/taczmanhunt-0.3.1.jar'
 
 # 商店、手枪限购、枪包检查、药瓶投掷与敌怪收益
 ./verification/Run-Client.ps1 @run -Mode Market -Mods @($ta, $addon) -Width 1280 -Height 720 -Scale 3 -TimeoutSeconds 650

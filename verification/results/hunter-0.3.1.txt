@@ -1,0 +1,91 @@
+1 Remote test CheckHunter
+60 OK Joined dedicated server
+64 OK Loopback only
+75 OK B panel visible
+76 OK Lobby snapshot over TCP
+79 OK Permissions and initial inventory
+80 OK Ready for joined
+81 OK Both clients reached joined
+84 OK Original items received
+91 OK Click hunter
+92 OK Role hunter
+93 OK Both clients visible
+94 OK Ready for lobby
+95 OK Both clients reached lobby
+99 OK Hunter disconnects
+112 OK Host saw departure
+127 OK Reconnect on the same socket address
+161 OK Joined dedicated server
+165 OK Loopback only
+176 OK B panel visible
+177 OK Clean lobby role
+184 OK Click hunter
+185 OK Hunter rejoined
+186 OK Lobby restored
+187 OK Ready for configured-lobby
+188 OK Both clients reached configured-lobby
+191 OK Non-OP requests a rule change
+192 OK Server rejected non-OP rule update
+193 OK Ready for denied
+194 OK Both clients reached denied
+197 OK Both clients see the new duration
+198 OK Ready for settings
+199 OK Both clients reached settings
+206 OK Click ready
+207 OK Both ready on this client
+213 OK Capture 01-lobby
+218 OK Non-OP requests start
+219 OK Server denied unauthorized start
+220 OK Ready for checked
+221 OK Both clients reached checked
+228 OK Both deployed at 80 CP
+311 OK Hunter released, 100 HP, full rifle
+312 OK Runner signal received
+318 OK Capture 02-live
+329 OK B panel visible
+336 OK Click gear
+343 OK Click shop.group.survival
+349 OK Buy bread via panel
+350 OK Four bread delivered and eight CP debited
+356 OK Capture 03-trade
+360 OK Close shop
+361 OK Ready for traded
+362 OK Both clients reached traded
+366 OK Hunter disconnects
+376 OK Runner acknowledged disconnection
+391 OK Reconnect on the same socket address
+425 OK Joined dedicated server
+429 OK Loopback only
+440 OK B panel visible
+441 OK Hunter role, HP, inventory, CP and full rifle survived reconnection
+447 OK Capture 04-rejoined
+450 OK Back in game
+502 OK Vanilla login protection elapsed
+503 OK Ready for returned
+504 OK Both clients reached returned
+523 OK Firing positions synchronized
+524 OK Ready for in-position
+529 OK Both clients reached in-position
+553 OK Aim
+575 Shooting tacz:m4a1 loaded=30 position=(-0.5, 304.0, 4.5) aim=false cooldown=0
+575 OK Fire a TaCZ round
+577 Rifle ammunition 30 -> 29
+577 OK One round consumed
+581 OK Release aim
+587 OK Capture 05-impact
+588 OK Ready for hit
+589 OK Both clients reached hit
+598 OK Hunter knockout registered
+662 OK Hunter respawned with protection
+702 OK Protection expired
+703 OK Ready for respawned
+704 OK Both clients reached respawned
+710 OK Hunter victory and synchronized scoreboard
+711 OK Original inventory and HP restored
+712 OK B panel visible
+718 OK Capture 06-results
+719 OK Ready for settled
+720 OK Both clients reached settled
+732 OK Original marker count
+733 OK Ready for done
+734 OK Both clients reached done

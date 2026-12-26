@@ -1,7 +1,7 @@
 <#
     Local, disposable Windows x64 Minecraft 1.21.1 client check.
     Uses an existing complete NeoForge instance's libraries and assets (read only).
-    No launcher credentials, LAN publication, dedicated server or EULA changes.
+    No launcher credentials or LAN publication. Remote mode only targets the local test server.
 #>
 [CmdletBinding()]
 param(
@@ -9,7 +9,11 @@ param(
     [string]$Version = '1.21.1-NeoForge_21.1.268',
     [string]$JavaHome = $env:JAVA_HOME,
     [string[]]$Mods = @(),
-    [ValidateSet('Smoke','Match','Signals','Settings','Dragon','Market','Interactive')][string]$Mode = 'Smoke',
+    [ValidateSet('Smoke','Match','Signals','Settings','Dragon','Market','Interactive','Remote')][string]$Mode = 'Smoke',
+    [ValidateSet('CheckRunner','CheckHunter')][string]$TestPlayer = 'CheckRunner',
+    [ValidateRange(1,65535)][int]$LocalPort,
+    [string]$SyncDirectory,
+    [switch]$LobbyCheck,
     [ValidateSet('zh_cn','en_us')][string]$Language = 'zh_cn',
     [ValidateRange(960,2560)][int]$Width = 1280,
     [ValidateRange(720,1440)][int]$Height = 720,
@@ -31,6 +35,10 @@ if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {
     throw 'Expected a NeoForge 1.21.1 instance with merged version JSON.'
 }
 $scenario = $Mode -in @('Match', 'Signals', 'Settings', 'Dragon', 'Market')
+$remote = $Mode -eq 'Remote'
+if ($remote -and (!$LocalPort -or !$SyncDirectory -or $Mods.Count -ne 2)) {
+    throw 'Remote mode requires a local port, coordination directory and the two release mods.'
+}
 $editsConfig = $Mode -in @('Settings', 'Dragon')
 if ($scenario -and $Mods.Count -lt 2) { throw "$Mode requires both TaCZ and the built addon." }
 if ($Mode -eq 'Signals' -and $DefaultTimers) { throw 'Signals is a 30-second timer scenario.' }
@@ -61,6 +69,7 @@ $neoRoot = "$libraries/net/neoforged/neoforge/$neo/neoforge-$neo"
 $client = "$libraries/net/minecraft/client/1.21.1-$neoform/client-1.21.1-$neoform-srg.jar"
 $compileCp = "$neoRoot-client.jar;$neoRoot-universal.jar;$client;$cp;$session/mods/*"
 $sources = (Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Recurse -Filter '*.java').FullName
+if ($remote) { $sources = @("$PSScriptRoot/remote/RemoteCheck.java") }
 if ($scenario) {
     $type = if ($Mode -eq 'Signals') { 'Match' } else { $Mode }
     $sources = @($sources) + "$PSScriptRoot/match/PanelScenario.java" + "$PSScriptRoot/match/$type.java"
@@ -94,19 +103,30 @@ $jvmArgs = foreach ($item in $json.arguments.jvm) {
     foreach ($key in $variables.Keys) { $item = $item.Replace('${' + $key + '}', $variables[$key]) }
     $item
 }
+$extra = @()
+$join = @('--disableMultiplayer')
+$name = 'CheckRunner'
+$id = 'b379cb5c3cb54c83aa65a91160a5c41b'
+if ($remote) {
+    $name = $TestPlayer
+    if ($name -eq 'CheckHunter') { $id = '03a2bf25e4514ad78f8f099a214743cd' }
+    $extra = @("-Dmanhunt.sync=$((Resolve-Path $SyncDirectory).Path)", "-Dmanhunt.lobbyCheck=$($LobbyCheck.IsPresent)")
+    $join = @('--quickPlayMultiplayer', "127.0.0.1:$LocalPort")
+}
 $argv = @(
     '-Xms512m', '-Xmx3g', '-XX:ActiveProcessorCount=4', "-Dmanhunt.check=$Mode", '-Dfile.encoding=UTF-8'
-) + $jvmArgs + @(
-    'cpw.mods.bootstraplauncher.BootstrapLauncher', '--username', 'CheckRunner', '--version', $Version,
+) + $extra + $jvmArgs + @(
+    'cpw.mods.bootstraplauncher.BootstrapLauncher', '--username', $name, '--version', $Version,
     '--gameDir', $session, '--assetsDir', $assets, '--assetIndex', $json.assetIndex.id, '--uuid',
-    'b379cb5c3cb54c83aa65a91160a5c41b', '--accessToken', 'LOCAL_TEST_ONLY', '--userType', 'legacy',
-    '--versionType', 'release', '--width', $Width, '--height', $Height, '--disableMultiplayer'
-) + $fmlArgs
+    $id, '--accessToken', 'LOCAL_TEST_ONLY', '--userType', 'legacy',
+    '--versionType', 'release', '--width', $Width, '--height', $Height
+) + $join + $fmlArgs
 $commandLine = ($argv | ForEach-Object { '"' + $_ + '"' }) -join ' '
 if ($commandLine.Length -gt 32500) { throw 'Java command line is too long. Use a shorter instance path.' }
 $process = Start-Process -FilePath $java -ArgumentList $commandLine -WorkingDirectory $session -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput "$session/console.log" -RedirectStandardError "$session/errors.log"
 Write-Host "Test client process: $($process.Id)"
+if ($remote) { return [PSCustomObject]@{ Name=$name; Process=$process; Path=$session } }
 if ($Mode -eq 'Interactive') { return }
 if (!$process.WaitForExit($TimeoutSeconds * 1000)) {
     $process.Kill()

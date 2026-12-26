@@ -13,9 +13,9 @@
 | Minecraft Java 版 | 1.21.1 | 自备游戏与账户 |
 | NeoForge | 21.1.268 | 由启动器安装 |
 | [官方 TaCZ](https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti) | 1.2.0-hotfix2，NeoForge 1.21.1 | 包内原版 JAR |
-| TaCZ Manhunt | 0.3.0 | 包内独立附属 JAR |
+| TaCZ Manhunt | 0.3.1 | 包内独立附属 JAR |
 
-**升级提示**　0.3.0 使用网络协议 5。全体玩家和服务端要一起升级，不能和旧版混用。服务端沿用原有的 54 项配置。
+**升级提示**　0.3.1 使用网络协议 5。全体玩家和服务端要一起升级，不能和旧版混用。服务端沿用原有的 54 项配置。
 
 PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/blob/master/Minecraft/%E6%95%B4%E5%90%88%E5%8C%85%E5%AE%89%E8%A3%85.xaml)。部分构建会在安装前提示「PCL 不再提供 MC 下载功能」，这是 [PCL 导入代码](https://github.com/Meloong-Git/PCL/blob/main/Plain%20Craft%20Launcher%202/Modules/Minecraft/ModModpack.vb) 中的功能开关。若遇到这个提示，使用下方手动方式。
 
@@ -82,9 +82,9 @@ PCL 拖入方式见[官方安装帮助](https://github.com/Meloong-Git/PCLHelp/b
 
 ```powershell
 $pack = @{
-    Mod = 'build/libs/taczmanhunt-0.3.0.jar'
+    Mod = 'build/libs/taczmanhunt-0.3.1.jar'
     Tacz = 'libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar'
-    Output = 'dist/0.3.0/TaCZ Manhunt-0.3.0.mrpack'
+    Output = 'dist/0.3.1/TaCZ Manhunt-0.3.1.mrpack'
 }
 ./tools/Pack-Client.ps1 @pack
 ./tools/Pack-Client.ps1 @pack -VerifyOnly

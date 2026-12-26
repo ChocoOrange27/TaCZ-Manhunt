@@ -1,7 +1,13 @@
 package dev.manhunt;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -13,7 +19,14 @@ final class RulesConfig {
 
     static {
         var builder = new ModConfigSpec.Builder();
+        JsonObject language = bundledLanguage();
         for (Setting s : Setting.values()) {
+            // NeoForge validates comments as well as values and replaces any unregistered text.
+            String key = "taczmanhunt.ui.rule." + s.key;
+            builder.comment(" " + language.get(key).getAsString() + " · "
+                    + language.get(key + ".help").getAsString().replace("%%", "%"));
+            if (s == Setting.LOADOUT)
+                builder.comment(" 0 职业自选，1 Glock 17，2 M1911，3 M4A1，4 MP5A5，5 AK-47。");
             if (s.unit == Setting.Unit.TOGGLE) {
                 FIELDS.put(s, builder.define(s.key, s.def != 0));
             } else if (s == Setting.COST || s == Setting.DAMAGE) {
@@ -23,6 +36,16 @@ final class RulesConfig {
             }
         }
         SPEC = builder.build();
+    }
+
+    // Read the built-in resource directly. Dedicated servers have no client language manager.
+    private static JsonObject bundledLanguage() {
+        try (var stream = RulesConfig.class.getResourceAsStream("/assets/taczmanhunt/lang/zh_cn.json")) {
+            if (stream == null) throw new IllegalStateException("Missing bundled zh_cn.json");
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     static Match.Rules read() {

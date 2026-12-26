@@ -1,0 +1,79 @@
+1 Remote test CheckRunner
+69 OK Joined dedicated server
+73 OK Loopback only
+84 OK B panel visible
+85 OK Lobby snapshot over TCP
+88 OK Permissions and initial inventory
+89 OK Ready for joined
+135 OK Both clients reached joined
+138 OK Give each client three pre-game markers
+139 OK Original items received
+146 OK Click runner
+147 OK Role runner
+148 OK Both clients visible
+149 OK Ready for lobby
+150 OK Both clients reached lobby
+164 OK Hunter removed without host input
+165 OK Confirm departure
+275 OK Lobby restored
+276 OK Ready for configured-lobby
+278 OK Both clients reached configured-lobby
+279 OK Ready for denied
+284 OK Both clients reached denied
+287 OK OP updates duration
+288 OK Both clients see the new duration
+289 OK Ready for settings
+290 OK Both clients reached settings
+297 OK Click ready
+298 OK Both ready on this client
+304 OK Capture 01-lobby
+305 OK Ready for checked
+311 OK Both clients reached checked
+318 OK Click start
+319 OK Both deployed at 80 CP
+402 OK Hunter released, 100 HP, full rifle
+408 OK Capture 02-live
+419 OK B panel visible
+426 OK Click gear
+433 OK Click shop.group.survival
+439 OK Buy bread via panel
+440 OK Four bread delivered and eight CP debited
+446 OK Capture 03-trade
+450 OK Close shop
+451 OK Ready for traded
+452 OK Both clients reached traded
+463 OK Hunter offline in the live roster
+464 OK Confirm offline
+521 OK Hunter back in the same match
+522 OK Ready for returned
+622 OK Both clients reached returned
+626 OK Temporary glass range
+633 OK Place runner
+640 OK Place hunter
+646 OK Firing positions synchronized
+647 OK Ready for in-position
+648 OK Both clients reached in-position
+649 OK Server-side rifle before shot
+696 OK Remote gun impact
+697 Runner health after shot 93.0
+697 OK Log impact
+698 OK Server-side rifle after shot
+704 OK Capture 05-impact
+705 OK Ready for hit
+708 OK Both clients reached hit
+716 OK Knock out hunter using player-attributed command damage
+721 OK Hunter knockout registered
+722 OK Ready for respawned
+822 OK Both clients reached respawned
+828 OK Hunter credited with command damage
+829 OK Hunter victory and synchronized scoreboard
+830 OK Original inventory and HP restored
+831 OK B panel visible
+837 OK Capture 06-results
+838 OK Ready for settled
+839 OK Both clients reached settled
+845 OK Remove temporary glass
+850 OK Remove marker items
+851 OK Original marker count
+852 OK Ready for done
+853 OK Both clients reached done

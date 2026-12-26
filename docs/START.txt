@@ -1,13 +1,13 @@
-TaCZ Manhunt 0.3.0  /  Java 21  /  Minecraft 1.21.1
+TaCZ Manhunt 0.3.1  /  Java 21  /  Minecraft 1.21.1
 本版使用网络协议 5。客户端和服务端需一起升级，原有 54 项配置可沿用。
 
 朋友安装
-把 0.3.0 的客户端 .mrpack 文件拖入支持整合包安装的 PCL 窗口。
+把 0.3.1 的客户端 .mrpack 文件拖入支持整合包安装的 PCL 窗口。
 确认创建新实例，启动游戏，加入房主的服务器。
 不用再把单独的 JAR 放进去。遇到问题请看 docs/CLIENT.md。
 
 房主开服
-1. 解压文件名含 Server-0.3.0 的服务端 ZIP 到空目录，准备 Java 21。
+1. 解压文件名含 Server-0.3.1 的服务端 ZIP 到空目录，准备 Java 21。
 2. Windows 双击 Start.bat，Linux 在解压目录运行 sh start.sh。
 3. 首次启动会在 EULA 提示处停止。请自己阅读并决定是否接受，操作见包内 README.md。
 4. 再次启动，等到 Done。控制台输入 whitelist add 游戏名，为每个人添加白名单。
@@ -46,5 +46,5 @@ TaCZ Manhunt 0.3.0  /  Java 21  /  Minecraft 1.21.1
 请使用专用地图。结算恢复玩家赛前背包，地形、箱子和地上掉落的物品会保留。公平重赛请停服后使用 java Arena.java new 备份换图。
 
 独立 JAR 给已有匹配环境的人使用。Source 源码包供维护者使用。
-服务端已在 Windows 实测至 EULA 检查。真人专服和 PCL 窗口拖入仍需实测。
+Windows 独立服已测试生成世界、控制台、保存与重启。真人跨机器联机和 PCL 窗口拖入仍需实测。
 测试记录及剩余验证项目见 verification/README.md。
