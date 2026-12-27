@@ -74,6 +74,11 @@ public final class Arsenal {
         return AmmoItemBuilder.create().setId(key).setCount(count).build();
     }
 
+    /** Heavy sniper rounds have a smaller emergency allowance for both players and bots. */
+    static ItemStack rescueAmmo(String id, int rounds) {
+        return ammo(id, "338".equals(id) || "50bmg".equals(id) ? Math.min(5, rounds) : rounds);
+    }
+
     public static ItemStack attachment(String id) {
         var key = key(id);
         if (key == null || TimelessAPI.getCommonAttachmentIndex(key).isEmpty()) return ItemStack.EMPTY;

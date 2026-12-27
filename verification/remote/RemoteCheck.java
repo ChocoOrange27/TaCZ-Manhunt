@@ -5,6 +5,7 @@ import com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator;
 import com.tacz.guns.api.entity.ShootResult;
 import com.tacz.guns.api.item.IGun;
 import dev.manhunt.Arsenal;
+import dev.manhunt.ArmsMarket;
 import dev.manhunt.Setting;
 import dev.manhunt.View;
 import dev.manhunt.Wire;
@@ -19,10 +20,14 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
@@ -467,6 +472,138 @@ public final class RemoteCheck {
         }
         until("Counter-hunt disabled again", () -> Setting.valueOf("COUNTER").get(view.settings()) == 0);
         barrier("counter-finished");
+        if (ArmsMarket.ATTACHMENTS.size() > 6) bedLobby();
+    }
+
+    private BlockPos bedOrigin, bedFoot;
+
+    private String bedPlatform() {
+        return "fill " + xyz(bedFoot.offset(-3, -1, -3)) + " " + xyz(bedFoot.offset(3, -1, 4)) + " ";
+    }
+
+    /** Exercise the vanilla binding path through a client interaction, then invalidate the bed mid-countdown. */
+    private void bedLobby() {
+        if (runner) after(24, "OP gives the runner four lives in a timed round", () -> {
+            var values = new ArrayList<>(regularRules);
+            values.set(Setting.RUNNER_LIVES.ordinal(), 4);
+            values.set(Setting.RUNNER_RESPAWN.ordinal(), 15);
+            values.set(Setting.RUNNER_SHIELD.ordinal(), 0);
+            Wire.saveSettings(view.revision(), values);
+        });
+        until("Bed round rules synchronized", () -> view.duration() > 0
+                && Setting.valueOf("COUNTER").get(view.settings()) == 0
+                && Setting.RUNNER_LIVES.get(view.settings()) == 4
+                && Setting.RUNNER_RESPAWN.get(view.settings()) == 15);
+        open();
+        barrier("bed-lobby");
+        click("ready");
+        until("Two humans ready", () -> view.members().size() == 2 && view.members().stream().allMatch(View.Member::ready));
+        barrier("bed-ready");
+        if (runner) click("start");
+        until("Bed round underway", () -> view.phase().equals("live") && view.role().equals(role)
+                && !mc.player.isSpectator() && mc.player.onGround() && mc.player.getHealth() == 100);
+        barrier("bed-live");
+        if (runner) {
+            after(3, "Build a raised bed platform away from spawn", () -> {
+                bedOrigin = mc.player.blockPosition();
+                bedFoot = new BlockPos(bedOrigin.getX() + 24, 304, bedOrigin.getZ());
+                command(bedPlatform() + "stone replace air");
+            });
+            after(4, "Place bed foot", () -> command("setblock " + xyz(bedFoot) + " red_bed[facing=south,part=foot]"));
+            after(4, "Place bed head", () -> command("setblock " + xyz(bedFoot.south()) + " red_bed[facing=south,part=head]"));
+            after(4, "Night for sleeping", () -> command("time set midnight"));
+            after(4, "Stand next to bed", () -> command("tp @s " + xyz(bedFoot.north()) + " 0 45"));
+            until("Both halves present and within reach", () -> mc.player.blockPosition().equals(bedFoot.north())
+                    && mc.player.onGround() && mc.level.getBlockState(bedFoot).is(Blocks.RED_BED)
+                    && mc.level.getBlockState(bedFoot.south()).is(Blocks.RED_BED));
+            after(3, "Use bed with a tool in hand", () -> {
+                var inventory = mc.player.getInventory();
+                int slot = inventory.findSlotMatchingItem(Items.STONE_PICKAXE.getDefaultInstance());
+                check(slot >= 0 && slot < 9, "No pickaxe on hotbar");
+                inventory.selected = slot;
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(bedFoot).add(0, .0625, 0), Direction.UP, bedFoot, false));
+            });
+            until("Runner actually sleeping in this bed", () -> mc.player.isSleeping()
+                    && mc.player.getSleepingPos().filter(bedFoot.south()::equals).isPresent());
+            after(4, "Leave bed", () -> mc.getConnection().send(new ServerboundPlayerCommandPacket(
+                    mc.player, ServerboundPlayerCommandPacket.Action.STOP_SLEEPING)));
+            until("Awake", () -> !mc.player.isSleeping() && mc.screen == null);
+            after(3, "Restore daylight", () -> command("time set day"));
+            after(3, "Return to round origin before knockout", () -> command("tp @s " + xyz(bedOrigin)));
+            until("Runner away from bed", () -> mc.player.blockPosition().equals(bedOrigin) && mc.player.onGround());
+        }
+        runnerKnockout(1);
+        if (runner) {
+            leave();
+            until("Hunter saw runner leave", () -> seen("bed-offline"));
+            rejoin();
+            until("Runner rejoined during the same respawn countdown", () -> view != null
+                    && view.phase().equals("live") && view.role().equals("runner") && !view.eliminated()
+                    && view.deaths() == 1 && view.respawn() > 0 && mc.player.isSpectator() && hunter(true));
+            until("First respawn beside the bound bed after reconnect", () -> runnerBack(1)
+                    && mc.player.getBlockY() == 304 && mc.player.blockPosition().closerThan(bedFoot, 4));
+            after(45, "Bed position persists across later server updates", () ->
+                    check(runnerBack(1) && mc.player.blockPosition().closerThan(bedFoot, 4), "Unexpected teleport"));
+        } else {
+            until("Hunter sees first knockout and runner offline", () -> view.phase().equals("live")
+                    && view.kills() == 1 && view.members().stream().anyMatch(m -> m.name().equals("CheckRunner")
+                    && !m.online() && m.deaths() == 1 && !m.eliminated()));
+            after(1, "Acknowledge runner disconnect", () -> mark("bed-offline"));
+            until("Hunter sees runner online again", () -> view.members().stream()
+                    .anyMatch(m -> m.name().equals("CheckRunner") && m.online() && !m.eliminated()));
+        }
+        barrier("bed-returned");
+        runnerKnockout(2);
+        if (runner) {
+            after(3, "Block all exits while leaving the bed intact", () -> command(bedRoof() + "stone replace air"));
+            until("Bed present under solid roof", () -> view.respawn() > 0
+                    && mc.level.getBlockState(bedFoot).is(Blocks.RED_BED)
+                    && mc.level.getBlockState(bedFoot.above()).is(Blocks.STONE));
+            until("Obstructed bed falls back to the round origin", () -> runnerBack(2)
+                    && mc.player.blockPosition().closerThan(bedOrigin, 5));
+            after(3, "Clear the obstruction", () -> command(bedRoof() + "air replace stone"));
+            until("Bed accessible again", () -> mc.level.getBlockState(bedFoot).is(Blocks.RED_BED)
+                    && mc.level.isEmptyBlock(bedFoot.above()));
+        }
+        barrier("bed-obstructed");
+        runnerKnockout(3);
+        if (runner) {
+            after(3, "Remove the bed during the third countdown", () ->
+                    command("fill " + xyz(bedFoot) + " " + xyz(bedFoot.south()) + " air replace red_bed"));
+            until("Both halves gone before respawn", () -> view.respawn() > 0 && mc.level.hasChunkAt(bedFoot)
+                    && mc.level.isEmptyBlock(bedFoot) && mc.level.isEmptyBlock(bedFoot.south()));
+            until("Missing bed falls back to the round origin", () -> runnerBack(3)
+                    && mc.player.blockPosition().closerThan(bedOrigin, 5));
+            after(3, "Remove temporary bed platform", () -> command(bedPlatform() + "air replace stone"));
+        }
+        barrier("bed-fallback");
+        runnerKnockout(4);
+        until("Fourth death ends the match and restores both players", () -> view.phase().equals("end")
+                && view.winner().equals("hunter") && (runner ? view.deaths() : view.kills()) == 4
+                && mc.player.getMaxHealth() == originalMax && !mc.player.isSpectator() && clay() == beforeClay);
+        barrier("bed-settled");
+        if (runner) after(6, "Restore settings after bed test", () -> Wire.saveSettings(view.revision(), regularRules));
+        until("Original runner lives restored", () -> Setting.RUNNER_LIVES.get(view.settings()) == 1
+                && (!runner || view.settings().equals(regularRules)));
+        barrier("bed-finished");
+    }
+
+    private String bedRoof() {
+        return "fill " + xyz(bedFoot.offset(-3, 1, -3)) + " " + xyz(bedFoot.offset(3, 2, 4)) + " ";
+    }
+
+    private void runnerKnockout(int number) {
+        if (!runner) return;
+        after(8, "Knock out runner " + number, () ->
+                command("damage CheckRunner 500 minecraft:player_attack by CheckHunter"));
+        if (number < 4) until("Runner waiting for respawn " + number, () -> view.phase().equals("live")
+                && view.deaths() == number && view.respawn() > 0 && !view.eliminated() && mc.player.isSpectator());
+    }
+
+    private boolean runnerBack(int deaths) {
+        return view.phase().equals("live") && view.deaths() == deaths && view.respawn() == 0
+                && !view.eliminated() && !mc.player.isSpectator() && mc.player.onGround() && mc.player.getHealth() == 100;
     }
 
     private int positionedAt;
@@ -757,7 +894,7 @@ public final class RemoteCheck {
         });
     }
     private void leave() {
-        after(4, "Hunter disconnects", () -> {
+        after(4, role + " disconnects", () -> {
             mc.level.disconnect();
             mc.disconnect();
             mc.setScreen(new TitleScreen());

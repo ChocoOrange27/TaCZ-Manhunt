@@ -56,9 +56,14 @@ final class Catalog {
                     "散装弹药，关闭商店后按 R 装填。", "Loose rounds. Close the shop and press R to reload."));
         }
         for (var mod : ArmsMarket.ATTACHMENTS) {
-            String guns = mod.guns().stream().map(id -> ArmsMarket.gun(id).name()).collect(Collectors.joining(" / "));
-            gear(mod.key(), "attachment", mod.zh(), mod.en(), 1, mod.cost(),
-                    "持枪按 Z 安装，适配 " + guns, "Hold a gun and press Z. Fits " + guns);
+            var models = ArmsMarket.GUNS.stream().filter(g -> mod.guns().contains(g.key()))
+                    .map(ArmsMarket.Gun::name).toList();
+            // Vanilla wraps tooltips at 170 px. Keep the purchase and fit status on screen.
+            String guns = String.join(" / ", models.subList(0, Math.min(6, models.size())));
+            boolean more = models.size() > 6;
+            put(new Entry(mod.key(), "attachment", mod.group(), mod.zh(), mod.en(), 1, mod.cost(),
+                    mod.tipZh() + "\n持枪按 Z 安装。适配 " + guns + (more ? " 等 " + models.size() + " 款" : ""),
+                    mod.tipEn() + "\nHold gun, press Z. Fits " + guns + (more ? " and " + (models.size() - 6) + " more" : "")));
         }
         // Decoy is an immediate action and uses its own configured price.
         gear("decoy", "tactical", "信号诱饵", "Signal decoy", 1, 0,

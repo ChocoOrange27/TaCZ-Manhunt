@@ -62,8 +62,8 @@ final class Shop {
         return switch (e.category()) {
             case "gun" -> Arsenal.gun(p, e.key());
             case "ammo" -> Arsenal.ammo(e.key(), e.count());
-            case "gear" -> e.group().equals("attachment") ? Arsenal.attachment(e.key())
-                    : GEAR.getOrDefault(e.key(), ItemStack.EMPTY).copyWithCount(e.count());
+            case "attachment" -> Arsenal.attachment(e.key());
+            case "gear" -> GEAR.getOrDefault(e.key(), ItemStack.EMPTY).copyWithCount(e.count());
             default -> ItemStack.EMPTY;
         };
     }
@@ -216,7 +216,7 @@ final class Shop {
         String id = Arsenal.ammoFor(gun);
         if (!lost && (id.isEmpty() || Arsenal.hasAmmo(p, id)))
             return say(p, "手中枪械仍有可用弹药", "You still have ammunition");
-        ItemStack supply = lost ? Arsenal.gun(p, starter) : Arsenal.ammo(id, game.rules.get(Setting.RESCUE_AMMO));
+        ItemStack supply = lost ? Arsenal.gun(p, starter) : Arsenal.rescueAmmo(id, game.rules.get(Setting.RESCUE_AMMO));
         if (!insert(p, supply)) return say(p, "请检查背包空间和枪包", "Check space and gun pack");
         s.rescueAt = game.now + game.rules.get(Setting.RESCUE);
         if (lost) s.replacementUsed = true;

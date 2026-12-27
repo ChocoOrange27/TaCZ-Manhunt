@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $Dist = 'dist/0.5.1',
-    [ValidateSet('0.1.0','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.5.0','0.5.1')][string] $Version = '0.5.1'
+    [string] $Dist = 'dist/0.6.0',
+    [ValidateSet('0.1.0','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.5.0','0.5.1','0.6.0')][string] $Version = '0.6.0'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -23,12 +23,12 @@ try {
     if ($Version -ne '0.1.0' -and !$addon.GetEntry('dev/manhunt/client/SettingsScreen.class')) {
         throw 'Missing the settings screen.'
     }
-    if ($Version -in @('0.5.0','0.5.1')) {
+    if ($Version -in @('0.5.0','0.5.1','0.6.0')) {
         foreach ($class in @('BotCover','BotLoadout','BotTerrain','client/LocalPlans')) {
             if (!$addon.GetEntry("dev/manhunt/$class.class")) { throw "Missing class $class" }
         }
     }
-    if ($Version -in @('0.4.0','0.5.0','0.5.1')) {
+    if ($Version -in @('0.4.0','0.5.0','0.5.1','0.6.0')) {
         foreach ($class in @('BotSquad','HuntBot','BotBrain','BotGun','BotMiner','client/BotRenderer')) {
             if (!$addon.GetEntry("dev/manhunt/$class.class")) { throw "Missing bot class $class" }
         }
@@ -36,7 +36,7 @@ try {
             if (!$addon.GetEntry("assets/taczmanhunt/textures/entity/$role.png")) { throw "Missing bot skin $role" }
         }
     }
-    if ($Version -in @('0.3.0','0.3.1','0.4.0','0.5.0','0.5.1')) {
+    if ($Version -in @('0.3.0','0.3.1','0.4.0','0.5.0','0.5.1','0.6.0')) {
         foreach ($class in @('ArmsMarket', 'Catalog', 'MobRewards', 'client/OfferRow')) {
             if (!$addon.GetEntry("dev/manhunt/$class.class")) { throw "Missing shop class $class" }
         }
@@ -85,10 +85,17 @@ try {
         if (!$server.GetEntry($file)) { throw "Missing $file" }
     }
     Write-Output 'OK  Metadata, launch scripts and package boundaries'
-    if ($Version -in @('0.3.0','0.3.1','0.4.0','0.5.0','0.5.1')) {
+    if ($Version -eq '0.6.0') {
+        $items = Read-ReleaseText $server 'ATTACHMENTS.md'
+        $expected = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../docs/ATTACHMENTS.md").Path)
+        if ($items.Replace("`r`n","`n") -cne $expected.Replace("`r`n","`n") -or !$items.Contains('1816')) {
+            throw 'Incorrect attachment guide in server archive'
+        }
+    }
+    if ($Version -in @('0.3.0','0.3.1','0.4.0','0.5.0','0.5.1','0.6.0')) {
         $arms = Read-ReleaseText $server 'ARSENAL.md'
         $expectedGuide = [IO.File]::ReadAllText((Resolve-Path "$PSScriptRoot/../docs/ARSENAL.md").Path)
-        if ($Version -eq '0.5.1' -and $arms.Replace("`r`n","`n") -cne $expectedGuide.Replace("`r`n","`n")) {
+        if ($Version -eq '0.6.0' -and $arms.Replace("`r`n","`n") -cne $expectedGuide.Replace("`r`n","`n")) {
             throw 'Incorrect arsenal guide in server archive'
         }
     }
@@ -96,14 +103,14 @@ try {
         $guide = Read-ReleaseText $server 'SETTINGS.md'
         $rules = Read-ReleaseText $server 'config/taczmanhunt-server.toml'
         $ruleKeys = @([regex]::Matches($rules,'(?m)^([A-Za-z]\w*)\s*=') | ForEach-Object { $_.Groups[1].Value })
-        $count = if ($Version -in @('0.5.0','0.5.1')) { 66 } elseif ($Version -eq '0.4.0') { 59 } else { 54 }
+        $count = if ($Version -in @('0.5.0','0.5.1','0.6.0')) { 66 } elseif ($Version -eq '0.4.0') { 59 } else { 54 }
         if ($ruleKeys.Count -ne $count -or ($ruleKeys | Sort-Object -Unique).Count -ne $count) {
             throw 'Incomplete or duplicate server rules'
         }
         foreach ($key in $ruleKeys) {
             if (!$zh.Contains("taczmanhunt.ui.rule.$key") -or !$zh.Contains("taczmanhunt.ui.rule.$key.help") -or
                     !$guide.Contains($key)) { throw "Rule missing from screen or guide: $key" }
-            if ($Version -in @('0.5.0','0.5.1')) {
+            if ($Version -in @('0.5.0','0.5.1','0.6.0')) {
                 $label = $zh["taczmanhunt.ui.rule.$key"]
                 $help = $zh["taczmanhunt.ui.rule.$key.help"].Replace('%%','%')
                 if (!$rules.Contains("# $label · $help")) { throw "NeoForge will rewrite the comment for $key" }

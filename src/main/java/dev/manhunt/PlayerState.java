@@ -19,7 +19,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -178,8 +181,27 @@ final class PlayerState {
     }
 
     static void deploy(ServerPlayer p, BlockPos pos) {
+        deploy(p, p.server.overworld(), Vec3.atBottomCenterOf(pos).add(0, .1, 0), p.getYRot());
+    }
+
+    // Knockouts bypass vanilla death. Resolve the current bed only when the wait ends,
+    // so moving or obstructing the bed during the countdown is respected.
+    static boolean deployAtBed(ServerPlayer p) {
+        BlockPos spawn = p.getRespawnPosition();
+        if (spawn == null) return false;
+        ServerLevel level = p.server.getLevel(p.getRespawnDimension());
+        if (level == null || !level.getWorldBorder().isWithinBounds(spawn)
+                || !(level.getBlockState(spawn).getBlock() instanceof BedBlock)) return false;
+        DimensionTransition target = p.findRespawnPositionAndUseSpawnBlock(false, DimensionTransition.DO_NOTHING);
+        if (target.missingRespawnBlock() || target.newLevel() != level
+                || !level.getWorldBorder().isWithinBounds(BlockPos.containing(target.pos()))) return false;
+        deploy(p, level, target.pos(), target.yRot());
+        return true;
+    }
+
+    private static void deploy(ServerPlayer p, ServerLevel level, Vec3 feet, float yaw) {
         p.setCamera(p);
-        p.teleportTo(p.server.overworld(), pos.getX()+.5, pos.getY()+.1, pos.getZ()+.5, p.getYRot(), 0);
+        p.teleportTo(level, feet.x, feet.y, feet.z, yaw, 0);
         p.setGameMode(GameType.SURVIVAL);
         p.setDeltaMovement(0, 0, 0);
         p.resetFallDistance();

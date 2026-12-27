@@ -54,8 +54,8 @@ public final class Wire {
     }
 
     static void register(RegisterPayloadHandlersEvent e) {
-        // Protocol 7 adds counter-hunt rules, tracking/alerts and bot actions.
-        e.registrar("7").playToServer(Update.TYPE, Update.CODEC, (msg, ctx) -> {
+        // Protocol 8 requires the expanded catalog and the attachment tab on both ends.
+        e.registrar("8").playToServer(Update.TYPE, Update.CODEC, (msg, ctx) -> {
             if (ctx.player() instanceof ServerPlayer p)
                 HuntServer.get(p.server).updateSettings(p, msg.revision, msg.values);
         }).playToServer(Action.TYPE, Action.CODEC, (msg, ctx) -> {

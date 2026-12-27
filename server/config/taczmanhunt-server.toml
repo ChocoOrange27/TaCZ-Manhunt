@@ -125,9 +125,9 @@ pursuitRestSeconds = 10
 # Range: 0 ~ 10000
 startingCP = 80
 # 钱包上限 · 单人最多持有的 CP。卖出时超出部分会留在背包。
-# Default: 450
+# Default: 2500
 # Range: 50 ~ 10000
-walletCap = 450
+walletCap = 2500
 # 击杀玩家奖励 · 击倒敌方玩家获得的 CP。0 关闭。
 # Default: 35
 # Range: 0 ~ 500
@@ -182,7 +182,7 @@ shopPriceScale = 1.0
 # Default: 90
 # Range: 10 ~ 600
 rescueCooldownSeconds = 90
-# 应急补弹量 · 弹尽时可免费获得的子弹数，依手持枪械决定口径。
+# 应急补弹量 · 按手持枪械口径免费补弹。重狙弹（.338、.50 BMG）每次最多 5 发。
 # Default: 15
 # Range: 1 ~ 36
 rescueRounds = 15

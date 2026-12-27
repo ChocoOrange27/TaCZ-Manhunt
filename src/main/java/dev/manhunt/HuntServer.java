@@ -641,9 +641,15 @@ public final class HuntServer {
             PlayerState.boost(p, game.playing(s) && pursuit(s, p) ? game.rules.factor(SPEED) : 0);
             if (!game.playing(s)) continue;
             if (benched.remove(s.id)) {
-                boolean forward = s.deaths > 0 && game.pursuing(s) && game.rules.enabled(REINFORCE);
-                PlayerState.deploy(p, forward ? reinforcement()
-                        : Objects.requireNonNullElse(PlayerState.safeSpot(server.overworld(), origin, 12), origin));
+                boolean returningRunner = s.runner() && s.deaths > 0;
+                if (!returningRunner || !PlayerState.deployAtBed(p)) {
+                    boolean forward = s.deaths > 0 && game.pursuing(s) && game.rules.enabled(REINFORCE);
+                    PlayerState.deploy(p, forward ? reinforcement()
+                            : Objects.requireNonNullElse(PlayerState.safeSpot(server.overworld(), origin, 12), origin));
+                    if (returningRunner && p.getRespawnPosition() != null)
+                        p.sendSystemMessage(Component.literal(say(p, "床不可用，已在备用地点重生。",
+                                "Bed unavailable. Respawned at the fallback point.")));
+                }
                 if (s.deaths > 0 && drops(s) && game.rules.enabled(REISSUE))
                     PlayerState.rearm(p, s.kit, game.rules);
                 if (game.rules.compass(s.runner())) Tracker.issue(p);

@@ -11,6 +11,7 @@ import dev.manhunt.View;
 import dev.manhunt.View.Offer;
 import dev.manhunt.Wire;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,9 +36,9 @@ import java.util.Set;
 
 import static dev.manhunt.Setting.*;
 
-/** Two rounds: exercise the operator's real UI, then independently inspect each server delivery. */
+/** Three rounds: real UI, gun and supply delivery, then every attachment and its direct fits. */
 final class Market extends PanelScenario {
-    private static final int LOCK = 7;
+    private static final int LOCK = 11;
     private static final List<String> CONTROL = List.of("smoke", "flash", "slow");
     private volatile View client;
     private volatile boolean panel;
@@ -44,6 +46,7 @@ final class Market extends PanelScenario {
     private final Set<String> purchased = new HashSet<>();
     private final Map<String, ItemStack> guns = new LinkedHashMap<>(), parts = new LinkedHashMap<>();
     private final Map<String, ItemStack> flasks = new LinkedHashMap<>();
+    private int installed, shopInstalled, exclusive;
     private ThrownPotion projectile;
     private AreaEffectCloud cloud;
 
@@ -80,7 +83,7 @@ final class Market extends PanelScenario {
     }
 
     private void round(int opening, int cap) {
-        ui("Configure M1911, 7s lock, no passive income, " + opening + " CP", () -> {
+        ui("Configure M1911, " + LOCK + "s lock, no passive income, " + opening + " CP", () -> {
             var rules = new ArrayList<>(client.settings());
             rules.set(START.ordinal(), opening);
             rules.set(CAP.ordinal(), cap);
@@ -140,9 +143,10 @@ final class Market extends PanelScenario {
         after(1, "Inspect the server catalog received by the client", () -> {
             catalog = client.offers().stream().filter(o -> !o.category().equals("sell")).toList();
             check(catalog.stream().map(Offer::key).distinct().count() == catalog.size(), "Duplicate order keys");
-            check(catalog.size() == 55 && catalog.stream().filter(o -> o.category().equals("gun")).count() == 20
-                    && ammoOrder().size() == 10 && catalog.stream().filter(o -> o.group().equals("attachment")).count() == 6,
+            check(catalog.size() == 190 && catalog.stream().filter(o -> o.category().equals("gun")).count() == 45
+                    && ammoOrder().size() == 18 && catalog.stream().filter(o -> o.category().equals("attachment")).count() == 108,
                     "Missing guns, ammo or attachments");
+            check(offer(client, "ai_awp").price() == 1500, "Wrong AWM price");
             check(catalog.stream().allMatch(o -> o.price() > 0 && o.count() > 0 && !o.zh().isBlank()
                     && !o.en().isBlank() && !o.tipZh().isBlank() && !o.tipEn().isBlank()), "Missing shop metadata");
         });
@@ -150,23 +154,19 @@ final class Market extends PanelScenario {
         ui("Buy an AK-47 from the rifle tab", () -> press(label(offer(client, "ak47"))));
         after(8, "115 CP charged, equip the purchased AK-47", () -> {
             check(view(runner).cp() == 267, "Rifle price");
-            var inv = runner.getInventory();
-            var rifle = inv.items.stream().filter(s -> Arsenal.heldGun(s).equals("ak47")).findFirst().orElseThrow();
-            int slot = inv.items.indexOf(rifle);
-            inv.setItem(slot, runner.getMainHandItem());
-            inv.setItem(inv.selected, rifle);
-            runner.inventoryMenu.broadcastChanges();
+            equip("ak47");
         });
         until("Held-gun 7.62x39 now first", () -> ammoOrder().getFirst().equals("762x39"));
         click("ammo");
         screenshot("48-market-priority");
+        ui("Every ammunition quote across all pages", () -> verifyRows("ammo", ammoOffers()));
         click("gun");
         group("pistol", "49-market-pistol");
         group("smg", "50-market-smg");
         group("heavy", "51-market-heavy");
         group("marksman", "52-market-marksman");
+        browseAttachments();
         click("gear");
-        group("attachment", "53-market-attachment");
         group("survival", "54-market-survival");
         click("sell");
         click("shop.bounties");
@@ -175,6 +175,106 @@ final class Market extends PanelScenario {
         screenshot("56-market-resources");
         click("gear");
         group("tactical", "57-market-tactical");
+        rejectOrders();
+    }
+
+    private void browseAttachments() {
+        click("attachment");
+        screenshot("53-market-attachment");
+        ui("Page forward through the sights", () -> press(">"));
+        screenshot("53b-market-page");
+        ui("Return to the first page", () -> press("<"));
+        for (String group : ArmsMarket.ATTACHMENT_GROUPS) {
+            click("shop.group." + group);
+            ui("Every " + group + " row exactly once, AK-47 matches first", () -> verifyPages(group, "ak47", false));
+        }
+        click("shop.group.magazine");
+        click("shop.fitOnly");
+        screenshot("53c-market-fit");
+        ui("Only AK-47 compatible magazines remain; buy tier I", () -> {
+            verifyPages("magazine", "ak47", true);
+            press(label(offer(client, "extended_mag_1")));
+        });
+        after(7, "Server delivers the quoted magazine once and charges the quoted price", () -> {
+            var o = offer(view(runner), "extended_mag_1");
+            check(o.owned() == 1 && view(runner).cp() == 267 - o.price()
+                    && stacks(runner).stream().anyMatch(s -> s.getItem() instanceof IAttachment a
+                    && a.getAttachmentId(s).toString().equals("tacz:" + o.key())), "UI attachment order");
+        });
+        click("shop.group.grip");
+        ui("No compatible grip on the AK-47", () -> verifyPages("grip", "ak47", true));
+        screenshot("53d-market-empty");
+        click("shop.fitOnly");
+        ui("Turning the filter off restores grips", () -> verifyPages("grip", "ak47", false));
+        click("shop.group.magazine");
+        click("shop.fitOnly");
+        after(1, "Swap back to the starter pistol with the shop open", () -> equip("m1911"));
+        until("Server updates the priority caliber to .45 ACP", () -> ammoOrder().getFirst().equals("45acp"));
+        ui("Filter follows the new gun", () -> verifyPages("magazine", "m1911", true));
+        after(1, "Put away the pistol", () -> equip(""));
+        ui("Empty hand disables the filter and restores all magazines", () -> {
+            var filter = I18n.get("taczmanhunt.ui.shop.fitOnly");
+            check(mc.screen.children().stream().anyMatch(w -> w instanceof Button b && !b.active
+                    && b.getMessage().getString().equals(filter)), "Filter active without a gun");
+            verifyPages("magazine", "", false);
+        });
+    }
+
+    private void equip(String key) {
+        var inv = runner.getInventory();
+        var target = inv.items.stream().filter(s -> key.isEmpty() ? s.isEmpty() : Arsenal.heldGun(s).equals(key))
+                .findFirst().orElseThrow();
+        int slot = inv.items.indexOf(target);
+        inv.setItem(slot, runner.getMainHandItem());
+        inv.setItem(inv.selected, target);
+        runner.inventoryMenu.broadcastChanges();
+    }
+
+    private void verifyPages(String group, String gun, boolean fitOnly) {
+        check(Arsenal.heldGun(mc.player.getMainHandItem()).equals(gun), "Expected client gun " + gun);
+        var offers = client.offers().stream().filter(o -> o.category().equals("attachment") && o.group().equals(group))
+                .filter(o -> !fitOnly || ArmsMarket.attachment(o.key()).guns().contains(gun))
+                .sorted(Comparator.comparing(o -> !ArmsMarket.attachment(o.key()).guns().contains(gun))).toList();
+        verifyRows(group, offers);
+    }
+
+    private void verifyRows(String group, List<Offer> offers) {
+        var expected = offers.stream().map(o -> label(o) + o.count() + "   -" + o.price() + " CP").toList();
+        var rows = new ArrayList<String>();
+        int page = 0;
+        for (;; page++) {
+            check(page <= expected.size(), "Pagination loop in " + group);
+            var buttons = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+            buttons.stream().map(b -> b.getMessage().getString()).filter(t -> t.contains("  x")).forEach(rows::add);
+            if (buttons.stream().noneMatch(b -> b.active && b.getMessage().getString().equals(">"))) break;
+            press(">");
+        }
+        check(expected.equals(rows), "Rows for " + group + ": expected " + expected + ", got " + rows);
+        while (page-- > 0) press("<");
+    }
+
+    private void rejectOrders() {
+        for (String action : List.of("buy grip_cqr", "buy oem_barrel_cannon", "buy unknown_attachment",
+                "sell extended_mag_1", "buy ai_awp")) {
+            ui("Send invalid order " + action, () -> Wire.send(action));
+            after(4, "No charge, reward or extra part for " + action, () -> {
+                var state = view(runner);
+                var o = offer(state, "extended_mag_1");
+                check(o.owned() == 1 && offer(state, "ai_awp").owned() == 0 && state.cp() == 267 - o.price()
+                        && stacks(runner).stream()
+                        .filter(s -> s.getItem() instanceof IAttachment).mapToInt(ItemStack::getCount).sum() == 1,
+                        "Invalid order changed balance or stock: " + action);
+            });
+        }
+        after(3, "A full inventory rejects an attachment without spending CP", () -> {
+            var inv = runner.getInventory();
+            inv.clearContent();
+            for (int i = 0; i < inv.items.size(); i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+            int cp = view(runner).cp();
+            command(runner, "buy extended_mag_1");
+            check(view(runner).cp() == cp && inv.items.stream().allMatch(s -> s.is(Items.STONE) && s.getCount() == 64),
+                    "Full inventory changed");
+        });
     }
 
     private void controls() {
@@ -211,23 +311,95 @@ final class Market extends PanelScenario {
             });
         }
         until("Second round unlock", () -> view(runner).chaseElapsed() == LOCK);
-        for (var o : catalog) if (!CONTROL.contains(o.key())) {
-            after(3, "Purchase " + o.key() + " x" + o.count() + " for " + o.price() + " CP", () -> buy(runner, o.key()));
-        }
-        after(2, "Every advertised item delivered, attachments have compatible guns", () -> {
-            check(purchased.size() == catalog.size() && parts.size() == 6 && guns.size() == 20, "Incomplete check");
-            for (var part : parts.entrySet()) {
-                var hosts = guns.entrySet().stream().filter(entry -> ((IGun)entry.getValue().getItem())
-                        .allowAttachment(entry.getValue(), part.getValue())).map(Map.Entry::getKey).toList();
-                check(!hosts.isEmpty(), "Unusable attachment " + part.getKey());
-                log(part.getKey() + " compatible with " + hosts);
-                check(Set.copyOf(hosts).equals(Set.copyOf(ArmsMarket.attachment(part.getKey()).guns())),
-                        "Attachment tooltip and TaCZ disagree for " + part.getKey());
-            }
-        });
+        for (var o : catalog) if (!CONTROL.contains(o.key()) && !o.category().equals("attachment")) order(o);
         until("Shared control cooldown expires", () -> CONTROL.stream().allMatch(k -> offer(view(runner), k).cooldown() == 0));
         impacts();
+        after(3, "Emergency .338 and .50 BMG are each capped at five rounds", () -> {
+            rescue(runner, "ai_awp", "338");
+            rescue(hunter, "m107", "50bmg");
+        });
         stop();
+        // The full catalog costs more than two maximum wallets. Reset balances without discounting prices.
+        round(9800, 10000);
+        for (var o : catalog) if (o.category().equals("attachment")) order(o);
+        after(2, "Compare the complete shop against the installed TaCZ pack", this::pack);
+        // Spread the installation checks across ticks, with a fresh copy for every pair.
+        for (var a : ArmsMarket.ATTACHMENTS) {
+            after(1, "Verify direct installation of " + a.key() + " on every official gun", () -> compatibility(a));
+        }
+        after(1, "Check all direct fits including non-shop guns", () -> {
+            log("Installed " + installed + " pairs, " + shopInstalled + " on shop guns; "
+                    + exclusive + " parts for other guns only");
+            check(installed == 2758 && shopInstalled == 1816 && exclusive == 0, "Unexpected TaCZ fit counts");
+        });
+        stop();
+    }
+
+    private void rescue(ServerPlayer p, String key, String ammo) {
+        var empty = guns.get(key).copy();
+        var gun = (IGun) empty.getItem();
+        gun.setCurrentAmmoCount(empty, 0);
+        gun.setBulletInBarrel(empty, false);
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.setItem(inv.selected, empty);
+        int cp = view(p).cp();
+        command(p, "rescue");
+        check(view(p).cp() == cp && stacks(p).size() == 2 && offer(view(p), ammo).owned() == 5,
+                "Emergency ammo for " + key);
+    }
+
+    private void order(Offer o) {
+        after(3, "Purchase " + o.key() + " x" + o.count() + " for " + o.price() + " CP", () -> {
+            var player = o.key().equals("decoy") || view(runner).cp() >= view(hunter).cp() ? runner : hunter;
+            check(offer(view(player), o.key()).price() == o.price(), "Quote changed for " + o.key());
+            buy(player, o.key());
+        });
+    }
+
+    private void pack() {
+        check(purchased.size() == catalog.size() && parts.size() == 108 && guns.size() == 45, "Incomplete orders");
+        int excluded = 0;
+        var available = new HashSet<String>();
+        for (var entry : TimelessAPI.getAllCommonAttachmentIndex()) {
+            var id = entry.getKey();
+            if (!id.getNamespace().equals("tacz")) continue;
+            var index = entry.getValue().getPojo();
+            if (index.isHidden() || index.isBuiltinAttachment()) excluded++;
+            else available.add(id.getPath());
+        }
+        check(excluded == 20 && parts.keySet().equals(available), "Missing visible or sold hidden part: " + excluded);
+        for (var entry : TimelessAPI.getAllCommonGunIndex()) {
+            var id = entry.getKey();
+            if (!id.getNamespace().equals("tacz")) continue;
+            var stack = guns.computeIfAbsent(id.getPath(), key -> Arsenal.gun(runner, key));
+            check(!stack.isEmpty() && Arsenal.heldGun(stack).equals(id.getPath()), "Missing gun " + id);
+        }
+        check(guns.size() == 70, "Expected 70 default guns, got " + guns.size());
+    }
+
+    private void compatibility(ArmsMarket.Attachment a) {
+        var part = parts.get(a.key());
+        var attachment = (IAttachment)part.getItem();
+        var type = attachment.getType(part);
+        var expected = Set.copyOf(a.guns());
+        var actual = new HashSet<String>();
+        int shop = 0;
+        for (var entry : guns.entrySet()) {
+            var stack = entry.getValue().copy();
+            var gun = (IGun)stack.getItem();
+            if (!gun.allowAttachmentType(stack, type) || !gun.allowAttachment(stack, part)) continue;
+            gun.installAttachment(runner.registryAccess(), stack, part.copy());
+            check(attachment.getAttachmentId(part).equals(gun.getAttachmentId(stack, type)),
+                    "TaCZ refused " + a.key() + " on " + entry.getKey());
+            actual.add(entry.getKey());
+            if (ArmsMarket.gun(entry.getKey()) != null) shop++;
+        }
+        check(!actual.isEmpty() && actual.equals(expected),
+                "Fits for " + a.key() + ": expected " + expected + ", got " + actual);
+        installed += actual.size();
+        shopInstalled += shop;
+        if (shop == 0) exclusive++;
     }
 
     private void impacts() {
@@ -318,7 +490,7 @@ final class Market extends PanelScenario {
         } else if (o.category().equals("ammo")) {
             var ammo = ((IAmmo)stack.getItem()).getAmmoId(stack);
             check(ammo.toString().equals(id) && TimelessAPI.getCommonAmmoIndex(ammo).isPresent(), "Ammo ID " + key);
-        } else if (o.group().equals("attachment")) {
+        } else if (o.category().equals("attachment")) {
             var part = ((IAttachment)stack.getItem()).getAttachmentId(stack);
             check(part.toString().equals(id) && TimelessAPI.getCommonAttachmentIndex(part).isPresent(), "Part ID " + key);
             parts.put(key, stack.copy());
@@ -389,6 +561,8 @@ final class Market extends PanelScenario {
             check(!visible.isEmpty() && visible.stream().allMatch(row -> allowed.stream().anyMatch(row::startsWith)),
                     "Wrong category " + group + " " + visible);
             capture(file);
+            if (ArmsMarket.GUNS.stream().anyMatch(g -> g.group().equals(group)))
+                verifyRows(group, client.offers().stream().filter(o -> o.group().equals(group)).toList());
         });
     }
 
@@ -397,7 +571,11 @@ final class Market extends PanelScenario {
     }
 
     private List<String> ammoOrder() {
-        return client.offers().stream().filter(o -> o.category().equals("ammo")).map(Offer::key).toList();
+        return ammoOffers().stream().map(Offer::key).toList();
+    }
+
+    private List<Offer> ammoOffers() {
+        return client.offers().stream().filter(o -> o.category().equals("ammo")).toList();
     }
 
     private static Offer offer(View v, String key) {

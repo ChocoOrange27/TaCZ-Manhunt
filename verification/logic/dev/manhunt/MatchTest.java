@@ -14,7 +14,7 @@ import static dev.manhunt.Setting.*;
 
 /**
  * Standalone Java 21 regression tests. Run from the project root:
- * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java src/main/java/dev/manhunt/ArmsMarket.java src/main/java/dev/manhunt/Catalog.java src/main/java/dev/manhunt/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
+ * javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic src/main/java/dev/manhunt/Setting.java src/main/java/dev/manhunt/Match.java src/main/java/dev/manhunt/View.java src/main/java/dev/manhunt/ArmsMarket.java src/main/java/dev/manhunt/AttachmentIndex.java src/main/java/dev/manhunt/Catalog.java src/main/java/dev/manhunt/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
  * java -cp build/logic dev.manhunt.MatchTest
  */
 public final class MatchTest {
@@ -320,10 +320,10 @@ public final class MatchTest {
         game.advance();
         check(r.cp == 241 && r.sales == 0 && r.bounties == 0, "passive income and minute reset");
         check(game.mob(r, MobRewards.Tier.COMMON) == 5 && game.sellable(r, 10, 20) == 12, "budgets reopen");
-        game.credit(r, 201);
-        check(r.cp == 447 && game.sellable(r, 2, 10) == 1, "wallet limits whole units");
+        game.credit(r, CAP.def - r.cp - 3);
+        check(r.cp == CAP.def - 3 && game.sellable(r, 2, 10) == 1, "wallet limits whole units");
         check(game.mob(r, MobRewards.Tier.COMMON) == 3 && r.bounties == 8, "only actual payout counts against cap");
-        check(r.cp == 450 && game.credit(r, Integer.MAX_VALUE) == 0, "wallet ceiling");
+        check(r.cp == CAP.def && game.credit(r, Integer.MAX_VALUE) == 0, "wallet ceiling");
         check(game.sellable(r, 2, 10) == 0 && game.mob(r, MobRewards.Tier.COMMON) == 0, "full wallet");
         Duel off = new Duel(rules(Map.of(START, 0, FARM, 0, SALES, 0, PASSIVE, 0, BOUNTY, 0)));
         advance(off.game, 30);
@@ -735,17 +735,26 @@ public final class MatchTest {
             else check(!o.tipZh().isBlank() && !o.tipEn().isBlank(), "offer tooltip " + e.key());
             if (e.control()) controls++;
         }
-        check(keys.size() == 61 && sales == 6 && controls == 3, "market summary");
-        check(ArmsMarket.GUNS.size() == 20 && ArmsMarket.ATTACHMENTS.size() == 6 && ArmsMarket.AMMO.size() == 10,
+        check(keys.size() == 25 + ArmsMarket.GUNS.size() + ArmsMarket.AMMO.size() + ArmsMarket.ATTACHMENTS.size()
+                && sales == 6 && controls == 3, "market summary");
+        check(ArmsMarket.GUNS.size() == 45 && ArmsMarket.ATTACHMENTS.size() == 108 && ArmsMarket.AMMO.size() == 18,
                 "weapons and parts count");
-        for (String group : List.of("rifle", "smg", "pistol", "marksman", "heavy"))
-            check(ArmsMarket.GUNS.stream().filter(g -> g.group().equals(group)).count() == 4, group);
+        check(ArmsMarket.gun("ai_awp").cost() == 1500 && CAP.def == 2500, "AWM price and wallet");
+        Map.of("rifle", 10, "smg", 6, "pistol", 9, "marksman", 12, "heavy", 8).forEach((group, count) ->
+                check(ArmsMarket.GUNS.stream().filter(g -> g.group().equals(group)).count() == count, group));
         for (var g : ArmsMarket.GUNS) {
-            check(Catalog.get(g.key()).gun() && Catalog.get(g.ammo()).category().equals("ammo") && g.loaded() > 0,
+            var e = Catalog.get(g.key());
+            check(e.gun() && e.cost() == g.cost() && e.group().equals(g.group()) && ArmsMarket.gun(g.key()) == g,
+                    "gun metadata " + g.key());
+            check(Catalog.get(g.ammo()).category().equals("ammo") && g.loaded() > 0,
                     "missing ammo " + g.key());
         }
-        for (var a : ArmsMarket.ATTACHMENTS)
-            check(!a.guns().isEmpty() && a.guns().stream().allMatch(k -> Catalog.get(k).gun()), "bad part " + a.key());
+        for (var a : ArmsMarket.AMMO) {
+            var e = Catalog.get(a.key());
+            check(e.cost() == a.cost() && e.count() == a.count() && ArmsMarket.ammo(a.key()) == a
+                    && ArmsMarket.GUNS.stream().anyMatch(g -> g.ammo().equals(a.key())), "ammo metadata " + a.key());
+        }
+        attachments();
         Duel d = new Duel();
         d.hunter.controlReadyAt = d.game.now + Catalog.CONTROL_SECONDS;
         d.game.down(d.hunter, d.runner);
@@ -753,6 +762,43 @@ public final class MatchTest {
         d.game.finish("draw");
         start(d.game, DEFAULT);
         check(d.hunter.controlReadyAt == 0, "control cooldown cleared on new match");
+    }
+
+    private static void attachments() {
+        var groups = ArmsMarket.ATTACHMENT_GROUPS;
+        check(groups.size() == 10 && new HashSet<>(groups).size() == groups.size(), "distinct attachment tabs");
+        for (String group : groups)
+            check(ArmsMarket.ATTACHMENTS.stream().anyMatch(a -> a.group().equals(group)), "empty tab " + group);
+        var discount = rules(Map.of(COST, 50));
+        var surcharge = rules(Map.of(COST, 200));
+        var hosts = new HashSet<String>();
+        int pairs = 0, shopPairs = 0, exclusive = 0;
+        for (var a : ArmsMarket.ATTACHMENTS) {
+            var e = Catalog.get(a.key());
+            check(e != null && e.category().equals("attachment") && groups.contains(e.group())
+                    && e.group().equals(a.group()) && e.count() == 1 && ArmsMarket.attachment(a.key()) == a,
+                    "misclassified part " + a.key());
+            check(e.cost() == a.cost() && DEFAULT.prices(a.cost()) == a.cost()
+                    && discount.prices(a.cost()) == (a.cost() + 1) / 2 && surcharge.prices(a.cost()) == 2 * a.cost(),
+                    "part price " + a.key());
+            check(!a.tipZh().isBlank() && !a.tipEn().isBlank() && e.zh().equals(a.zh()) && e.en().equals(a.en()),
+                    "part labels " + a.key());
+            check(!a.guns().isEmpty() && new HashSet<>(a.guns()).size() == a.guns().size(),
+                    "missing or repeated host " + a.key());
+            int shop = 0;
+            for (String id : a.guns()) {
+                hosts.add(id);
+                if (ArmsMarket.gun(id) != null) shop++;
+            }
+            pairs += a.guns().size();
+            shopPairs += shop;
+            if (shop == 0) exclusive++;
+        }
+        for (String id : hosts)
+            check(!ArmsMarket.gunName(id).isBlank() && id.matches("[a-z0-9_]+"), "gun label " + id);
+        check(pairs == 2758 && shopPairs == 1816 && exclusive == 0, "TaCZ 1.2.0-hotfix2 compatibility matrix");
+        for (String id : List.of("grip_cqr", "laser_peq15", "oem_barrel_cannon", "unknown_attachment"))
+            check(Catalog.get(id) == null && ArmsMarket.attachment(id) == null, "hidden or unknown part " + id);
     }
 
     private static void bounties() {

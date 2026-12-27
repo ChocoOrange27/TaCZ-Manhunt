@@ -49,7 +49,7 @@ public enum Setting {
     SPRINT_REST("pursuitRestSeconds", Group.TRACKING, Unit.SECONDS, 10, 0, 120, 1),
 
     START("startingCP", Group.ECONOMY, Unit.CP, 80, 0, 10000, 10),
-    CAP("walletCap", Group.ECONOMY, Unit.CP, 450, 50, 10000, 50),
+    CAP("walletCap", Group.ECONOMY, Unit.CP, 2500, 50, 10000, 50),
     BOUNTY("playerReward", Group.ECONOMY, Unit.CP, 35, 0, 500, 5),
     REPEAT("sameVictimCooldownSeconds", Group.ECONOMY, Unit.SECONDS, 120, 0, 1800, 10),
     MOB("monsterReward", Group.ECONOMY, Unit.CP, 5, 0, 100, 1),

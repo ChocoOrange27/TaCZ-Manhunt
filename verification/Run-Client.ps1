@@ -29,6 +29,12 @@ $jar = Join-Path $JavaHome 'bin/jar.exe'
 $instanceRoot = (Resolve-Path -LiteralPath $Instance).Path
 $libraries = Join-Path $instanceRoot 'libraries'
 $assets = Join-Path $instanceRoot 'assets'
+# PCL uses the pack title as the profile ID on a clean drag-and-drop installation.
+if (!$PSBoundParameters.ContainsKey('Version') -and
+        !(Test-Path -LiteralPath "$instanceRoot/versions/$Version/$Version.json") -and
+        (Test-Path -LiteralPath "$instanceRoot/versions/TaCZ Manhunt/TaCZ Manhunt.json")) {
+    $Version = 'TaCZ Manhunt'
+}
 $versionBase = Join-Path $instanceRoot "versions/$Version/$Version"
 $json = Get-Content -LiteralPath "$versionBase.json" -Raw -Encoding utf8 | ConvertFrom-Json
 if ($json.mainClass -ne 'cpw.mods.bootstraplauncher.BootstrapLauncher') {

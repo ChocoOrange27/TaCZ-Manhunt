@@ -94,7 +94,7 @@ final class BotLoadout {
         if (ArmsMarket.ammo(id) == null) return;
         boolean buy = seat.cp >= price(id);
         if (!buy && seat.rescueAt > game.now) return;
-        ItemStack rounds = buy ? Shop.make(bot, Catalog.get(id)) : Arsenal.ammo(id, game.rules.get(RESCUE_AMMO));
+        ItemStack rounds = buy ? Shop.make(bot, Catalog.get(id)) : Arsenal.rescueAmmo(id, game.rules.get(RESCUE_AMMO));
         if (rounds.isEmpty()) return;
         gun.resupply(rounds.getCount());
         if (gun.empty()) return;

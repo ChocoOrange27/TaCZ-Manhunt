@@ -2,6 +2,41 @@
 
 本目录包含独立的测试模组和脚本，不会打入发行包。所有游戏内操作都由 Java 测试代码触发。使用单独的测试目录，游戏实例只提供资源、依赖库和启动参数。
 
+## 0.6.0 床重生与全配件商店
+
+Windows、Java 21、Minecraft 1.21.1、NeoForge 21.1.268、官方 TaCZ 1.2.0-hotfix2。以下客户端均使用发行版附属 JAR。独立服与联机客户端从两个发行包解压运行。
+
+| 场景 | 核验结果 |
+| --- | --- |
+| [简体中文商店](results/market-0.6.0.txt) 488 步、[英文商店](results/market-en-0.6.0.txt) 488 步 | 分别用 960×720 界面缩放 3 和 1280×720 缩放 2，三局覆盖 190 项商品。45 把枪在禁售期全部拒绝。核对价格、交付 ID、实际装填与口径、CP 余额、非法订单、满包拒绝、控场冷却、重狙补弹上限与结算。 |
+| [十组配件](../docs/screens/75-attachments.png)、[仅看适配](../docs/screens/76-fit.png)、[重狙价格](../docs/screens/79-marksman.png) | 验证分页无遗漏或重复，AK 主手筛至 3 款弹匣并购买，握把空态、换枪与空手状态切换。对照实际枪包的 128 项索引，排除隐藏和内置部件后，108 件全部在售。逐一检查 70 × 108 个组合，通过 TaCZ API 对允许的组合安装并回读配件 ID，成功 2758 组，其中店内 1816 组。所有配件都有在售枪可装。 |
+| [逃亡者](results/runner-0.6.0.txt) 231 步和[猎人](results/hunter-0.6.0.txt) 192 步 | 两个独立客户端进入本机回环服。验证双方交战、购物、重连、反猎杀、100 米预警边界。在另开的 4 命局中，逃亡者实际在夜间睡床并起床，离开后被击倒，15 秒倒计时内断线重连。第一次在 Y=304 的床旁满血返回，再等 45 个客户端 tick 确认没有被传走。第二次封死床上方，第三次拆床，都回到开局点。第四次淘汰、猎人胜并恢复角色和规则。 |
+| 正版模式与开服 | 使用独立目录检查首次启动、控制台、正常停服、存盘和重启，预置配置未被改写。联机时仅在回环地址使用本地测试身份，测试后恢复正版模式重启并核验大厅与房主设置持久化。 |
+| 规则、客户端方案和发行包 | MatchTest 25 组、2374 项断言。LocalPlansTest 7 组、198 项断言。校验两包中的模组一致，检查 66 项服务器参数与 453 个双语键。 |
+
+**范围**　未逐件手动操作 Z 键改装界面，未测其他枪包、PCL 界面拖放、异地正版账号、Linux 和 NAS。伤害和价格分档依据默认枪包数据，尚无长期多人平衡统计。测试日志中部分 TaCZ 音效资源缺失，测试平台的远距离传送偶有原版移动过快警告。位置与结算断言通过。首次生成的世界停服写盘可能持续数分钟，请等进程结束。
+
+### 复现 0.6.0
+
+在项目根目录使用 PowerShell 7 和 JDK 21，按 [构建说明](../README.md#开发与构建) 准备发行包与本地游戏实例。客户端脚本默认识别标准 NeoForge 目录和 PCL 的 TaCZ Manhunt 目录。只有已经阅读并接受 [Minecraft EULA](https://www.minecraft.net/eula) 才可运行带 `-AcceptEula` 的命令。
+
+```powershell
+$instance = 'D:\Minecraft\TestInstance'
+$mods = @('libs/official/tacz-neoforge-1.21.1-1.2.0-hotfix2.jar','build/libs/taczmanhunt-0.6.0.jar')
+./tools/Verify-Release.ps1
+./verification/Run-Client.ps1 -Instance $instance -Mode Market -Mods $mods -Width 960 -Height 720 -Scale 3 -TimeoutSeconds 600
+./verification/Run-Client.ps1 -Instance $instance -Mode Market -Mods $mods -Language en_us -Width 1280 -Height 720 -Scale 2 -TimeoutSeconds 600
+./verification/Run-Dedicated.ps1 -AcceptEula -ServerOnly
+./verification/Run-Dedicated.ps1 -AcceptEula -Instance $instance -ClientsOnly -LobbyCheck
+$s = 'src/main/java/dev/manhunt'
+javac --release 21 -encoding UTF-8 -Xlint:all -Werror -d build/logic $s/Setting.java $s/Match.java $s/View.java $s/ArmsMarket.java $s/AttachmentIndex.java $s/Catalog.java $s/MobRewards.java verification/logic/dev/manhunt/MatchTest.java
+java -cp build/logic dev.manhunt.MatchTest
+$gson = (Get-ChildItem "$instance/libraries/com/google/code/gson/gson" -Recurse -Filter 'gson-*.jar' -File | Select-Object -Last 1).FullName
+$cp = "build/libs/taczmanhunt-0.6.0.jar;$gson"
+javac --release 21 -proc:none -encoding UTF-8 -cp "$cp" -d build/plans-test verification/logic/dev/manhunt/client/LocalPlansTest.java
+java -cp "build/plans-test;$cp" dev.manhunt.client.LocalPlansTest
+```
+
 ## 0.5.1 逃亡者 100 米提醒
 
 使用 Windows、Java 21、Minecraft 1.21.1、NeoForge 21.1.268、TaCZ 1.2.0-hotfix2。四个游戏进程中的附属 JAR 均与发布版 SHA-256 `2bfd0858ef38700b9742663047014c15a31f480872c1d4d832beda43ded31196` 一致。游戏进程由 Java 测试模组控制。独立服只绑定本机回环地址。

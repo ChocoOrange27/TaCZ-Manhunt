@@ -1,8 +1,8 @@
 # Windows, PowerShell 7, Java 21. Uses only disposable directories and the IPv4 loopback interface.
 [CmdletBinding()]
 param(
-    [string]$Dist = 'dist/0.5.1',
-    [string]$Version = '0.5.1',
+    [string]$Dist = 'dist/0.6.0',
+    [string]$Version = '0.6.0',
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$Instance,
     [switch]$AcceptEula,

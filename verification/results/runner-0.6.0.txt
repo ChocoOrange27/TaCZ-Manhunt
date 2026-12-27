@@ -1,0 +1,236 @@
+1 Remote test CheckRunner
+73 OK Joined dedicated server
+77 OK Loopback only
+88 OK B panel visible
+89 OK Lobby snapshot over TCP
+92 OK Permissions and initial inventory
+93 OK Ready for joined
+128 OK Both clients reached joined
+131 OK Give each client three pre-game markers
+132 OK Original items received
+139 OK Click runner
+140 OK Role runner
+141 OK Both clients visible
+142 OK Ready for lobby
+143 OK Both clients reached lobby
+157 OK Hunter removed without host input
+158 OK Confirm departure
+262 OK Lobby restored
+263 OK Ready for configured-lobby
+265 OK Both clients reached configured-lobby
+266 OK Ready for denied
+271 OK Both clients reached denied
+274 OK OP updates duration
+275 OK Both clients see the new duration
+276 OK Ready for settings
+277 OK Both clients reached settings
+284 OK Click ready
+285 OK Both ready on this client
+291 OK Capture 01-lobby
+292 OK Ready for checked
+298 OK Both clients reached checked
+305 OK Click start
+306 OK Both deployed at 80 CP
+382 OK Hunter released, 100 HP, full rifle
+388 OK Capture 02-live
+389 OK Ready for first-fix
+391 OK Both clients reached first-fix
+393 OK Install a temporary glass signal test lane
+398 OK Face hunter south
+403 OK Move tracked runner 48 blocks east
+405 OK Arrived on the signal lane
+406 OK Ready for verified-turn
+498 OK Both clients reached verified-turn
+509 OK B panel visible
+516 OK Click gear
+523 OK Click shop.group.survival
+529 OK Buy bread via panel
+530 OK Four bread delivered and eight CP debited
+536 OK Capture 03-trade
+540 OK Close shop
+541 OK Ready for traded
+542 OK Both clients reached traded
+562 OK Hunter offline in the live roster
+563 OK Confirm offline
+602 OK Hunter back in the same match
+603 OK Ready for returned
+723 OK Both clients reached returned
+727 OK Temporary glass range
+734 OK Place runner
+741 OK Place hunter
+746 OK Firing positions synchronized
+747 OK Ready for in-position
+748 OK Both clients reached in-position
+749 OK Server-side rifle before shot
+795 OK Remote gun impact
+796 Runner health after shot 93.0
+796 OK Log impact
+797 OK Server-side rifle after shot
+803 OK Capture 05-impact
+804 OK Ready for hit
+807 OK Both clients reached hit
+815 OK Knock out hunter using player-attributed command damage
+822 OK Hunter knockout registered
+823 OK Ready for respawned
+923 OK Both clients reached respawned
+929 OK Hunter credited with command damage
+930 OK Hunter victory and synchronized scoreboard
+931 OK Original inventory and HP restored
+932 OK B panel visible
+938 OK Capture 06-results
+939 OK Ready for settled
+940 OK Both clients reached settled
+946 OK Remove temporary glass
+951 OK Remove marker items
+952 OK Original marker count
+953 OK Ready for done
+954 OK Both clients reached done
+960 OK OP enables one teammate per side
+961 OK Two humans and two ready bots on this client
+962 OK Ready for mixed-roster
+963 OK Both clients reached mixed-roster
+970 OK Click ready
+971 OK Four participants ready
+977 OK Capture 07-mixed-lobby
+978 OK Ready for mixed-ready
+979 OK Both clients reached mixed-ready
+986 OK Click start
+987 OK Both clients see only the runner bot during the head start
+1082 OK Both bot teammates physically present in the live match
+1093 OK B panel visible
+1100 OK Click team
+1106 OK Capture 08-mixed-team
+1107 OK Ready for mixed-live
+1108 OK Both clients reached mixed-live
+1113 OK OP stops mixed round
+1114 OK Draw, real player restore and both bot entities removed
+1115 OK Ready for mixed-settled
+1116 OK Both clients reached mixed-settled
+1121 OK OP restores pre-bot rules
+1122 OK Only two human seats after disabling bots
+1123 OK Ready for mixed-finished
+1124 OK Both clients reached mixed-finished
+1148 OK OP flips pursuit, only runners get both tracking channels
+1149 OK Counter-hunt rules synchronized
+1150 OK B panel visible
+1151 OK Ready for counter-lobby
+1152 OK Both clients reached counter-lobby
+1159 OK Click ready
+1160 OK Both ready for counter-hunt
+1161 OK Ready for counter-ready
+1162 OK Both clients reached counter-ready
+1169 OK Click start
+1170 OK Only hunter released, no coordinates or proximity leak
+1262 OK Both released for reverse tracking
+1265 OK Place temporary glass above spawn
+1271 OK Position runner
+1277 OK Position hunter twenty blocks east
+1278 OK Ready for counter-position
+1279 OK Both clients reached counter-position
+1362 OK Next delayed X/Z matches east grid, east proximity alert and compass
+1363 OK Ready for counter-ping
+1364 OK Both clients reached counter-ping
+1370 OK Capture 09-counter
+1371 OK Ready for counter-shot
+1375 OK Both clients reached counter-shot
+1377 OK Move hunter 101 m east
+1378 OK Standing on the alert-baseline mark
+1379 OK Ready for alert-baseline-position
+1381 OK Both clients reached alert-baseline-position
+1382 OK Discard pre-teleport snapshots
+1402 alert-baseline (111.5, 304.0, -126.5) tier=0 bearing=-1
+1402 OK Fresh runner proximity snapshot at 101 m
+1403 OK Ready for alert-baseline-checked
+1404 OK Both clients reached alert-baseline-checked
+1406 OK Move hunter 100 m east
+1407 OK Standing on the alert-in mark
+1408 OK Ready for alert-in-position
+1409 OK Both clients reached alert-in-position
+1410 OK Discard pre-teleport snapshots
+1422 alert-in (111.5, 304.0, -126.5) tier=1 bearing=2
+1422 OK Fresh runner proximity snapshot at 100 m
+1428 OK Capture 10-alert-in
+1429 OK Ready for alert-in-checked
+1430 OK Both clients reached alert-in-checked
+1432 OK Move hunter 101 m east
+1433 OK Standing on the alert-out mark
+1434 OK Ready for alert-out-position
+1435 OK Both clients reached alert-out-position
+1436 OK Discard pre-teleport snapshots
+1442 alert-out (111.5, 304.0, -126.5) tier=0 bearing=-1
+1442 OK Fresh runner proximity snapshot at 101 m
+1448 OK Capture 11-alert-out
+1449 OK Ready for alert-out-checked
+1450 OK Both clients reached alert-out-checked
+1454 OK Player-attributed knockout of last hunter
+1455 OK Runner victory and inventory restoration
+1456 OK Ready for counter-end
+1457 OK Both clients reached counter-end
+1460 OK Remove counter-hunt lane
+1466 OK OP restores previous settings
+1467 OK Counter-hunt disabled again
+1468 OK Ready for counter-finished
+1469 OK Both clients reached counter-finished
+1493 OK OP gives the runner four lives in a timed round
+1494 OK Bed round rules synchronized
+1495 OK B panel visible
+1496 OK Ready for bed-lobby
+1497 OK Both clients reached bed-lobby
+1504 OK Click ready
+1505 OK Two humans ready
+1506 OK Ready for bed-ready
+1507 OK Both clients reached bed-ready
+1514 OK Click start
+1602 OK Bed round underway
+1603 OK Ready for bed-live
+1606 OK Both clients reached bed-live
+1609 OK Build a raised bed platform away from spawn
+1613 OK Place bed foot
+1617 OK Place bed head
+1621 OK Night for sleeping
+1625 OK Stand next to bed
+1627 OK Both halves present and within reach
+1630 OK Use bed with a tool in hand
+1631 OK Runner actually sleeping in this bed
+1635 OK Leave bed
+1636 OK Awake
+1639 OK Restore daylight
+1642 OK Return to round origin before knockout
+1644 OK Runner away from bed
+1652 OK Knock out runner 1
+1653 OK Runner waiting for respawn 1
+1657 OK runner disconnects
+1669 OK Hunter saw runner leave
+1684 OK Reconnect on the same socket address
+1704 OK Joined dedicated server
+1708 OK Loopback only
+1709 OK Runner rejoined during the same respawn countdown
+1913 OK First respawn beside the bound bed after reconnect
+1958 OK Bed position persists across later server updates
+1959 OK Ready for bed-returned
+1960 OK Both clients reached bed-returned
+1968 OK Knock out runner 2
+1969 OK Runner waiting for respawn 2
+1972 OK Block all exits while leaving the bed intact
+1973 OK Bed present under solid roof
+2254 OK Obstructed bed falls back to the round origin
+2257 OK Clear the obstruction
+2258 OK Bed accessible again
+2259 OK Ready for bed-obstructed
+2260 OK Both clients reached bed-obstructed
+2268 OK Knock out runner 3
+2269 OK Runner waiting for respawn 3
+2272 OK Remove the bed during the third countdown
+2273 OK Both halves gone before respawn
+2554 OK Missing bed falls back to the round origin
+2557 OK Remove temporary bed platform
+2558 OK Ready for bed-fallback
+2559 OK Both clients reached bed-fallback
+2567 OK Knock out runner 4
+2569 OK Fourth death ends the match and restores both players
+2570 OK Ready for bed-settled
+2571 OK Both clients reached bed-settled
+2577 OK Restore settings after bed test
+2578 OK Original runner lives restored
+2579 OK Ready for bed-finished
+2580 OK Both clients reached bed-finished

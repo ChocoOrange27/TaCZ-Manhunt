@@ -1,0 +1,551 @@
+110 OK A non-operator joins the other team
+119 OK Observe the real client's server snapshots
+121 OK B panel confirmed on render thread
+130 OK Click runner
+139 OK Configure M1911, 11s lock, no passive income, 350 CP
+140 OK Server accepts test rules
+144 OK Hunter ready
+153 OK Click ready
+162 OK Click start
+163 OK Match starts
+164 OK Fresh balances, kits, income, cooldowns and pistol lock
+entity.minecraft.zombie gained=5 balance=355
+entity.minecraft.skeleton gained=7 balance=362
+entity.minecraft.creeper gained=9 balance=371
+entity.minecraft.blaze gained=12 balance=383
+entity.minecraft.blaze gained=7 balance=390
+entity.minecraft.zombie gained=0 balance=390
+165 OK Kill rewards 5 + 7 + 9 + 12 + 7 + 0 reach the default 40 CP cap
+entity.minecraft.slime gained=0 balance=350
+entity.minecraft.magma_cube gained=0 balance=350
+entity.minecraft.vindicator gained=16 balance=366
+entity.minecraft.evoker gained=24 balance=390
+166 OK Tiny slime and magma cube pay zero, vindicator 16 and evoker 24
+199 OK B panel confirmed on render thread
+209 OK Capture 45-market-ammo
+218 OK Starter ammo first, buy .45 ACP
+225 OK 14 rounds cost 8 CP
+234 OK Click gun
+244 OK Capture 46-market-lock
+381 OK Gun tab unlocks automatically
+382 OK Inspect the server catalog received by the client
+391 OK Click shop.group.rifle
+401 OK Inspect rifle and capture 47-market-rifle
+410 OK Buy an AK-47 from the rifle tab
+418 OK 115 CP charged, equip the purchased AK-47
+421 OK Held-gun 7.62x39 now first
+430 OK Click ammo
+440 OK Capture 48-market-priority
+449 OK Every ammunition quote across all pages
+458 OK Click gun
+467 OK Click shop.group.pistol
+477 OK Inspect pistol and capture 49-market-pistol
+486 OK Click shop.group.smg
+496 OK Inspect smg and capture 50-market-smg
+505 OK Click shop.group.heavy
+516 OK Inspect heavy and capture 51-market-heavy
+525 OK Click shop.group.marksman
+535 OK Inspect marksman and capture 52-market-marksman
+544 OK Click attachment
+553 OK Capture 53-market-attachment
+562 OK Page forward through the sights
+572 OK Capture 53b-market-page
+581 OK Return to the first page
+590 OK Click shop.group.sight
+599 OK Every sight row exactly once, AK-47 matches first
+608 OK Click shop.group.scope
+617 OK Every scope row exactly once, AK-47 matches first
+626 OK Click shop.group.muzzle
+635 OK Every muzzle row exactly once, AK-47 matches first
+644 OK Click shop.group.silencer
+653 OK Every silencer row exactly once, AK-47 matches first
+662 OK Click shop.group.magazine
+671 OK Every magazine row exactly once, AK-47 matches first
+680 OK Click shop.group.grip
+689 OK Every grip row exactly once, AK-47 matches first
+698 OK Click shop.group.stock
+707 OK Every stock row exactly once, AK-47 matches first
+716 OK Click shop.group.laser
+725 OK Every laser row exactly once, AK-47 matches first
+734 OK Click shop.group.ammo_mod
+743 OK Every ammo_mod row exactly once, AK-47 matches first
+752 OK Click shop.group.special
+761 OK Every special row exactly once, AK-47 matches first
+770 OK Click shop.group.magazine
+779 OK Click shop.fitOnly
+789 OK Capture 53c-market-fit
+798 OK Only AK-47 compatible magazines remain; buy tier I
+805 OK Server delivers the quoted magazine once and charges the quoted price
+814 OK Click shop.group.grip
+823 OK No compatible grip on the AK-47
+833 OK Capture 53d-market-empty
+842 OK Click shop.fitOnly
+851 OK Turning the filter off restores grips
+860 OK Click shop.group.magazine
+869 OK Click shop.fitOnly
+870 OK Swap back to the starter pistol with the shop open
+881 OK Server updates the priority caliber to .45 ACP
+890 OK Filter follows the new gun
+891 OK Put away the pistol
+900 OK Empty hand disables the filter and restores all magazines
+909 OK Click gear
+918 OK Click shop.group.survival
+928 OK Inspect survival and capture 54-market-survival
+937 OK Click sell
+946 OK Click shop.bounties
+956 OK Capture 55-market-bounties
+965 OK Click shop.resources
+975 OK Capture 56-market-resources
+984 OK Click gear
+993 OK Click shop.group.tactical
+1003 OK Inspect tactical and capture 57-market-tactical
+1012 OK Send invalid order buy grip_cqr
+1016 OK No charge, reward or extra part for buy grip_cqr
+1025 OK Send invalid order buy oem_barrel_cannon
+1029 OK No charge, reward or extra part for buy oem_barrel_cannon
+1038 OK Send invalid order buy unknown_attachment
+1042 OK No charge, reward or extra part for buy unknown_attachment
+1051 OK Send invalid order sell extended_mag_1
+1055 OK No charge, reward or extra part for sell extended_mag_1
+1064 OK Send invalid order buy ai_awp
+1068 OK No charge, reward or extra part for buy ai_awp
+1071 OK A full inventory rejects an attachment without spending CP
+1074 OK Flash and smoke purchases have independent per-player clocks
+1078 OK A second control order does not charge or deliver
+1088 OK Capture 58-market-cooldown
+1097 OK Back to the world
+1101 OK Administrative stop
+1102 OK Client receives settlement
+1106 OK Lobby inventory and health restored
+1115 OK Configure M1911, 11s lock, no passive income, 9900 CP
+1116 OK Server accepts test rules
+1120 OK Hunter ready
+1129 OK Click ready
+1138 OK Click start
+1139 OK Match starts
+1140 OK Fresh balances, kits, income, cooldowns and pistol lock
+1142 OK Schedule a locked attempt for every gun and inspect every order
+entity.minecraft.zombie gained=5 balance=9881
+entity.minecraft.silverfish gained=2 balance=9883
+1144 OK New round allows slowness immediately and pays the first zombie again
+1147 OK Locked /mh buy glock_17
+1150 OK Locked /mh buy m1911
+1153 OK Locked /mh buy b93r
+1156 OK Locked /mh buy deagle
+1159 OK Locked /mh buy hk_mk23
+1162 OK Locked /mh buy deagle_golden
+1165 OK Locked /mh buy rhino357
+1168 OK Locked /mh buy timeless50
+1171 OK Locked /mh buy tec_9
+1174 OK Locked /mh buy uzi
+1177 OK Locked /mh buy hk_mp5a5
+1180 OK Locked /mh buy ump45
+1183 OK Locked /mh buy p90
+1186 OK Locked /mh buy hk_mp7a1
+1189 OK Locked /mh buy vector45
+1192 OK Locked /mh buy m16a4
+1195 OK Locked /mh buy m4a1
+1198 OK Locked /mh buy ak47
+1201 OK Locked /mh buy aug
+1204 OK Locked /mh buy m16a1
+1207 OK Locked /mh buy ak74m
+1210 OK Locked /mh buy qbz_191
+1213 OK Locked /mh buy fn_fal
+1216 OK Locked /mh buy hk416d
+1219 OK Locked /mh buy scar_h
+1222 OK Locked /mh buy m870
+1225 OK Locked /mh buy m1014
+1228 OK Locked /mh buy rpk
+1231 OK Locked /mh buy m249
+1234 OK Locked /mh buy db_short
+1237 OK Locked /mh buy spas_12
+1240 OK Locked /mh buy aa12
+1243 OK Locked /mh buy pkm
+1246 OK Locked /mh buy sks_tactical
+1249 OK Locked /mh buy m700
+1252 OK Locked /mh buy mk14
+1255 OK Locked /mh buy svd
+1258 OK Locked /mh buy m1866
+1261 OK Locked /mh buy springfield1873
+1264 OK Locked /mh buy kar98
+1267 OK Locked /mh buy scar_mk20
+1270 OK Locked /mh buy ai_awp
+1273 OK Locked /mh buy m107
+1276 OK Locked /mh buy m95
+1279 OK Locked /mh buy hm50b
+1341 OK Second round unlock
+1344 OK Purchase 45acp x14 for 8 CP
+glock_17 loaded=17 caliber=tacz:9mm
+1347 OK Purchase glock_17 x1 for 48 CP
+m1911 loaded=7 caliber=tacz:45acp
+1350 OK Purchase m1911 x1 for 48 CP
+b93r loaded=20 caliber=tacz:9mm
+1353 OK Purchase b93r x1 for 66 CP
+deagle loaded=7 caliber=tacz:50ae
+1356 OK Purchase deagle x1 for 78 CP
+hk_mk23 loaded=12 caliber=tacz:45acp
+1359 OK Purchase hk_mk23 x1 for 74 CP
+deagle_golden loaded=9 caliber=tacz:357mag
+1362 OK Purchase deagle_golden x1 for 96 CP
+rhino357 loaded=6 caliber=tacz:357mag
+1365 OK Purchase rhino357 x1 for 102 CP
+timeless50 loaded=8 caliber=tacz:50ae
+1368 OK Purchase timeless50 x1 for 125 CP
+tec_9 loaded=20 caliber=tacz:9mm
+1371 OK Purchase tec_9 x1 for 136 CP
+uzi loaded=20 caliber=tacz:9mm
+1374 OK Purchase uzi x1 for 84 CP
+hk_mp5a5 loaded=30 caliber=tacz:9mm
+1377 OK Purchase hk_mp5a5 x1 for 95 CP
+ump45 loaded=25 caliber=tacz:45acp
+1380 OK Purchase ump45 x1 for 112 CP
+p90 loaded=50 caliber=tacz:57x28
+1383 OK Purchase p90 x1 for 142 CP
+hk_mp7a1 loaded=20 caliber=tacz:46x30
+1386 OK Purchase hk_mp7a1 x1 for 180 CP
+vector45 loaded=20 caliber=tacz:45acp
+1389 OK Purchase vector45 x1 for 320 CP
+m16a4 loaded=30 caliber=tacz:556x45
+1392 OK Purchase m16a4 x1 for 105 CP
+m4a1 loaded=30 caliber=tacz:556x45
+1395 OK Purchase m4a1 x1 for 115 CP
+ak47 loaded=30 caliber=tacz:762x39
+1398 OK Purchase ak47 x1 for 115 CP
+aug loaded=30 caliber=tacz:556x45
+1401 OK Purchase aug x1 for 130 CP
+m16a1 loaded=20 caliber=tacz:556x45
+1404 OK Purchase m16a1 x1 for 125 CP
+ak74m loaded=30 caliber=tacz:545x39
+1407 OK Purchase ak74m x1 for 145 CP
+qbz_191 loaded=30 caliber=tacz:58x42
+1410 OK Purchase qbz_191 x1 for 172 CP
+fn_fal loaded=20 caliber=tacz:308
+1413 OK Purchase fn_fal x1 for 250 CP
+hk416d loaded=30 caliber=tacz:556x45
+1416 OK Purchase hk416d x1 for 325 CP
+scar_h loaded=20 caliber=tacz:308
+1419 OK Purchase scar_h x1 for 445 CP
+m870 loaded=5 caliber=tacz:12g
+1422 OK Purchase m870 x1 for 90 CP
+m1014 loaded=6 caliber=tacz:12g
+1425 OK Purchase m1014 x1 for 142 CP
+rpk loaded=40 caliber=tacz:762x39
+1428 OK Purchase rpk x1 for 160 CP
+m249 loaded=75 caliber=tacz:556x45
+1431 OK Purchase m249 x1 for 180 CP
+db_short loaded=2 caliber=tacz:12g
+1434 OK Purchase db_short x1 for 82 CP
+spas_12 loaded=5 caliber=tacz:12g
+1437 OK Purchase spas_12 x1 for 305 CP
+aa12 loaded=8 caliber=tacz:12g
+1440 OK Purchase aa12 x1 for 560 CP
+pkm loaded=75 caliber=tacz:762x54
+1443 OK Purchase pkm x1 for 650 CP
+sks_tactical loaded=10 caliber=tacz:762x39
+1446 OK Purchase sks_tactical x1 for 125 CP
+m700 loaded=5 caliber=tacz:30_06
+1449 OK Purchase m700 x1 for 148 CP
+mk14 loaded=10 caliber=tacz:308
+1452 OK Purchase mk14 x1 for 155 CP
+svd loaded=10 caliber=tacz:762x54
+1455 OK Purchase svd x1 for 168 CP
+m1866 loaded=5 caliber=tacz:45acp
+1458 OK Purchase m1866 x1 for 105 CP
+springfield1873 loaded=1 caliber=tacz:45_70
+1461 OK Purchase springfield1873 x1 for 152 CP
+kar98 loaded=4 caliber=tacz:792x57
+1464 OK Purchase kar98 x1 for 188 CP
+scar_mk20 loaded=10 caliber=tacz:308
+1467 OK Purchase scar_mk20 x1 for 380 CP
+ai_awp loaded=5 caliber=tacz:338
+1470 OK Purchase ai_awp x1 for 1500 CP
+m107 loaded=10 caliber=tacz:50bmg
+1473 OK Purchase m107 x1 for 1750 CP
+m95 loaded=5 caliber=tacz:50bmg
+1476 OK Purchase m95 x1 for 1850 CP
+hm50b loaded=10 caliber=tacz:50bmg
+1479 OK Purchase hm50b x1 for 2000 CP
+1482 OK Purchase 556x45 x30 for 15 CP
+1485 OK Purchase 9mm x30 for 12 CP
+1488 OK Purchase 762x39 x30 for 15 CP
+1491 OK Purchase 308 x20 for 20 CP
+1494 OK Purchase 12g x12 for 14 CP
+1497 OK Purchase 50ae x14 for 16 CP
+1500 OK Purchase 57x28 x50 for 24 CP
+1503 OK Purchase 30_06 x10 for 16 CP
+1506 OK Purchase 762x54 x20 for 24 CP
+1509 OK Purchase 357mag x18 for 16 CP
+1512 OK Purchase 46x30 x40 for 18 CP
+1515 OK Purchase 545x39 x30 for 15 CP
+1518 OK Purchase 58x42 x30 for 15 CP
+1521 OK Purchase 792x57 x12 for 18 CP
+1524 OK Purchase 45_70 x8 for 16 CP
+1527 OK Purchase 338 x5 for 95 CP
+1530 OK Purchase 50bmg x5 for 140 CP
+1533 OK Purchase decoy x1 for 45 CP
+1536 OK Purchase heal x1 for 18 CP
+1539 OK Purchase speed x1 for 28 CP
+1542 OK Purchase web x2 for 22 CP
+1545 OK Purchase pearl x1 for 45 CP
+1548 OK Purchase bread x4 for 8 CP
+1551 OK Purchase steak x4 for 13 CP
+1554 OK Purchase medical x1 for 36 CP
+1557 OK Purchase water x1 for 24 CP
+1560 OK Purchase blocks x32 for 10 CP
+1563 OK Purchase torches x16 for 6 CP
+1566 OK Purchase shield x1 for 30 CP
+1569 OK Purchase fireproof x1 for 42 CP
+1572 OK Purchase vision x1 for 26 CP
+1575 OK Purchase boat x1 for 16 CP
+1578 OK Purchase ladder x12 for 9 CP
+1579 OK Shared control cooldown expires
+1581 OK Five purchased flasks available for controlled impacts
+1582 OK Throw the purchased flash flask
+flash amplifier=0 remaining ticks=58
+1584 OK flash applies the advertised effect on impact
+1585 OK Throw the purchased slow flask
+slow amplifier=1 remaining ticks=98
+1587 OK slow applies the advertised effect on impact
+1588 OK Throw the purchased speed flask
+speed amplifier=0 remaining ticks=298
+1590 OK speed applies the advertised effect on impact
+1591 OK Throw the purchased healing flask
+Heal 50 -> 58.0
+1593 OK Direct healing II splash restores exactly 8 HP
+1594 OK Throw the purchased lingering flask onto ground next to hunter
+1598 OK Lingering cloud waits before applying blindness
+smoke amplifier=0 remaining ticks=57
+1608 OK Lingering cloud blinds the hunter
+1611 OK Emergency .338 and .50 BMG are each capped at five rounds
+1615 OK Administrative stop
+1616 OK Client receives settlement
+1620 OK Lobby inventory and health restored
+1629 OK Configure M1911, 11s lock, no passive income, 9800 CP
+1630 OK Server accepts test rules
+1634 OK Hunter ready
+1643 OK Click ready
+1652 OK Click start
+1653 OK Match starts
+1654 OK Fresh balances, kits, income, cooldowns and pistol lock
+1657 OK Purchase sight_rmr_dot x1 for 18 CP
+1660 OK Purchase sight_sro_dot x1 for 18 CP
+1663 OK Purchase sight_okp7 x1 for 20 CP
+1666 OK Purchase sight_1p87 x1 for 20 CP
+1669 OK Purchase sight_srs_02 x1 for 20 CP
+1672 OK Purchase sight_fastfire_pistol x1 for 22 CP
+1675 OK Purchase sight_pk06_pistol x1 for 22 CP
+1678 OK Purchase sight_deltapoint_pistol x1 for 24 CP
+1681 OK Purchase sight_acro_pistol x1 for 24 CP
+1684 OK Purchase sight_fastfire_rifle x1 for 25 CP
+1687 OK Purchase sight_pk06_rifle x1 for 25 CP
+1690 OK Purchase sight_deltapoint_rifle x1 for 26 CP
+1693 OK Purchase sight_coyote x1 for 26 CP
+1696 OK Purchase sight_t1 x1 for 28 CP
+1699 OK Purchase sight_552 x1 for 30 CP
+1702 OK Purchase sight_exp3 x1 for 30 CP
+1705 OK Purchase sight_t2 x1 for 32 CP
+1708 OK Purchase sight_acro_rifle x1 for 34 CP
+1711 OK Purchase sight_apm4s x1 for 34 CP
+1714 OK Purchase sight_uh1 x1 for 45 CP
+1717 OK Purchase sight_infitac_fmp13 x1 for 160 CP
+1720 OK Purchase scope_retro_2x x1 for 38 CP
+1723 OK Purchase scope_1866_4x x1 for 40 CP
+1726 OK Purchase scope_98k x1 for 45 CP
+1729 OK Purchase scope_1873_6x x1 for 50 CP
+1732 OK Purchase scope_acog_ta31 x1 for 54 CP
+1735 OK Purchase scope_qmk152 x1 for 55 CP
+1738 OK Purchase scope_c79 x1 for 58 CP
+1741 OK Purchase scope_contender x1 for 60 CP
+1744 OK Purchase scope_hamr x1 for 65 CP
+1747 OK Purchase scope_elcan_4x x1 for 68 CP
+1750 OK Purchase scope_mk4ert x1 for 72 CP
+1753 OK Purchase scope_lpvo_1_6 x1 for 78 CP
+1756 OK Purchase scope_vudu x1 for 82 CP
+1759 OK Purchase scope_standard_8x x1 for 88 CP
+1762 OK Purchase scope_amg_10 x1 for 92 CP
+1765 OK Purchase scope_mk5hd x1 for 115 CP
+1768 OK Purchase scope_xm157 x1 for 145 CP
+1771 OK Purchase scope_reap_ir x1 for 225 CP
+1774 OK Purchase scope_xl50 x1 for 300 CP
+1777 OK Purchase muzzle_choke_sg x1 for 30 CP
+1780 OK Purchase muzzle_brake_cthulhu x1 for 32 CP
+1783 OK Purchase muzzle_brake_cyclone_d2 x1 for 35 CP
+1786 OK Purchase muzzle_compensator_trident x1 for 38 CP
+1789 OK Purchase muzzle_brake_mastiff_sg x1 for 40 CP
+1792 OK Purchase muzzle_brake_pioneer x1 for 44 CP
+1795 OK Purchase muzzle_brake_trex x1 for 48 CP
+1798 OK Purchase muzzle_brake_timeless50 x1 for 72 CP
+1801 OK Purchase muzzle_silencer_ptilopsis x1 for 42 CP
+1804 OK Purchase muzzle_silencer_mirage x1 for 46 CP
+1807 OK Purchase muzzle_silencer_knight_qd x1 for 50 CP
+1810 OK Purchase muzzle_silencer_phantom_s1 x1 for 54 CP
+1813 OK Purchase muzzle_silencer_ursus x1 for 58 CP
+1816 OK Purchase muzzle_silencer_socom_rc1 x1 for 65 CP
+1819 OK Purchase muzzle_silencer_sg x1 for 68 CP
+1822 OK Purchase muzzle_silencer_wraith x1 for 90 CP
+1825 OK Purchase muzzle_silencer_vulture x1 for 190 CP
+1828 OK Purchase light_extended_mag_1 x1 for 30 CP
+1831 OK Purchase extended_mag_1 x1 for 36 CP
+1834 OK Purchase shotgun_extended_mag_1 x1 for 38 CP
+1837 OK Purchase light_extended_mag_2 x1 for 45 CP
+1840 OK Purchase sniper_extended_mag_1 x1 for 45 CP
+1843 OK Purchase extended_mag_2 x1 for 56 CP
+1846 OK Purchase shotgun_extended_mag_2 x1 for 60 CP
+1849 OK Purchase light_extended_mag_3 x1 for 65 CP
+1852 OK Purchase sniper_extended_mag_2 x1 for 72 CP
+1855 OK Purchase extended_mag_3 x1 for 85 CP
+1858 OK Purchase shotgun_extended_mag_3 x1 for 92 CP
+1861 OK Purchase sniper_extended_mag_3 x1 for 110 CP
+1864 OK Purchase grip_rk6 x1 for 16 CP
+1867 OK Purchase grip_se_5 x1 for 18 CP
+1870 OK Purchase grip_td x1 for 19 CP
+1873 OK Purchase grip_rk0 x1 for 20 CP
+1876 OK Purchase grip_magpul_afg x1 for 22 CP
+1879 OK Purchase grip_magpul_afg_2 x1 for 22 CP
+1882 OK Purchase grip_cobra x1 for 25 CP
+1885 OK Purchase grip_vertical_talon x1 for 26 CP
+1888 OK Purchase grip_vertical_military x1 for 28 CP
+1891 OK Purchase grip_osovets_black x1 for 32 CP
+1894 OK Purchase grip_troy x1 for 35 CP
+1897 OK Purchase grip_rk1_b25u x1 for 38 CP
+1900 OK Purchase grip_vertical_ranger x1 for 42 CP
+1903 OK Purchase oem_stock_removed x1 for 14 CP
+1906 OK Purchase stock_moe x1 for 18 CP
+1909 OK Purchase stock_m4ss x1 for 20 CP
+1912 OK Purchase stock_carbon_bone_c5 x1 for 22 CP
+1915 OK Purchase stock_sba3 x1 for 24 CP
+1918 OK Purchase stock_ripstock x1 for 25 CP
+1921 OK Purchase stock_ak12 x1 for 28 CP
+1924 OK Purchase stock_tactical_ar x1 for 32 CP
+1927 OK Purchase stock_hk_slim_line x1 for 34 CP
+1930 OK Purchase stock_psg x1 for 42 CP
+1933 OK Purchase stock_heavy_ctr x1 for 46 CP
+1936 OK Purchase stock_militech_b5 x1 for 50 CP
+1939 OK Purchase laser_nightstick x1 for 24 CP
+1942 OK Purchase laser_compact x1 for 30 CP
+1945 OK Purchase laser_ngal x1 for 40 CP
+1948 OK Purchase laser_lopro x1 for 52 CP
+1951 OK Purchase laser_peq6 x1 for 80 CP
+1954 OK Purchase ammo_mod_slug x1 for 78 CP
+1957 OK Purchase ammo_mod_overpressure_recoil x1 for 105 CP
+1960 OK Purchase ammo_mod_fmj x1 for 125 CP
+1963 OK Purchase ammo_mod_i x1 for 155 CP
+1966 OK Purchase ammo_mod_hp x1 for 185 CP
+1969 OK Purchase ammo_mod_he x1 for 420 CP
+1972 OK Purchase bayonet_6h3 x1 for 20 CP
+1975 OK Purchase bayonet_m9 x1 for 24 CP
+1978 OK Purchase deagle_golden_long_barrel x1 for 65 CP
+1980 OK Compare the complete shop against the installed TaCZ pack
+1981 OK Verify direct installation of sight_rmr_dot on every official gun
+1982 OK Verify direct installation of sight_sro_dot on every official gun
+1983 OK Verify direct installation of sight_okp7 on every official gun
+1984 OK Verify direct installation of sight_1p87 on every official gun
+1985 OK Verify direct installation of sight_srs_02 on every official gun
+1986 OK Verify direct installation of sight_fastfire_pistol on every official gun
+1987 OK Verify direct installation of sight_pk06_pistol on every official gun
+1988 OK Verify direct installation of sight_deltapoint_pistol on every official gun
+1989 OK Verify direct installation of sight_acro_pistol on every official gun
+1990 OK Verify direct installation of sight_fastfire_rifle on every official gun
+1991 OK Verify direct installation of sight_pk06_rifle on every official gun
+1992 OK Verify direct installation of sight_deltapoint_rifle on every official gun
+1993 OK Verify direct installation of sight_coyote on every official gun
+1994 OK Verify direct installation of sight_t1 on every official gun
+1995 OK Verify direct installation of sight_552 on every official gun
+1996 OK Verify direct installation of sight_exp3 on every official gun
+1997 OK Verify direct installation of sight_t2 on every official gun
+1998 OK Verify direct installation of sight_acro_rifle on every official gun
+1999 OK Verify direct installation of sight_apm4s on every official gun
+2000 OK Verify direct installation of sight_uh1 on every official gun
+2001 OK Verify direct installation of sight_infitac_fmp13 on every official gun
+2002 OK Verify direct installation of scope_retro_2x on every official gun
+2003 OK Verify direct installation of scope_1866_4x on every official gun
+2004 OK Verify direct installation of scope_98k on every official gun
+2005 OK Verify direct installation of scope_1873_6x on every official gun
+2006 OK Verify direct installation of scope_acog_ta31 on every official gun
+2007 OK Verify direct installation of scope_qmk152 on every official gun
+2008 OK Verify direct installation of scope_c79 on every official gun
+2009 OK Verify direct installation of scope_contender on every official gun
+2010 OK Verify direct installation of scope_hamr on every official gun
+2011 OK Verify direct installation of scope_elcan_4x on every official gun
+2012 OK Verify direct installation of scope_mk4ert on every official gun
+2013 OK Verify direct installation of scope_lpvo_1_6 on every official gun
+2014 OK Verify direct installation of scope_vudu on every official gun
+2015 OK Verify direct installation of scope_standard_8x on every official gun
+2016 OK Verify direct installation of scope_amg_10 on every official gun
+2017 OK Verify direct installation of scope_mk5hd on every official gun
+2018 OK Verify direct installation of scope_xm157 on every official gun
+2019 OK Verify direct installation of scope_reap_ir on every official gun
+2020 OK Verify direct installation of scope_xl50 on every official gun
+2021 OK Verify direct installation of muzzle_choke_sg on every official gun
+2022 OK Verify direct installation of muzzle_brake_cthulhu on every official gun
+2023 OK Verify direct installation of muzzle_brake_cyclone_d2 on every official gun
+2024 OK Verify direct installation of muzzle_compensator_trident on every official gun
+2025 OK Verify direct installation of muzzle_brake_mastiff_sg on every official gun
+2026 OK Verify direct installation of muzzle_brake_pioneer on every official gun
+2027 OK Verify direct installation of muzzle_brake_trex on every official gun
+2028 OK Verify direct installation of muzzle_brake_timeless50 on every official gun
+2029 OK Verify direct installation of muzzle_silencer_ptilopsis on every official gun
+2030 OK Verify direct installation of muzzle_silencer_mirage on every official gun
+2031 OK Verify direct installation of muzzle_silencer_knight_qd on every official gun
+2032 OK Verify direct installation of muzzle_silencer_phantom_s1 on every official gun
+2033 OK Verify direct installation of muzzle_silencer_ursus on every official gun
+2034 OK Verify direct installation of muzzle_silencer_socom_rc1 on every official gun
+2035 OK Verify direct installation of muzzle_silencer_sg on every official gun
+2036 OK Verify direct installation of muzzle_silencer_wraith on every official gun
+2037 OK Verify direct installation of muzzle_silencer_vulture on every official gun
+2038 OK Verify direct installation of light_extended_mag_1 on every official gun
+2039 OK Verify direct installation of extended_mag_1 on every official gun
+2040 OK Verify direct installation of shotgun_extended_mag_1 on every official gun
+2041 OK Verify direct installation of light_extended_mag_2 on every official gun
+2042 OK Verify direct installation of sniper_extended_mag_1 on every official gun
+2043 OK Verify direct installation of extended_mag_2 on every official gun
+2044 OK Verify direct installation of shotgun_extended_mag_2 on every official gun
+2045 OK Verify direct installation of light_extended_mag_3 on every official gun
+2046 OK Verify direct installation of sniper_extended_mag_2 on every official gun
+2047 OK Verify direct installation of extended_mag_3 on every official gun
+2048 OK Verify direct installation of shotgun_extended_mag_3 on every official gun
+2049 OK Verify direct installation of sniper_extended_mag_3 on every official gun
+2050 OK Verify direct installation of grip_rk6 on every official gun
+2051 OK Verify direct installation of grip_se_5 on every official gun
+2052 OK Verify direct installation of grip_td on every official gun
+2053 OK Verify direct installation of grip_rk0 on every official gun
+2054 OK Verify direct installation of grip_magpul_afg on every official gun
+2055 OK Verify direct installation of grip_magpul_afg_2 on every official gun
+2056 OK Verify direct installation of grip_cobra on every official gun
+2057 OK Verify direct installation of grip_vertical_talon on every official gun
+2058 OK Verify direct installation of grip_vertical_military on every official gun
+2059 OK Verify direct installation of grip_osovets_black on every official gun
+2060 OK Verify direct installation of grip_troy on every official gun
+2061 OK Verify direct installation of grip_rk1_b25u on every official gun
+2062 OK Verify direct installation of grip_vertical_ranger on every official gun
+2063 OK Verify direct installation of oem_stock_removed on every official gun
+2064 OK Verify direct installation of stock_moe on every official gun
+2065 OK Verify direct installation of stock_m4ss on every official gun
+2066 OK Verify direct installation of stock_carbon_bone_c5 on every official gun
+2067 OK Verify direct installation of stock_sba3 on every official gun
+2068 OK Verify direct installation of stock_ripstock on every official gun
+2069 OK Verify direct installation of stock_ak12 on every official gun
+2070 OK Verify direct installation of stock_tactical_ar on every official gun
+2071 OK Verify direct installation of stock_hk_slim_line on every official gun
+2072 OK Verify direct installation of stock_psg on every official gun
+2073 OK Verify direct installation of stock_heavy_ctr on every official gun
+2074 OK Verify direct installation of stock_militech_b5 on every official gun
+2075 OK Verify direct installation of laser_nightstick on every official gun
+2076 OK Verify direct installation of laser_compact on every official gun
+2077 OK Verify direct installation of laser_ngal on every official gun
+2078 OK Verify direct installation of laser_lopro on every official gun
+2079 OK Verify direct installation of laser_peq6 on every official gun
+2080 OK Verify direct installation of ammo_mod_slug on every official gun
+2081 OK Verify direct installation of ammo_mod_overpressure_recoil on every official gun
+2082 OK Verify direct installation of ammo_mod_fmj on every official gun
+2083 OK Verify direct installation of ammo_mod_i on every official gun
+2084 OK Verify direct installation of ammo_mod_hp on every official gun
+2085 OK Verify direct installation of ammo_mod_he on every official gun
+2086 OK Verify direct installation of bayonet_6h3 on every official gun
+2087 OK Verify direct installation of bayonet_m9 on every official gun
+2088 OK Verify direct installation of deagle_golden_long_barrel on every official gun
+Installed 2758 pairs, 1816 on shop guns; 0 parts for other guns only
+2089 OK Check all direct fits including non-shop guns
+2093 OK Administrative stop
+2096 OK Client receives settlement
+2100 OK Lobby inventory and health restored

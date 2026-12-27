@@ -1,5 +1,9 @@
 package dev.manhunt.client;
 
+import com.tacz.guns.api.item.IAttachment;
+import com.tacz.guns.api.item.IGun;
+import dev.manhunt.ArmsMarket;
+import dev.manhunt.Arsenal;
 import dev.manhunt.MobRewards;
 import dev.manhunt.Setting;
 import dev.manhunt.View;
@@ -9,10 +13,16 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static dev.manhunt.client.FieldKit.*;
 import static dev.manhunt.client.ManhuntClient.playing;
@@ -20,16 +30,23 @@ import static dev.manhunt.client.ManhuntClient.playing;
 /** One non-pausing screen. Buttons only issue requests; no predicted inventory or CP edits. */
 final class FieldScreen extends Screen {
     private static final String[] KITS = {"assault", "scout", "support"};
-    private static final String[] TABS = {"ammo", "gun", "gear", "sell", "team"};
+    private static final String[] TABS = {"ammo", "gun", "attachment", "gear", "sell", "team"};
     private static final List<String> GUNS = List.of("rifle", "pistol", "smg", "heavy", "marksman");
-    private static final List<String> GEAR = List.of("tactical", "attachment", "survival");
+    private static final List<String> GEAR = List.of("tactical", "survival");
     private static final List<String> INCOME = List.of("resources", "bounties");
+    private static final int PARTS_LEFT = 88;
     private record Bounty(String reward, FormattedCharSequence mobs) {}
     private View view;
     private int x, y, w, h, split;
     private int tab, section, page, pages, perPage, confirmTicks;
     private List<View.Offer> offers = List.of();
     private final List<Bounty> bounties = new ArrayList<>();
+    private final Map<String, ItemStack> parts = new HashMap<>();
+    private final Set<String> compatible = new HashSet<>();
+    private ItemStack inspected = ItemStack.EMPTY;
+    private boolean fitOnly, locked;
+    private String gunTitle;
+    private int fitCount, groupCount;
 
     FieldScreen(View view) {
         super(Component.literal("TaCZ Manhunt"));
@@ -197,7 +214,7 @@ final class FieldScreen extends Screen {
         int unit = (w - 16) / TABS.length;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            control(8 + unit * i, 30, unit - 2, 19, tr(TABS[i]), i == 3 ? GOLD : TEAL, tab == i, () -> {
+            control(8 + unit * i, 30, unit - 2, 19, tr(TABS[i]), TABS[i].equals("sell") ? GOLD : TEAL, tab == i, () -> {
                 if (tab == index) return;
                 tab = index;
                 section = page = confirmTicks = 0;
@@ -236,6 +253,10 @@ final class FieldScreen extends Screen {
             return;
         }
         boolean zh = minecraft.getLanguageManager().getSelected().startsWith("zh");
+        if (category.equals("attachment")) {
+            attachmentPage(available, zh);
+            return;
+        }
         var groups = switch (category) {
             case "gun" -> GUNS;
             case "gear" -> GEAR;
@@ -262,6 +283,113 @@ final class FieldScreen extends Screen {
         }
     }
 
+    private ItemStack heldWeapon() {
+        if (minecraft.player == null) return ItemStack.EMPTY;
+        ItemStack hand = minecraft.player.getMainHandItem();
+        return hand.getItem() instanceof IGun ? hand : ItemStack.EMPTY;
+    }
+
+    // TaCZ checks the gun's selected slot adapters too. Recalculate on a changed stack, not each frame.
+    private void inspectWeapon() {
+        ItemStack hand = heldWeapon();
+        if (ItemStack.isSameItemSameComponents(hand, inspected)) return;
+        inspected = hand.copy();
+        page = 0;
+        compatible.clear();
+        locked = false;
+        if (!(inspected.getItem() instanceof IGun gun) || (locked = gun.hasAttachmentLock(inspected))) {
+            fitOnly = false;
+            return;
+        }
+        for (var entry : ArmsMarket.ATTACHMENTS) {
+            ItemStack part = parts.computeIfAbsent(entry.key(), Arsenal::attachment);
+            if (part.getItem() instanceof IAttachment mod && gun.allowAttachmentType(inspected, mod.getType(part))
+                    && gun.allowAttachment(inspected, part)) compatible.add(entry.key());
+        }
+    }
+
+    private void attachmentPage(boolean available, boolean zh) {
+        inspectWeapon();
+        boolean canFilter = !inspected.isEmpty() && !locked;
+        gunTitle = inspected.isEmpty() ? tr("shop.holdGun") : inspected.getHoverName().getString();
+        var filter = control(w - 86, 52, 78, 16, tr("shop.fitOnly"), TEAL, fitOnly, () -> {
+            fitOnly = !fitOnly;
+            page = confirmTicks = 0;
+            rebuildWidgets();
+        });
+        filter.active = canFilter;
+        filter.displayText = (fitOnly ? "[x] " : "[ ] ") + tr("shop.fitOnly");
+        filter.setTooltip(tip(gunTitle + "\n" + tr(locked ? "shop.fit.locked" : "shop.fitOnly.help")));
+
+        var groups = ArmsMarket.ATTACHMENT_GROUPS;
+        String selected = groups.get(section);
+        Map<String, Integer> counts = new HashMap<>();
+        List<View.Offer> visible = new ArrayList<>();
+        fitCount = groupCount = 0;
+        for (var item : view.offers()) {
+            if (!item.category().equals("attachment")) continue;
+            boolean fits = compatible.contains(item.key());
+            if (item.group().equals(selected)) {
+                groupCount++;
+                if (fits) fitCount++;
+                if (!fitOnly || fits) visible.add(item);
+            }
+            if (!fitOnly || fits) counts.merge(item.group(), 1, Integer::sum);
+        }
+        for (int i = 0; i < groups.size(); i++) {
+            int index = i;
+            int top = 52 + (h - 100) * i / groups.size();
+            int bottom = 52 + (h - 100) * (i + 1) / groups.size();
+            String title = tr("shop.group." + groups.get(i));
+            int count = counts.getOrDefault(groups.get(i), 0);
+            var button = control(8, top, PARTS_LEFT - 12, bottom - top - 1, title,
+                    i == section ? GOLD : count > 0 ? WHITE : DIM, i == section, () -> selectGroup(index));
+            button.displayText = title + "  " + count;
+        }
+        // Keep the same order within each band as the server quote, including after a purchase.
+        visible.sort(Comparator.comparing(o -> !compatible.contains(o.key())));
+        offers = visible;
+        int room = h - 120;
+        int rows = Math.max(1, Math.min(offers.size(), room / 18));
+        int pitch = Math.min(26, room / rows);
+        pagination(offers.size(), rows, 8, h - 44);
+        for (int i = page * perPage; i < Math.min((page + 1) * perPage, offers.size()); i++) {
+            View.Offer item = offers.get(i);
+            OfferRow.Fit fit = inspected.isEmpty() ? OfferRow.Fit.EMPTY : locked ? OfferRow.Fit.LOCKED :
+                    compatible.contains(item.key()) ? OfferRow.Fit.YES : OfferRow.Fit.NO;
+            addRenderableWidget(new OfferRow(font, x + PARTS_LEFT, y + 71 + i % perPage * pitch,
+                    w - PARTS_LEFT - 8, pitch - 2, view, item, zh, available,
+                    parts.computeIfAbsent(item.key(), Arsenal::attachment), fit, () -> {
+                // A hand swap or a rebuilt quote invalidates an old widget, including keyboard focus.
+                if (offers != visible || !TABS[tab].equals("attachment")) return;
+                if (!ItemStack.isSameItemSameComponents(inspected, heldWeapon())) rebuildWidgets();
+                else Wire.send("buy " + item.key());
+            }));
+        }
+    }
+
+    private void attachmentInfo(GuiGraphics g) {
+        int right = w - 90;
+        g.fill(x + PARTS_LEFT, y + 52, x + right, y + 68, PANEL);
+        if (!inspected.isEmpty()) {
+            String count = locked ? tr("shop.fit.locked") : tr("shop.fit.count", fitCount, groupCount);
+            right -= font.width(count) + 5;
+            text(g, count, right, 56, locked || fitCount == 0 ? GOLD : TEAL);
+        }
+        text(g, fit(font, gunTitle, right - PARTS_LEFT - 9), PARTS_LEFT + 5, 56, MUTED);
+        if (offers.isEmpty()) {
+            text(g, tr(fitOnly ? "shop.fit.none" : "empty"), PARTS_LEFT + 5, 78, MUTED);
+            if (fitOnly) text(g, tr("shop.fit.reset"), PARTS_LEFT + 5, 93, TEAL);
+        }
+    }
+
+    private void selectGroup(int index) {
+        if (section == index) return;
+        section = index;
+        page = confirmTicks = 0;
+        rebuildWidgets();
+    }
+
     private void groupBar(List<String> groups) {
         boolean income = TABS[tab].equals("sell");
         String prefix = income ? "shop." : "shop.group.";
@@ -270,12 +398,8 @@ final class FieldScreen extends Screen {
             int left = 8 + (w - 14) * i / groups.size();
             int right = 6 + (w - 14) * (i + 1) / groups.size();
             String title = tr(prefix + groups.get(i));
-            var button = control(left, 52, right - left, 16, title, section == i ? GOLD : MUTED, false, () -> {
-                if (section == index) return;
-                section = index;
-                page = confirmTicks = 0;
-                rebuildWidgets();
-            });
+            var button = control(left, 52, right - left, 16, title, section == i ? GOLD : MUTED, false,
+                    () -> selectGroup(index));
             button.setTooltip(tip(income ? tr(i == 0 ? "sell.info" : "shop.bounties.help") : tr("shop.info")));
         }
     }
@@ -424,6 +548,8 @@ final class FieldScreen extends Screen {
             roster(g, 8, 67, 14, true);
         } else if (showBounties()) {
             bountyInfo(g);
+        } else if (TABS[tab].equals("attachment")) {
+            attachmentInfo(g);
         } else if (TABS[tab].equals("gun") && primaryWait() > 0) {
             text(g, tr("shop.pistol", loadoutName(rule(Setting.LOADOUT))), 8, 55, MUTED);
             String wait = view.pistolsOnly() ? tr("shop.pistols")
@@ -476,6 +602,8 @@ final class FieldScreen extends Screen {
     @Override
     public void tick() {
         if (confirmTicks > 0 && --confirmTicks == 0) rebuildWidgets();
+        if (playing(view) && TABS[tab].equals("attachment") &&
+                !ItemStack.isSameItemSameComponents(inspected, heldWeapon())) rebuildWidgets();
     }
 
     @Override
